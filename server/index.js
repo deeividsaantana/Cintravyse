@@ -19,7 +19,7 @@ import { handler as devAcessos } from '../api/dev-acessos.js';
 import { handler as primeiroAcesso } from '../api/primeiro-acesso.js';
 import { sincronizarUmaVez } from './procurementSpreadsheetSyncJob.js';
 
-const sentryEnabled = initServerSentry();
+initServerSentry();
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const distDir = path.join(__dirname, '..', 'dist');
 
@@ -30,21 +30,26 @@ app.disable('x-powered-by');
 // 5mb cobre os lotes de importação (até 4 MB em api/master-data.js).
 app.use(express.text({ type: '*/*', limit: '5mb' }));
 
-app.use((error, req, res, next) => {
+// Qualquer erro ao ler o corpo devolve sempre JSON genérico (nunca HTML/stack).
+app.use((error, req, res, _next) => {
   if (error && (error.type === 'entity.too.large' || error.status === 413)) {
     res.status(413).json({ success: false, message: 'O envio excede o tamanho permitido.' });
     return;
   }
-  next(error);
+  const status = Number(error?.status || error?.statusCode) || 400;
+  res.status(status >= 400 && status < 600 ? status : 400).json({
+    success: false,
+    message: 'Não foi possível processar a requisição.',
+  });
 });
 
 const CSP_HEADER = [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https:",
+  "img-src 'self' data: blob: https://*.supabase.co",
   "font-src 'self' data:",
-  "connect-src 'self' https://*.supabase.co wss://*.supabase.co",
+  "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://api.open-meteo.com",
   "frame-ancestors 'none'",
   "base-uri 'self'",
   "form-action 'self'",
@@ -54,7 +59,7 @@ app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
-  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=()');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=(self), payment=()');
   res.setHeader('Content-Security-Policy', CSP_HEADER);
   if (process.env.NODE_ENV === 'production' || req.headers['x-forwarded-proto'] === 'https') {
     res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
@@ -103,11 +108,7 @@ app.post('/tasks/cleanup-cloud-data', async (req, res) => {
 
 // Pinger de manutenção (UptimeRobot, cron-job.org): evita o serviço dormir
 // no plano gratuito e serve como checagem simples de saúde.
-app.get('/health', (req, res) => res.status(200).json({
-  ok: true,
-  supabaseConfigured: Boolean((process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL) && process.env.SUPABASE_SERVICE_ROLE_KEY),
-  sentryConfigured: sentryEnabled,
-}));
+app.get('/health', (req, res) => res.status(200).json({ ok: true }));
 
 // Rota de API que não existe responde 404 em JSON, não a página do site
 // (antes o app recebia HTML com 200 e quebrava ao ler a resposta).

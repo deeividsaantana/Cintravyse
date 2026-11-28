@@ -334,7 +334,12 @@ export const getAdminAuth = () => {
     },
     async setCustomUserClaims(id, claims = {}) {
       if (!id || !claims.organization_id || !claims.role) throw new Error('Usuário sem organização ou perfil para autorizar.');
-      const { error: metadataError } = await client.auth.admin.updateUserById(id, { email_confirm: true, app_metadata: { role: claims.role, organization_id: claims.organization_id } });
+      const { data: atual, error: erroAtual } = await client.auth.admin.getUserById(id);
+      if (erroAtual) throw erroAtual;
+      const { error: metadataError } = await client.auth.admin.updateUserById(id, {
+        email_confirm: true,
+        app_metadata: { ...(atual?.user?.app_metadata || {}), role: claims.role, organization_id: claims.organization_id },
+      });
       if (metadataError) throw metadataError;
       const { error } = await client.from('organization_members').upsert(
         { organization_id: claims.organization_id, user_id: id, role: membershipRoleFor(claims.role) },

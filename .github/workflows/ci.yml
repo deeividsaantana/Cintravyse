@@ -23,7 +23,7 @@ jobs:
           cache: npm
 
       - name: Instalar dependencias
-        run: npm ci --no-audit --no-fund
+        run: npm ci --no-fund
 
       - name: Conferir padrao unico do ERP
         run: npm run check:standards
@@ -33,6 +33,9 @@ jobs:
 
       - name: Conferir ESLint nos novos padroes
         run: npm run lint:code
+
+      - name: Auditar vulnerabilidades criticas de producao
+        run: npm audit --omit=dev --audit-level=critical
 
       # Build antes dos testes: o teste do servidor abre dist/index.html.
       - name: Gerar build

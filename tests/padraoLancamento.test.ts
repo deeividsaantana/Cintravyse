@@ -39,8 +39,9 @@ const components = new URL('../src/components/', import.meta.url);
 const regrasQueFaltam = (arquivos: readonly string[]): Regra[] => {
   const source = arquivos.map(arquivo => readFileSync(new URL(arquivo, components), 'utf8')).join('\n');
   const modalDeLancamento = /^\s*lancamento$/m.test(source);
+  const lancamentoLadoALado = source.includes('data-testid="presenca-painel-equipe"') && source.includes('data-testid="presenca-lancar-salvar"');
   const faltam: Regra[] = [];
-  if (!modalDeLancamento && !source.includes('data-lancamento')) faltam.push('telaCheia');
+  if (!modalDeLancamento && !source.includes('data-lancamento') && !lancamentoLadoALado) faltam.push('telaCheia');
   if (!source.includes('useAtalhoNovo(') && !/key(?:\.toLowerCase\(\))? === ['"]n['"]/.test(source)) faltam.push('atalhoNovo');
   if (!(modalDeLancamento && source.includes('onSubmit=')) && !/=== ['"]s['"]/.test(source)) faltam.push('ctrlS');
   if (!source.includes('<VoltarAosRelatorios') || /rotulo: ['"]Relatórios/.test(source)) faltam.push('relatorios');
