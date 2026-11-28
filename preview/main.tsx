@@ -18,7 +18,8 @@ import PluviometroTab from '../src/components/PluviometroTab';
 import DiarioObraTab from '../src/components/DiarioObraTab';
 import { SolicitacoesPreview, exemplo as exemploSolicitacoes } from './solicitacoesPreview';
 import DashboardsTab from '../src/components/DashboardsTab';
-import RelatoriosTab from '../src/components/RelatoriosTab';
+import RelatoriosTab, { type RelatorioDoCatalogo } from '../src/components/RelatoriosTab';
+import { NoPainelDoRelatorio } from '../src/shared/ui';
 import ContratacaoTab from '../src/components/ContratacaoTab';
 import { ContratacaoPeloLink } from '../src/components/contratacao/ContratacaoPeloLink';
 import DevTab from '../src/components/DevTab';
@@ -514,6 +515,23 @@ function CombustivelVivo() {
  * abre o diálogo e salvar troca a bolinha na hora (sem nuvem). ?perfil=1 abre
  * já aberto.
  */
+// Guia Relatórios com o relatório aberto ao lado da lista (28/11/2026).
+function RelatoriosPreview() {
+  const [aberto, setAberto] = React.useState<RelatorioDoCatalogo | null>(null);
+  const [painel, setPainel] = React.useState<HTMLElement | null>(null);
+  return (
+    <>
+      <RelatoriosTab podeVer={() => true} aberto={aberto} onAbrir={setAberto} onPainel={setPainel} />
+      <NoPainelDoRelatorio ativo={aberto?.aba === 'pluviometro'} alvo={painel}>
+        {aberto?.aba === 'pluviometro' && <PluviometroTab diarios={fx.diariosChuva} obras={fx.obras} responsavel="Deivid Santana" podeEditar onSave={noop} relatorio={{ nome: aberto.nome, onVoltar: noop }} />}
+      </NoPainelDoRelatorio>
+      <NoPainelDoRelatorio ativo={aberto?.aba === 'contratacao'} alvo={painel}>
+        {aberto?.aba === 'contratacao' && <ContratacaoTab relatorio={{ nome: aberto.nome, onVoltar: noop }} />}
+      </NoPainelDoRelatorio>
+    </>
+  );
+}
+
 function SidebarPreview(props: Omit<React.ComponentProps<typeof DesktopSidebar>, 'pessoa' | 'onAbrirPerfil' | 'onSair' | 'onPesquisar'>) {
   const [aberto, setAberto] = React.useState(new URLSearchParams(location.search).get('perfil') === '1');
   const [avatar, setAvatar] = React.useState<MeuAvatar>({ nome: 'Deivid Santana', cor: '#176b4d', foto: null });
@@ -641,7 +659,7 @@ const screens: Record<string, React.ReactNode> = {
       onNavigate={noop}
     />
   ),
-  relatorios: <RelatoriosTab podeVer={() => true} onAbrir={noop} />,
+  relatorios: <RelatoriosPreview />,
   // Relatório aberto dentro da guia Relatórios (26/11/2026).
   'rel-chuva': <PluviometroTab diarios={fx.diariosChuva} obras={fx.obras} responsavel="Deivid Santana" podeEditar onSave={noop} relatorio={{ nome: 'Mapa de chuvas do mês', onVoltar: noop }} />,
   'rel-contratacao': <ContratacaoTab relatorio={{ nome: 'Resumo de contratações', onVoltar: noop }} />,
