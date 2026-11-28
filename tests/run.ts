@@ -229,3 +229,4 @@ import './auditoriaOnda0.test';
 import './stackPadrao.test';
 import './painelEnxuto.test';
 import './relatoriosLadoALado.test';
+import './presencaLadoALado.test';
