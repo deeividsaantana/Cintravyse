@@ -8,7 +8,6 @@ import {
   ChevronRight,
   Fuel,
   Hammer,
-  Plus,
   ShoppingCart,
   Truck,
   Users,
@@ -28,7 +27,6 @@ import { TelaCheia } from '../shared/ui/TelaCheia';
 import { buildDashboardGeneralViewModel } from '../utils/dashboardGeneral';
 import { FleetDonut } from './dashboard/OperationalVisuals';
 import { TeamActivity } from './dashboard/TeamActivity';
-import { OBRA } from '../config/obra';
 
 interface DashboardProps {
   empresas: Empresa[]; obras: ObraLocal[]; equipamentos: Equipamento[];
@@ -97,18 +95,6 @@ function ExecutiveKpiCard({
   );
 }
 
-function saudacao(nome?: string) {
-  const hora = new Date().getHours();
-  const parte = hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
-  const primeiro = nome?.trim().split(/\s+/)[0];
-  return primeiro ? `${parte}, ${primeiro}` : parte;
-}
-
-function hojePorExtenso() {
-  const texto = new Intl.DateTimeFormat('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date());
-  return texto.charAt(0).toUpperCase() + texto.slice(1);
-}
-
 export default function Dashboard(props: DashboardProps) {
   const periodo = useMemo(() => buildPeriod('hoje'), []);
   const dashboardRef = useRef<HTMLElement>(null);
@@ -161,55 +147,6 @@ export default function Dashboard(props: DashboardProps) {
       rotuloDados="Indicadores da operação"
       cabecalho={<PageHeader title="Visão geral" />}
     >
-      {/* Faixa de comando Floresta: identidade editorial com ações imediatas do turno */}
-      <section
-        data-painel-bloco
-        aria-label="Comando da obra"
-        className="cv-hero-floresta flex flex-wrap items-center justify-between gap-4 rounded-2xl px-5 py-4 text-white"
-      >
-        <div className="min-w-0 space-y-1">
-          <div className="flex flex-wrap items-center gap-2 text-[12px] text-emerald-200">
-            <span className="inline-block size-2 rounded-full bg-emerald-400" aria-hidden="true" />
-            <span>{OBRA.nomeCurto}</span>
-            <span aria-hidden="true">·</span>
-            <span>{hojePorExtenso()}</span>
-          </div>
-          <h2 className="text-[1.25rem] font-semibold tracking-[-0.02em] text-white">
-            {saudacao(props.nomePessoa)}
-          </h2>
-          <p className="text-[12.5px] text-emerald-100">
-            {view.teams.withRecords} de {view.teams.total} equipes confirmadas hoje · {pendencias.length} frente{pendencias.length === 1 ? '' : 's'} pedindo atenção
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => props.onNavigate('presenca')}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-white px-3.5 text-[12.5px] font-semibold text-emerald-950 transition-colors hover:bg-emerald-50"
-          >
-            <Plus className="size-3.5" aria-hidden="true" />
-            Lançar presença
-          </button>
-          <button
-            type="button"
-            onClick={() => props.onNavigate('controle-equipamentos')}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 text-[12.5px] font-medium text-white transition-colors hover:bg-white/20"
-          >
-            <Truck className="size-3.5" aria-hidden="true" />
-            Frotas
-          </button>
-          <button
-            type="button"
-            onClick={() => props.onNavigate('solicitacoes')}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 text-[12.5px] font-medium text-white transition-colors hover:bg-white/20"
-          >
-            <ShoppingCart className="size-3.5" aria-hidden="true" />
-            Nova solicitação
-          </button>
-        </div>
-      </section>
-
       {/* Layout executivo 2 colunas: operação à esquerda + triagem persistente à direita */}
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-4">

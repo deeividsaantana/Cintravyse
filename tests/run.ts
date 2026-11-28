@@ -227,3 +227,4 @@ import './pdfUmaFolha.test';
 import './hierarquia.test';
 import './auditoriaOnda0.test';
 import './stackPadrao.test';
+import './painelEnxuto.test';
