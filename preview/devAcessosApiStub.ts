@@ -1,6 +1,6 @@
 // Painel Dev no preview: dados de exemplo em memória, com a mesma trava do
 // próprio acesso e o mesmo desfazer do servidor (api/dev-acessos.js).
-import type { DadosPainelDev, MudancaDeAcesso, PapelContratacaoDev } from '../src/services/devAcessosApi';
+import type { DadosPainelDev, MudancaDeAcesso, PapelComprasDev, PapelContratacaoDev } from '../src/services/devAcessosApi';
 import type { Capacidade } from '../src/utils/permissoes';
 import type { UserRole } from '../src/app/navigation/navigation';
 import { normalizarAcoes } from '../src/utils/regrasDeAcesso';
@@ -11,12 +11,12 @@ const iso = (horas: number) => new Date(agora - horas * 3_600_000).toISOString()
 const dados: DadosPainelDev = {
   me: 'u-deivid',
   people: [
-    { user_id: 'u-bruno', name: 'Bruno Luscher', email: 'bruno@renea.com.br', membership: 'editor', claimed_role: 'gestor', active: true, last_sign_in_at: iso(3), dev: false },
-    { user_id: 'u-cassia', name: 'Cássia Moura', email: 'cassia@renea.com.br', membership: 'editor', claimed_role: 'operador', active: true, last_sign_in_at: iso(20), dev: false },
-    { user_id: 'u-deivid', name: 'Deivid Brandão', email: 'deivid@renea.com.br', membership: 'admin', claimed_role: 'admin', active: true, last_sign_in_at: iso(0.2), dev: true },
-    { user_id: 'u-giulia', name: 'Giulia Yukari', email: 'giulia@renea.com.br', membership: 'viewer', claimed_role: 'leitura', active: true, last_sign_in_at: iso(48), dev: false },
-    { user_id: 'u-jose', name: 'José Augusto', email: 'jose@renea.com.br', membership: 'editor', claimed_role: 'operador', active: false, last_sign_in_at: iso(400), dev: false },
-    { user_id: 'u-sergio', name: 'Sérgio Lima', email: 'sergio@renea.com.br', membership: 'editor', claimed_role: 'operador', active: true, last_sign_in_at: iso(5), dev: false },
+    { user_id: 'u-bruno', name: 'Bruno Luscher', email: 'bruno@renea.com.br', membership: 'editor', claimed_role: 'gestor', procurement_role: 'aprovador', active: true, last_sign_in_at: iso(3), dev: false },
+    { user_id: 'u-cassia', name: 'Cássia Moura', email: 'cassia@renea.com.br', membership: 'editor', claimed_role: 'operador', procurement_role: 'suprimentos', active: true, last_sign_in_at: iso(20), dev: false },
+    { user_id: 'u-deivid', name: 'Deivid Brandão', email: 'deivid@renea.com.br', membership: 'admin', claimed_role: 'admin', procurement_role: 'aprovador', active: true, last_sign_in_at: iso(0.2), dev: true },
+    { user_id: 'u-giulia', name: 'Giulia Yukari', email: 'giulia@renea.com.br', membership: 'viewer', claimed_role: 'leitura', procurement_role: null, active: true, last_sign_in_at: iso(48), dev: false },
+    { user_id: 'u-jose', name: 'José Augusto', email: 'jose@renea.com.br', membership: 'editor', claimed_role: 'operador', procurement_role: null, active: false, last_sign_in_at: iso(400), dev: false },
+    { user_id: 'u-sergio', name: 'Sérgio Lima', email: 'sergio@renea.com.br', membership: 'editor', claimed_role: 'operador', procurement_role: 'solicitante', active: true, last_sign_in_at: iso(5), dev: false },
   ],
   rules: [
     { user_id: 'u-giulia', tab: 'lancamentos', actions: ['ver'], updated_at: iso(30) },
@@ -68,13 +68,19 @@ const contratacao = (userId: string, role: PapelContratacaoDev, active: boolean,
   if (active) dados.hiring.push({ user_id: userId, role });
   return anotar({ target_user_id: userId, kind: 'contratacao', item: role, before: active ? 'nao' : 'sim', after: active ? 'sim' : 'nao', undoes_id: undoes });
 };
+const compras = (userId: string, role: PapelComprasDev | null, undoes: number | null = null) => {
+  const p = dados.people.find(x => x.user_id === userId)!;
+  const antes = p.procurement_role ?? null;
+  p.procurement_role = role;
+  return anotar({ target_user_id: userId, kind: 'compras', item: 'compras', before: antes, after: role, undoes_id: undoes });
+};
 
 export const carregarPainelDev = async () => { await espera(); return copia(); };
 export const mudarAbaDaPessoa = async (u: string, t: string, l: Capacidade[] | null) => { await espera(); return aba(u, t, l); };
 export const criarLoginDev = async (fullName: string, email: string, role: UserRole) => {
   await espera();
   const user_id = `u-${Date.now()}`;
-  dados.people.push({ user_id, name: fullName, email, membership: role === 'admin' ? 'admin' : role === 'leitura' ? 'viewer' : 'editor', claimed_role: role, active: true, last_sign_in_at: null, dev: false });
+  dados.people.push({ user_id, name: fullName, email, membership: role === 'admin' ? 'admin' : role === 'leitura' ? 'viewer' : 'editor', claimed_role: role, procurement_role: null, active: true, last_sign_in_at: null, dev: false });
   dados.people.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
   return { ...anotar({ target_user_id: user_id, kind: 'criacao', item: 'login', before: null, after: role, undoes_id: null }), user_id };
 };
@@ -86,6 +92,7 @@ export const liberarSenhaNova = async (u: string) => {
 export const mudarPerfilDaPessoa = async (u: string, v: string) => { await espera(); return perfil(u, v); };
 export const mudarSituacaoDaPessoa = async (u: string, a: boolean) => { await espera(); return situacao(u, a); };
 export const mudarContratacaoDaPessoa = async (u: string, r: PapelContratacaoDev, a: boolean) => { await espera(); return contratacao(u, r, a); };
+export const mudarComprasDaPessoa = async (u: string, r: PapelComprasDev | null) => { await espera(); return compras(u, r); };
 export const desfazerMudanca = async (id: number) => {
   await espera();
   const l = dados.audit.find(a => a.id === id);
@@ -94,5 +101,6 @@ export const desfazerMudanca = async (id: number) => {
   if (l.kind === 'perfil') return perfil(l.target_user_id, l.before ?? 'leitura', id);
   if (l.kind === 'situacao') return situacao(l.target_user_id, l.before === 'ativo', id);
   if (l.kind === 'contratacao') return contratacao(l.target_user_id, l.item as PapelContratacaoDev, l.before === 'sim', id);
+  if (l.kind === 'compras') return compras(l.target_user_id, (l.before as PapelComprasDev | null) ?? null, id);
   throw new Error('Esta mudança não tem como ser desfeita.');
 };
