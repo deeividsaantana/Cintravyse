@@ -27,7 +27,7 @@ const ABAS_COM_LANCAMENTO: Record<string, readonly string[]> = {
   // frotaManutencao/abasFrotaManutencao.ts e o modo relatório na moldura.
   manutencao: ['ManutencaoTab.tsx', 'frotaManutencao/abasFrotaManutencao.ts', 'FrotaManutencao.tsx'],
   frotas: ['ControleEquipamentosDiarioTab.tsx', 'fleet/DailyRecordForm.tsx', 'frotaManutencao/abasFrotaManutencao.ts', 'FrotaManutencao.tsx'],
-  pluviometro: ['PluviometroTab.tsx'],
+  pluviometro: ['PluviometroTab.tsx', 'pluviometro/PainelLeituraPluviometro.tsx'],
   presenca: ['ControlePresencaTab.tsx'],
   contratacao: ['ContratacaoTab.tsx', 'contratacao/FolhaContratacao.tsx'],
 };
@@ -39,7 +39,9 @@ const components = new URL('../src/components/', import.meta.url);
 const regrasQueFaltam = (arquivos: readonly string[]): Regra[] => {
   const source = arquivos.map(arquivo => readFileSync(new URL(arquivo, components), 'utf8')).join('\n');
   const modalDeLancamento = /^\s*lancamento$/m.test(source);
-  const lancamentoLadoALado = source.includes('data-testid="presenca-painel-equipe"') && source.includes('data-testid="presenca-lancar-salvar"');
+  const lancamentoLadoALado =
+    (source.includes('data-testid="presenca-painel-equipe"') && source.includes('data-testid="presenca-lancar-salvar"'))
+    || (source.includes('data-testid="pluviometro-painel-dia"') && source.includes('data-testid="pluviometro-salvar"'));
   const faltam: Regra[] = [];
   if (!modalDeLancamento && !source.includes('data-lancamento') && !lancamentoLadoALado) faltam.push('telaCheia');
   if (!source.includes('useAtalhoNovo(') && !/key(?:\.toLowerCase\(\))? === ['"]n['"]/.test(source)) faltam.push('atalhoNovo');
