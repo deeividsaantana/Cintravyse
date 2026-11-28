@@ -4,11 +4,12 @@ import { useGSAP } from '@gsap/react';
 import {
   AlertTriangle,
   ArrowUpRight,
-  CalendarRange,
   ChevronRight,
+  CloudRain,
+  CloudSun,
   Fuel,
-  Hammer,
-  ShoppingCart,
+  MapPin,
+  RefreshCw,
   Truck,
   Users,
   Wrench,
@@ -27,6 +28,7 @@ import { TelaCheia } from '../shared/ui/TelaCheia';
 import { buildDashboardGeneralViewModel } from '../utils/dashboardGeneral';
 import { FleetDonut } from './dashboard/OperationalVisuals';
 import { TeamActivity } from './dashboard/TeamActivity';
+import { useClimaDaObra } from '../hooks/useClimaDaObra';
 
 interface DashboardProps {
   empresas: Empresa[]; obras: ObraLocal[]; equipamentos: Equipamento[];
@@ -79,7 +81,7 @@ function ExecutiveKpiCard({
       className={`group flex min-w-0 flex-col justify-between rounded-2xl border border-slate-200 border-l-[3px] ${estilo.borda} bg-white px-3.5 py-3 text-left shadow-[0_1px_2px_rgba(11,27,22,0.05)] transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--renea-focus)`}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="truncate text-[12px] font-medium text-">{label}</span>
+        <span className="truncate text-xs font-medium text-[#5b6870]">{label}</span>
         <span className={`grid size-7 shrink-0 place-items-center rounded-lg ${estilo.iconeBg}`}>
           <Icon className="size-3.5" aria-hidden="true" />
         </span>
@@ -90,7 +92,7 @@ function ExecutiveKpiCard({
         </strong>
         <ArrowUpRight className="size-3.5 shrink-0 text-slate-500 opacity-0 transition-opacity group-hover:opacity-100" aria-hidden="true" />
       </div>
-      <span className="mt-1.5 block truncate text-xs text-">{detail}</span>
+      <span className="mt-1.5 block truncate text-xs text-[#5b6870]">{detail}</span>
     </button>
   );
 }
@@ -98,6 +100,7 @@ function ExecutiveKpiCard({
 export default function Dashboard(props: DashboardProps) {
   const periodo = useMemo(() => buildPeriod('hoje'), []);
   const dashboardRef = useRef<HTMLElement>(null);
+  const { clima, carregando: carregandoClima, atualizarGps } = useClimaDaObra();
 
   useGSAP(() => {
     if (!dashboardRef.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -117,6 +120,7 @@ export default function Dashboard(props: DashboardProps) {
     value === null ? 'Sem registro' : `${new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 }).format(value)}${unit ? ` ${unit}` : ''}`;
 
   const hoje = periodo.to;
+  const diarioDeHoje = (props.diariosObra ?? []).find(d => d.ativo !== false && d.data === hoje);
   const pedidosAtrasados = (props.solicitacoes ?? []).filter(sol => situacaoDe(sol, hoje) === 'Em Atraso').length;
   const pedidosParaAprovar = (props.solicitacoes ?? []).filter(sol => sol.etapa === 'Aguardando Aprovação').length;
   const equipesSemEnvio = view.teams.total - view.teams.withRecords;
@@ -129,14 +133,8 @@ export default function Dashboard(props: DashboardProps) {
     { id: 'aprovar', quantos: pedidosParaAprovar, texto: 'pedidos esperando aprovação', tela: 'solicitacoes', critico: false },
   ].filter(item => item.quantos > 0);
 
-  const atalhosTurno = [
-    { id: 'presenca', titulo: 'Presença', desc: 'Apontar equipes', icone: Users, tela: 'presenca' },
-    { id: 'frota', titulo: 'Frotas', desc: 'Posição diária', icone: Truck, tela: 'controle-equipamentos' },
-    { id: 'combustivel', titulo: 'Combustível', desc: 'Lançar diesel', icone: Fuel, tela: 'lancamentos' },
-    { id: 'programacao', titulo: 'Programação', desc: 'Cronograma', icone: CalendarRange, tela: 'programacao' },
-    { id: 'estacas', titulo: 'Estacas', desc: 'Cravações', icone: Hammer, tela: 'estacas' },
-    { id: 'compras', titulo: 'Compras', desc: 'Solicitações', icone: ShoppingCart, tela: 'solicitacoes' },
-  ];
+  const temRiscoChuva = Boolean(clima && (clima.chovendoAgora || (clima.probabilidadeChuvaPct ?? 0) >= 40 || (clima.chuvaPrevistaHojeMm ?? 0) >= 1));
+  const IconeClima = temRiscoChuva ? CloudRain : CloudSun;
 
   return (
     <TelaCheia
@@ -147,7 +145,66 @@ export default function Dashboard(props: DashboardProps) {
       rotuloDados="Indicadores da operação"
       cabecalho={<PageHeader title="Visão geral" />}
     >
-      {/* Layout executivo 2 colunas: operação à esquerda + triagem persistente à direita */}
+      {/* Faixa Floresta exclusiva de clima e previsão de chuva por GPS (sem saudação nem repetição dos cards) */}
+      <section
+        data-painel-bloco
+        aria-label="Clima e previsão de chuva na obra"
+        data-testid="painel-clima-gps"
+        className="cv-hero-floresta flex flex-wrap items-center justify-between gap-4 rounded-2xl px-5 py-3.5 text-white"
+      >
+        <div className="flex min-w-0 items-center gap-3.5">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/12 text-emerald-300 ring-1 ring-inset ring-white/15">
+            <IconeClima className="size-5" aria-hidden="true" />
+          </span>
+          <div className="min-w-0">
+            <p className="flex flex-wrap items-center gap-1.5 text-xs text-emerald-200">
+              <MapPin className="size-3.5 shrink-0 text-emerald-300" aria-hidden="true" />
+              <span>{clima?.local ?? 'Eixo Suzano · Itaquaquecetuba · Mogi'}</span>
+            </p>
+            <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+              <strong className="text-lg font-semibold tracking-[-0.02em] tabular-nums text-white">
+                {clima?.temperaturaC != null ? `${clima.temperaturaC}°C` : '—'}
+              </strong>
+              <span className="text-sm font-medium text-white">
+                {carregandoClima && !clima ? 'Consultando clima da região…' : clima?.condicao ?? 'Sem leitura meteorológica'}
+              </span>
+              <span className="text-xs text-emerald-100">
+                ·{' '}
+                {clima?.probabilidadeChuvaPct != null
+                  ? (clima.probabilidadeChuvaPct > 0 || (clima.chuvaPrevistaHojeMm ?? 0) > 0
+                    ? `Chuva hoje: ${clima.probabilidadeChuvaPct}% (${display(clima.chuvaPrevistaHojeMm, 'mm')})`
+                    : 'Sem previsão de chuva hoje')
+                  : 'Previsão de chuva indisponível'}
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={atualizarGps}
+            disabled={carregandoClima}
+            title="Atualizar clima pela localização GPS"
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 text-xs font-medium text-white transition-colors hover:bg-white/20 disabled:opacity-50"
+          >
+            <RefreshCw className={`size-3.5 ${carregandoClima ? 'animate-spin' : ''}`} aria-hidden="true" />
+            GPS
+          </button>
+          <button
+            type="button"
+            onClick={() => props.onNavigate('pluviometro')}
+            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-white px-3.5 text-xs font-semibold text-emerald-950 transition-colors hover:bg-emerald-50"
+          >
+            <CloudRain className="size-3.5" aria-hidden="true" />
+            {diarioDeHoje?.precipitacaoMm != null
+              ? `Pluviômetro hoje: ${display(diarioDeHoje.precipitacaoMm, 'mm')}`
+              : 'Registrar pluviômetro'}
+          </button>
+        </div>
+      </section>
+
+      {/* Layout executivo 2 colunas: cada bloco aparece uma única vez, sem repetir o menu lateral */}
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-4">
           <section data-painel-bloco className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Indicadores principais">
@@ -190,8 +247,8 @@ export default function Dashboard(props: DashboardProps) {
           </div>
         </div>
 
-        {/* Trilho direito persistente: triagem de alertas + telemetria de frota + atalhos */}
-        <aside className="min-w-0 space-y-4" aria-label="Triagem e atalhos do turno">
+        {/* Trilho direito persistente: triagem de pendências + situação da frota (sem atalhos repetidos do menu) */}
+        <aside className="min-w-0 space-y-4" aria-label="Triagem do turno">
           <section data-painel-bloco className="cv-bloco" aria-labelledby="painel-atencao">
             <header className="cv-bloco__topo">
               <div className="flex items-center gap-1.5">
@@ -214,7 +271,7 @@ export default function Dashboard(props: DashboardProps) {
                       }`}
                     >
                       <span className="flex min-w-0 items-center gap-2.5">
-                        <b className={`inline-grid min-w-7 shrink-0 place-items-center rounded-md px-1.5 py-0.5 text-[12px] font-semibold tabular-nums ${
+                        <b className={`inline-grid min-w-7 shrink-0 place-items-center rounded-md px-1.5 py-0.5 text-xs font-semibold tabular-nums ${
                           item.critico ? 'bg-[#c2410c] text-white' : 'bg-orange-50 text-[#c2410c]'
                         }`}>
                           {item.quantos}
@@ -234,33 +291,6 @@ export default function Dashboard(props: DashboardProps) {
           <div data-painel-bloco>
             <FleetDonut fleet={view.fleet} onNavigate={() => props.onNavigate('controle-equipamentos')} />
           </div>
-
-          <section data-painel-bloco className="cv-bloco" aria-label="Atalhos rápidos do turno">
-            <header className="cv-bloco__topo">
-              <h2>Atalhos do turno</h2>
-            </header>
-            <div className="grid grid-cols-2 gap-2">
-              {atalhosTurno.map(item => {
-                const Icone = item.icone;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => props.onNavigate(item.tela)}
-                    className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-2 text-left transition-colors hover:border-[#176b4d] hover:bg-emerald-50"
-                  >
-                    <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-emerald-50 text-[#176b4d]">
-                      <Icone className="size-3.5" aria-hidden="true" />
-                    </span>
-                    <span className="min-w-0">
-                      <strong className="block truncate text-[12px] font-semibold text-slate-900">{item.titulo}</strong>
-                      <span className="block truncate text-xs text-">{item.desc}</span>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
         </aside>
       </div>
     </TelaCheia>
