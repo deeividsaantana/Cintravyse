@@ -7,7 +7,7 @@ import React, { lazy, Suspense, useState, useEffect, useMemo, useRef, useCallbac
 import { migrarEfetivoObra3 } from './utils/migracaoEfetivoObra3';
 import { TabErrorBoundary } from './app/providers/AppProviders';
 
-import { PularParaConteudo, RouteMotion, PageHeader } from './shared/ui';
+import { PularParaConteudo, RouteMotion, PageHeader, NoPainelDoRelatorio } from './shared/ui';
 import { 
   Empresa, 
   ObraLocal, 
@@ -451,6 +451,7 @@ export default function App() {
   // e Excel (pedido do Deivid em 26/11/2026). Qualquer navegação fecha.
   const [relatorioAberto, setRelatorioAberto] = useState<RelatorioDoCatalogo | null>(null);
   const relAberto = activeTab === 'relatorios' ? relatorioAberto : null;
+  const [painelRelatorio, setPainelRelatorio] = useState<HTMLElement | null>(null); // relatório ao lado da lista (28/11/2026)
   /** Modo relatório da tela (undefined fora da guia Relatórios). */
   const modoRelatorio = <P extends string>(tab: string) => (relAberto?.aba === tab
     ? { nome: relAberto.nome, parte: relAberto.parte as P, onVoltar: () => setRelatorioAberto(null) }
@@ -4287,9 +4288,7 @@ export default function App() {
               />
             )}
 
-            {activeTab === 'relatorios' && !relAberto && (
-              <RelatoriosTab podeVer={podeAbrir} onAbrir={setRelatorioAberto} />
-            )}
+            {activeTab === 'relatorios' && <RelatoriosTab podeVer={podeAbrir} aberto={relAberto} onAbrir={setRelatorioAberto} onPainel={setPainelRelatorio} />}
 
             {activeTab === 'cadastros' && allowedTabs.includes('cadastros') && (
               <CadastrosTab
@@ -4342,6 +4341,7 @@ export default function App() {
               />
             )}
 
+            <NoPainelDoRelatorio ativo={!!relAberto} alvo={painelRelatorio}>{/* com a guia Relatórios aberta, só o módulo do relatório desenha aqui */}
             {(activeTab === 'lancamentos' || relAberto?.aba === 'lancamentos') && (
               <LancamentosTab
                 empresas={empresas}
@@ -4531,7 +4531,7 @@ export default function App() {
                 responsavel={activeUserName}
                 relatorio={modoRelatorio('estacas')}
               />
-            )}
+            )}</NoPainelDoRelatorio>
 
             </RouteMotion>
           </Suspense>

@@ -37,6 +37,15 @@ const DentroDaTelaCheia = createContext(false);
 /** true quando o componente está na área de dados de uma TelaCheia. */
 export const useDentroDaTelaCheia = () => useContext(DentroDaTelaCheia);
 
+/**
+ * Marca o conteúdo como embutido numa TelaCheia mesmo quando ele é desenhado
+ * por portal (o contexto do React segue a árvore, não o DOM). Usado pelo
+ * relatório que aparece ao lado da lista na guia Relatórios.
+ */
+export function EmbutirNaTelaCheia({ children }: { children: ReactNode }) {
+  return <DentroDaTelaCheia.Provider value>{children}</DentroDaTelaCheia.Provider>;
+}
+
 interface TelaCheiaProps {
   /** id da aba (termina em "-tab", como as outras telas). */
   id: string;
