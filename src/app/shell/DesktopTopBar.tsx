@@ -1,4 +1,4 @@
-import { Building2, Search } from 'lucide-react';
+import { Building2 } from 'lucide-react';
 import { descreverSalvamento, type DescricaoSalvamento } from '../../cloud/estadoSalvamento';
 import { OBRA } from '../../config/obra';
 import { SIDEBAR_NAVIGATION_GROUPS } from '../navigation/navigation';
@@ -28,23 +28,21 @@ export function trilhaDaAba(activeTab: string) {
 }
 
 /**
- * Barra superior Pedra & Floresta: trilha do módulo + obra ativa à esquerda,
- * busca global (Ctrl K) e estado de sincronização à direita.
+ * Barra superior Pedra & Floresta: trilha do módulo + obra ativa à esquerda;
+ * à direita só aparecem avisos acionáveis (tentar de novo, pendências offline).
+ * A busca global continua no atalho Ctrl K, sem botão na barra.
  */
 export function DesktopTopBar({
   activeTab,
   isCloudConnected,
   salvamento: salvamentoRecebido,
   onRetryUpload,
-  lastCloudSync,
   pendingCount,
   isRetryingPending,
   onRetryPending,
-  onPesquisar,
 }: DesktopTopBarProps) {
   const salvamento = salvamentoRecebido ?? descreverSalvamento({ online: true, conectado: isCloudConnected, enviando: false, pendente: false, falhasSeguidas: 0 });
   const { grupo, tela } = trilhaDaAba(activeTab);
-  const mostrarStatus = activeTab === 'dev' || salvamento.ponto !== 'verde' || salvamento.tentarNovamente;
 
   return (
     <header className="erp-topbar hidden lg:flex" aria-label="Barra de contexto do sistema">
@@ -60,29 +58,6 @@ export function DesktopTopBar({
       </div>
 
       <div className="erp-topbar__actions">
-        {onPesquisar && (
-          <button
-            type="button"
-            onClick={onPesquisar}
-            className="hidden h-7 items-center gap-2 rounded-lg border border-[#d5ddd8] bg-[#f4f7f5] px-2.5 text-xs font-medium text-[#54645c] transition-colors hover:border-[#176b4d] hover:bg-white hover:text-[#10211c] md:inline-flex"
-          >
-            <Search className="size-3.5" aria-hidden="true" />
-            <span>Buscar no ERP…</span>
-            <kbd className="rounded border border-[#d5ddd8] bg-white px-1 font-sans text-xs text-[#54645c]">Ctrl K</kbd>
-          </button>
-        )}
-        {mostrarStatus && (
-          <div
-            className="erp-topbar__status"
-            role="status"
-            aria-live="polite"
-            data-offline={salvamento.ponto === 'amarelo' || undefined}
-            title={`${salvamento.detalhe} ${lastCloudSync ? `Última sincronização: ${lastCloudSync}` : 'Ainda sem sincronização nesta sessão.'}`}
-          >
-            <span aria-hidden="true" />
-            <em className="not-italic">{salvamento.estado === 'sincronizado' ? 'Tudo salvo' : salvamento.curto}</em>
-          </div>
-        )}
         {salvamento.tentarNovamente && onRetryUpload && (
           <button type="button" className="erp-topbar__retry" onClick={onRetryUpload}>Tentar novamente</button>
         )}
