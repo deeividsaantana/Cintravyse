@@ -230,3 +230,4 @@ import './stackPadrao.test';
 import './painelEnxuto.test';
 import './relatoriosLadoALado.test';
 import './comprasPapelAdmin.test';
+import './segurancaFase1Baixos.test';

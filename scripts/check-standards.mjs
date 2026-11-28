@@ -152,11 +152,20 @@ for (const file of fs.readdirSync(path.join(ROOT, 'api')).filter(name => name.en
   }
 }
 
-for (const envFile of ['.env.example', '.env.development']) {
-  if (!exists(envFile)) continue;
+for (const envFile of fs.readdirSync(ROOT).filter(name => name.startsWith('.env'))) {
+  const stat = fs.statSync(path.join(ROOT, envFile));
+  if (!stat.isFile()) continue;
   const content = read(envFile);
   if (/^VITE_[A-Z0-9_]*(SECRET|SERVICE_ROLE|PRIVATE|PASSWORD)\s*=/m.test(content)) {
     fail('SEC-ENV', `${envFile} expõe variável secreta com prefixo público VITE_*.`);
+  }
+  if (content.includes('VITE_BYPASS_AUTH')) {
+    fail('SEC-BYPASS', `${envFile} cita VITE_BYPASS_AUTH (proibido).`);
+  }
+}
+for (const file of srcFiles) {
+  if (read(file).includes('VITE_BYPASS_AUTH')) {
+    fail('SEC-BYPASS', `${file} cita VITE_BYPASS_AUTH (proibido).`);
   }
 }
 
