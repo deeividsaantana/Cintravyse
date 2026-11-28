@@ -19,6 +19,7 @@ import {
 } from 'lucide-react';
 import { PageHeader } from '../shared/ui';
 import { TelaCheia } from '../shared/ui/TelaCheia';
+import { CAMPO } from './cadastros/estilos';
 
 export interface RelatorioDoCatalogo {
   id: string;
@@ -178,7 +179,7 @@ export default function RelatoriosTab({ podeVer, aberto, onAbrir, onPainel }: Re
               const escolhido = disponiveis.find(r => r.id === evento.target.value);
               if (escolhido) onAbrir(escolhido);
             }}
-            className="h-11 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm font-medium text-slate-900"
+            className={CAMPO}
             data-testid="relatorio-seletor"
           >
             {disponiveis.map(r => <option key={r.id} value={r.id}>{r.area} · {r.nome}</option>)}
@@ -196,7 +197,7 @@ export default function RelatoriosTab({ podeVer, aberto, onAbrir, onPainel }: Re
               onKeyDown={abrirPelaBusca}
               placeholder="Buscar relatório"
               aria-label="Buscar relatório"
-              className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-9 pr-10 text-sm text-slate-900 outline-none focus:border-[#176b4d]"
+              className={`${CAMPO} pl-9 pr-10`}
               data-testid="relatorio-busca"
             />
             <kbd className="pointer-events-none absolute right-2 rounded border border-slate-200 px-1.5 text-xs text-slate-500" aria-hidden="true">/</kbd>
@@ -209,7 +210,7 @@ export default function RelatoriosTab({ podeVer, aberto, onAbrir, onPainel }: Re
               <ul ref={listaRef} className="space-y-4" onKeyDown={andarNaLista}>
                 {grupos.map(([area, itens]) => (
                   <li key={area}>
-                    <span className="block px-2 pb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">{area}</span>
+                    <span className="block px-2 pb-1 text-xs font-semibold text-slate-500">{area}</span>
                     <ul className="space-y-0.5">
                       {itens.map(r => {
                         const ativo = aberto?.id === r.id;
