@@ -8,26 +8,41 @@ const REQUESTERS = new Set(['michele']);
 const BUYERS = new Set(['sergio']);
 const VIEWERS = new Set(['lucas', 'deivid']);
 
+const PAPEIS_COMPRAS_VALIDOS = new Set(['aprovador', 'suprimentos', 'solicitante', 'recebedor', 'visualizador']);
+
+const papelPorNomeAtivo = () => String(process.env.COMPRAS_PAPEL_POR_NOME ?? 'sim').trim().toLowerCase() !== 'nao';
+
 export const procurementActorFromStaff = staff => {
   const name = String(staff?.name || staff?.email || '').trim();
   const normalized = normalize(name);
-  const suppliedRole = String(staff?.procurementRole || '').trim();
   const orgRole = String(staff?.role || '').trim();
-  // Conta somente-leitura (viewer/leitura) nunca pode escalar para aprovador,
-  // suprimentos ou solicitante apenas alterando o próprio nome (user_metadata).
-  if (!suppliedRole && (orgRole === 'leitura' || orgRole === 'viewer')) {
-    return { id: staff?.uid || staff?.sub, name, role: 'visualizador' };
+  const rawRole = String(staff?.procurementRole || '').trim();
+  const assignedRole = PAPEIS_COMPRAS_VALIDOS.has(rawRole) ? rawRole : '';
+
+  // Conta somente-leitura (viewer/leitura) nunca escala para aprovador,
+  // suprimentos, solicitante ou recebedor.
+  if (orgRole === 'leitura' || orgRole === 'viewer') {
+    return { id: staff?.uid || staff?.sub, name, role: 'visualizador', fromAppMetadata: false };
   }
-  const role = suppliedRole || (normalized === 'bruno'
-    ? 'aprovador'
-    : BUYERS.has(normalized)
-      ? 'suprimentos'
-      : REQUESTERS.has(normalized)
-        ? 'solicitante'
-        : VIEWERS.has(normalized)
-          ? 'visualizador'
-        : orgRole);
-  return { id: staff?.uid || staff?.sub, name, role };
+
+  if (assignedRole) {
+    return { id: staff?.uid || staff?.sub, name, role: assignedRole, fromAppMetadata: true };
+  }
+
+  if (papelPorNomeAtivo()) {
+    const legacyRole = normalized === 'bruno'
+      ? 'aprovador'
+      : BUYERS.has(normalized)
+        ? 'suprimentos'
+        : REQUESTERS.has(normalized)
+          ? 'solicitante'
+          : VIEWERS.has(normalized)
+            ? 'visualizador'
+            : orgRole;
+    return { id: staff?.uid || staff?.sub, name, role: legacyRole, fromAppMetadata: false };
+  }
+
+  return { id: staff?.uid || staff?.sub, name, role: 'visualizador', fromAppMetadata: false };
 };
 
 const deny = (message) => {
@@ -40,10 +55,13 @@ const deny = (message) => {
 export const assertProcurementPermission = (actor, action) => {
   const role = String(actor?.role || '');
   const name = normalize(actor?.name);
+  const aprovadorValido = actor?.fromAppMetadata === true
+    ? role === 'aprovador'
+    : role === 'aprovador' && name === 'bruno';
   const allowed = action === 'view'
-    ? ['visualizador', 'solicitante', 'suprimentos', 'aprovador', 'dev'].includes(role)
+    ? ['visualizador', 'solicitante', 'suprimentos', 'aprovador', 'recebedor', 'dev'].includes(role)
     : action === 'approve'
-    ? role === 'aprovador' && name === 'bruno'
+    ? aprovadorValido
     : action === 'receive'
       ? role === 'recebedor'
       : ['quote', 'reschedule', 'dispatch'].includes(action)
@@ -51,7 +69,7 @@ export const assertProcurementPermission = (actor, action) => {
         : action === 'request'
           ? role === 'solicitante'
           : action === 'comment' || action === 'cancel' || action === 'sign'
-            ? role === 'aprovador' && name === 'bruno'
+            ? aprovadorValido
           : false;
   if (!allowed) throw deny(`Ação '${action}' não autorizada para este usuário.`);
   return actor;

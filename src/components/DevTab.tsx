@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { useGSAP } from '@gsap/react';
-import { ArrowLeft, History, KeyRound, Lock, RefreshCw, RotateCcw, Search, ShieldCheck, UserPlus } from 'lucide-react';
+import { ArrowLeft, KeyRound, Lock, RefreshCw, RotateCcw, Search, ShieldCheck, UserPlus } from 'lucide-react';
 import { ConfirmDialog, Modal, PageHeader, TabelaPadrao, type ColunaTabela } from '../shared/ui';
 import { TelaCheia } from '../shared/ui/TelaCheia';
 import { AbasDaTela, idDaAba, type AbaDaTela } from '../shared/ui/AbasDaTela';
@@ -29,39 +29,29 @@ import {
   desfazerMudanca,
   liberarSenhaNova,
   mudarAbaDaPessoa,
+  mudarComprasDaPessoa,
   mudarContratacaoDaPessoa,
   mudarPerfilDaPessoa,
   mudarSituacaoDaPessoa,
-  type MudancaDeAcesso,
+  type PapelComprasDev,
   type PapelContratacaoDev,
   type PessoaDev,
 } from '../services/devAcessosApi';
 import { usePainelDevQuery } from '../hooks/usePainelDevQuery';
+import {
+  ListaDeMudancas,
+  NOME_DA_ABA,
+  NOME_DO_PERFIL,
+  PAPEIS_COMPRAS,
+  PAPEIS_CONTRATACAO,
+  dataHoraDev as dataHora,
+  descreverMudanca,
+} from './dev/HistoricoDev';
 
-/**
- * Aba Dev (16/11/2026): o painel do dono do sistema para ver e mudar o que
- * cada pessoa vê e faz. Só aparece para quem o banco marca como dev, e cada
- * mudança é conferida de novo no servidor e no banco, fica no Histórico com
- * quem mudou e quando, e pode ser desfeita. Aqui também se cria login; a
- * senha a pessoa cria sozinha na tela de entrada (18/11/2026).
- */
+export { descreverMudanca };
+
 type Subtela = 'pessoas' | 'quadro' | 'historico';
 
-const NOME_DO_PERFIL: Record<UserRole, string> = Object.fromEntries(PERFIS_DE_ACESSO.map(perfil => [perfil.value, perfil.label])) as Record<UserRole, string>;
-const PAPEIS_CONTRATACAO: Array<{ id: PapelContratacaoDev; nome: string; faz: string }> = [
-  { id: 'rh', nome: 'Recursos Humanos', faz: 'Faz a 1ª assinatura.' },
-  { id: 'gerente_1', nome: 'Gerência (ex.: Bruno)', faz: 'Faz a 2ª assinatura. Uma pessoa só.' },
-  { id: 'gerente_2', nome: 'Gerência (ex.: Marcelo)', faz: 'Faz a 3ª assinatura e conclui. Uma pessoa só.' },
-  { id: 'auxiliar', nome: 'Auxiliar', faz: 'Só acompanha os pedidos.' },
-];
-/** Papel em Solicitações e Compras (marcado aqui desde 23/11/2026). */
-const PAPEIS_COMPRAS: Array<{ id: PapelSuprimentos | null; nome: string; faz: string }> = [
-  { id: null, nome: 'Nenhum', faz: 'Só consulta os pedidos.' },
-  { id: 'solicitante', nome: 'Solicitante', faz: 'Abre pedidos de material e serviço.' },
-  { id: 'suprimentos', nome: 'Suprimentos', faz: 'Assume, cota, compra e muda prazo.' },
-  { id: 'aprovador', nome: 'Aprovador', faz: 'Aprova ou recusa a compra. Só vale para o Bruno.' },
-  { id: 'recebedor', nome: 'Recebimento', faz: 'Confere o que chegou e aponta falta.' },
-];
 const ACOES: Capacidade[] = ['ver', 'editar', 'aprovar', 'excluir'];
 const tomDoResumo = (acoes: readonly Capacidade[]) => (
   !acoes.length ? 'bg-white text-slate-500 ring-1 ring-inset ring-slate-200'
@@ -69,28 +59,6 @@ const tomDoResumo = (acoes: readonly Capacidade[]) => (
       : TOM_SITUACAO.ok
 );
 const textoDasAcoes = (acoes: readonly Capacidade[]) => (acoes.length ? acoes.map(acao => NOME_DA_ACAO[acao]).join(', ') : 'Sem acesso');
-const NOME_DA_ABA = Object.fromEntries(ABAS_AJUSTAVEIS.map(aba => [aba.id, aba.nome]));
-
-const dataHora = (iso: string | null) => (iso
-  ? new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' })
-  : 'nunca entrou');
-
-/** Uma linha do histórico em palavras: "Combustível: Padrão → Só ver". */
-export const descreverMudanca = (mudanca: Pick<MudancaDeAcesso, 'kind' | 'item' | 'before' | 'after'>) => {
-  const valor = (texto: string | null) => {
-    if (mudanca.kind === 'aba') return texto === null ? 'Padrão' : textoDasAcoes(normalizarAcoes(texto.split(',').filter(Boolean)));
-    if (mudanca.kind === 'perfil') return NOME_DO_PERFIL[texto as UserRole] ?? texto ?? '';
-    if (mudanca.kind === 'situacao') return texto === 'ativo' ? 'Ativo' : 'Inativo';
-    return texto === 'sim' ? 'Tem' : 'Não tem';
-  };
-  if (mudanca.kind === 'criacao') return `Login criado como ${NOME_DO_PERFIL[mudanca.after as UserRole] ?? mudanca.after}`;
-  if (mudanca.kind === 'senha') return mudanca.item === 'liberada' ? 'Liberado criar senha nova na entrada' : mudanca.item === 'link' ? 'Link para criar senha gerado' : 'Senha temporária nova gerada';
-  const oQue = mudanca.kind === 'aba' ? `Aba ${NOME_DA_ABA[mudanca.item] ?? mudanca.item}`
-    : mudanca.kind === 'perfil' ? 'Perfil'
-      : mudanca.kind === 'situacao' ? 'Situação'
-        : `Contratação: ${PAPEIS_CONTRATACAO.find(papel => papel.id === mudanca.item)?.nome ?? mudanca.item}`;
-  return `${oQue}: ${valor(mudanca.before)} → ${valor(mudanca.after)}`;
-};
 
 type Pendente = { titulo: string; descricao: string; botao: string; executar: () => Promise<unknown> };
 
@@ -326,20 +294,32 @@ export default function DevTab({ pessoasCompras, onSalvarPessoasCompras }: DevTa
           </div>
         </section>
 
-        {pessoasCompras && onSalvarPessoasCompras && (() => {
-          const cadastro = pessoaDoUsuario(pessoasCompras, { nome: pessoa.name, email: pessoa.email });
-          const atual = cadastro?.papel ?? null;
-          const mudarCompras = (papel: PapelSuprimentos | null) => {
-            onSalvarPessoasCompras(definirPapelDoLogin(pessoasCompras, { nome: pessoa.name, email: pessoa.email }, papel, `sup-${Date.now()}`));
+        {(() => {
+          const atual = pessoa.procurement_role ?? null;
+          const cadastro = pessoasCompras ? pessoaDoUsuario(pessoasCompras, { nome: pessoa.name, email: pessoa.email }) : null;
+          const mudarCompras = (papel: PapelComprasDev | null) => {
+            if (papel === atual) return;
             const nome = PAPEIS_COMPRAS.find(item => item.id === papel)?.nome ?? '';
-            setAviso({ texto: papel ? `${pessoa.name} agora é ${nome} em Compras.` : `${pessoa.name} não tem mais papel em Compras.` });
+            void aplicar(async () => {
+              const res = await mudarComprasDaPessoa(pessoa.user_id, papel);
+              if (pessoasCompras && onSalvarPessoasCompras) {
+                const espelho: PapelSuprimentos | null = papel === 'visualizador' ? null : papel;
+                onSalvarPessoasCompras(definirPapelDoLogin(pessoasCompras, { nome: pessoa.name, email: pessoa.email }, espelho, `sup-${Date.now()}`));
+              }
+              return res;
+            }, papel ? `${pessoa.name} agora é ${nome} em Compras.` : `${pessoa.name} ficou sem papel em Compras.`);
           };
           return (
             <section className={`${CARTAO} grid gap-2 p-4`} aria-labelledby="dev-compras-titulo" data-dev-reveal data-testid="dev-compras">
-              <h3 id="dev-compras-titulo" className="text-base font-black text-slate-900">Papel em Solicitações e Compras</h3>
-              <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-5" role="radiogroup" aria-labelledby="dev-compras-titulo">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h3 id="dev-compras-titulo" className="text-base font-black text-slate-900">Papel em Compras</h3>
+                <span className="text-xs font-semibold text-slate-600">
+                  Atual: {PAPEIS_COMPRAS.find(item => item.id === atual)?.nome ?? 'Nenhum'}
+                </span>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3" role="radiogroup" aria-labelledby="dev-compras-titulo">
                 {PAPEIS_COMPRAS.map(papel => {
-                  const marcado = atual === papel.id || (papel.id === null && atual === 'dev');
+                  const marcado = atual === papel.id;
                   return (
                     <label key={papel.id ?? 'nenhum'} className={`flex min-h-11 cursor-pointer items-start gap-2 rounded-xl border p-3 ${marcado ? 'border-emerald-300 bg-emerald-50' : 'border-slate-200'}`}>
                       <input type="radio" name={`compras-${pessoa.user_id}`} checked={marcado} disabled={ocupado} className="mt-0.5 size-5 accent-[#176b4d]"
@@ -349,7 +329,6 @@ export default function DevTab({ pessoasCompras, onSalvarPessoasCompras }: DevTa
                   );
                 })}
               </div>
-              {atual === 'dev' && <p className="text-xs text-slate-600">Hoje faz tudo em Compras (acesso total). Escolher um papel acima troca isso.</p>}
               {cadastro && cadastro.nome !== pessoa.name && <p className="text-xs text-slate-600">Ligado ao cadastro "{cadastro.nome}" de Compras.</p>}
             </section>
           );
@@ -602,31 +581,5 @@ export default function DevTab({ pessoasCompras, onSalvarPessoasCompras }: DevTa
         {aviso1oAcesso && <AvisoDePrimeiroAcesso {...aviso1oAcesso} />}
       </Modal>
     </TelaCheia>
-  );
-}
-
-function ListaDeMudancas({ itens, ocupado, onDesfazer, compacta = false }: { itens: MudancaDeAcesso[]; ocupado: boolean; onDesfazer: (id: number) => void; compacta?: boolean }) {
-  return (
-    <ul className="divide-y divide-slate-100" data-testid="dev-historico">
-      {itens.map(item => (
-        <li key={item.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
-          <History className="size-4 shrink-0 text-[#5b6870]" aria-hidden="true" />
-          <div className="min-w-0 flex-1">
-            <p className={`text-sm font-bold ${item.undone ? 'text-slate-500 line-through' : 'text-slate-900'}`}>
-              {compacta ? '' : `${item.target_name} · `}{descreverMudanca(item)}
-            </p>
-            <p className="text-xs text-slate-600">
-              {dataHora(item.created_at)} por {item.actor_name || 'sem nome'}
-              {item.undoes_id ? ' · desfez uma mudança anterior' : ''}{item.undone ? ' · desfeita' : ''}
-            </p>
-          </div>
-          {!item.undone && item.kind !== 'criacao' && item.kind !== 'senha' && (
-            <button type="button" onClick={() => onDesfazer(item.id)} disabled={ocupado} className={`${BOTAO_SECUNDARIO} min-h-10 px-3`}>
-              <RotateCcw className="size-4" aria-hidden="true" /> Desfazer
-            </button>
-          )}
-        </li>
-      ))}
-    </ul>
   );
 }
