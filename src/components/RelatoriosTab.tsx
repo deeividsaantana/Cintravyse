@@ -260,7 +260,7 @@ export function ListaComPainel({ podeVer, aberto, onAbrir, onPainel, modo }: Lis
           </p>
         </aside>
 
-        <section className="flex min-h-0 min-w-0 flex-col gap-3" aria-label={aberto ? `${gerar ? 'Relatório' : 'Painel'}: ${aberto.nome}` : nomeDoItem} data-testid={gerar ? 'relatorio-aberto' : 'painel-aberto'} data-modo={modo}>
+        <section className={gerar ? 'flex min-w-0 flex-col gap-4 self-start rounded-2xl border border-slate-200 bg-white p-4 sm:p-5' : 'flex min-h-0 min-w-0 flex-col gap-3'} aria-label={aberto ? `${gerar ? 'Relatório' : 'Painel'}: ${aberto.nome}` : nomeDoItem} data-testid={gerar ? 'relatorio-aberto' : 'painel-aberto'} data-modo={modo}>
           {aberto && (
             <header data-relatorio-entrada className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-3">
               <div className="flex min-w-0 items-start gap-3">
@@ -275,7 +275,7 @@ export function ListaComPainel({ podeVer, aberto, onAbrir, onPainel, modo }: Lis
               </div>
             </header>
           )}
-          <div ref={painelRef} className="relative flex min-h-0 min-w-0 flex-1 flex-col" data-testid={gerar ? 'relatorio-painel' : 'painel-area'} />
+          <div ref={painelRef} className={gerar ? 'relative flex min-w-0 flex-col' : 'relative flex min-h-0 min-w-0 flex-1 flex-col'} data-testid={gerar ? 'relatorio-painel' : 'painel-area'} />
           {!disponiveis.length && (
             <p className="py-10 text-center text-sm text-slate-500">Você ainda não tem acesso a nenhum {nomeDoItem}.</p>
           )}
