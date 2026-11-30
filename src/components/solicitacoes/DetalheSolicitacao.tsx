@@ -27,7 +27,6 @@ import {
   type Solicitacao,
   type TipoChegada,
 } from '../../utils/solicitacoes';
-import { SeloSituacao } from './SeloSituacao';
 import { SeloItem } from './SeloItem';
 import { AvatarPessoa, dataHora } from './AvatarPessoa';
 
@@ -150,7 +149,7 @@ export function DetalheSolicitacao({ solicitacao: sol, todas, ator, hoje, onSalv
     <section className={`${CARTAO} grid min-w-0 gap-4 p-4 @5xl:col-span-2 @5xl:p-5`} aria-label="Onde o pedido está">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className={`text-base font-black ${rastreio.tom === 'atraso' ? 'text-rose-700' : rastreio.tom === 'falta' ? 'text-[#c2410c]' : 'text-slate-900'}`}>{rastreio.frase}</p>
-        <div className="flex flex-wrap items-center gap-2"><SeloSituacao situacao={situacao} /><button type="button" onClick={() => void imprimirFicha()} disabled={imprimindo} className={BOTAO_SECUNDARIO} data-testid="pedido-imprimir-pdf"><FileDown className="size-4" aria-hidden="true" /> {imprimindo ? 'Gerando PDF…' : 'Imprimir ficha PDF'}</button></div>
+        <div className="flex flex-wrap items-center gap-2"><button type="button" onClick={() => void imprimirFicha()} disabled={imprimindo} className={BOTAO_SECUNDARIO} data-testid="pedido-imprimir-pdf"><FileDown className="size-4" aria-hidden="true" /> {imprimindo ? 'Gerando PDF…' : 'Imprimir ficha PDF'}</button></div>
       </div>
       {rastreio.tom !== 'cancelado' && (
         <ol className="grid grid-cols-5" aria-label={`Etapa: ${PASSOS_RASTREIO[rastreio.passo]}`}>
@@ -178,12 +177,7 @@ export function DetalheSolicitacao({ solicitacao: sol, todas, ator, hoje, onSalv
           ['Prioridade', sol.prioridade !== undefined ? `${sol.prioridade}º` : ''],
           ['Itens', `${rastreio.itensChegaram} de ${rastreio.itensTotal} chegaram`],
           ['Comprador', sol.comprador],
-          ['Pedido de compra', sol.numeroPedido],
-          ['Fornecedor', sol.fornecedor],
-          ['Valor', sol.valorTotal !== undefined ? formatarReais(sol.valorTotal) : ''],
           ['Entrega até', sol.janelaFim ? formatarDia(sol.janelaFim) : ''],
-          ['Aberto em', formatarDia(sol.abertaEm)],
-          ['Origem', sol.origem === 'planilha-controle' ? 'Planilha de controle' : 'Sistema'],
         ] as const).filter(([, valor]) => valor).map(([rotulo, valor]) => (
           <div key={rotulo} className="min-w-0">
             <dt className="text-xs text-slate-600">{rotulo}</dt>
@@ -252,7 +246,7 @@ export function DetalheSolicitacao({ solicitacao: sol, todas, ator, hoje, onSalv
         </ul>
       </Bloco>
 
-      {(sol.numeroPedido || sol.statusAprovacao !== 'Pendente') && (
+      {(sol.numeroPedido || sol.fornecedor || sol.valorTotal !== undefined || sol.statusAprovacao !== 'Pendente') && (
         <Bloco titulo="Pedido de compra e aprovação">
           <dl className="divide-y divide-slate-100">
             {sol.numeroPedido && <Linha rotulo="Pedido" valor={sol.numeroPedido} />}

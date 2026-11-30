@@ -852,43 +852,6 @@ export default function SolicitacoesTab({
     setSubtela("aprovacao");
     setBusca("");
   };
-  const irParaConferencia = () => {
-    setAbertaId(null);
-    setSubtela("conferencia");
-    setFiltroConferencia("A conferir");
-  };
-  const resumo = [
-    {
-      id: "abertos",
-      rotulo: "Em aberto",
-      valor: contagem.abertos,
-      detalhe: "pedidos no fluxo",
-      tom: "text-[#176b4d]",
-    },
-    {
-      id: "aprovacao",
-      rotulo: "A aprovar",
-      valor: aguardandoAprovacao.length,
-      detalhe: exerce(ator, "aprovador")
-        ? "aguardando sua decisão"
-        : "aguardando gerência",
-      tom: "text-[#c2410c]",
-    },
-    {
-      id: "atraso",
-      rotulo: "Em atraso",
-      valor: emAtraso.length,
-      detalhe: "pedidos para cobrar",
-      tom: "text-rose-700",
-    },
-    {
-      id: "conferencia",
-      rotulo: "A conferir",
-      valor: itensComFalta,
-      detalhe: "itens aguardando chegada",
-      tom: "text-slate-900",
-    },
-  ] as const;
 
   return (
     <TelaCheia
@@ -955,31 +918,6 @@ export default function SolicitacoesTab({
           data-sol-reveal
           className="flex min-w-0 flex-wrap items-center gap-2 px-1 pb-1 sm:flex-nowrap sm:overflow-x-auto sm:[scrollbar-width:thin]"
         >
-          {subtela === "pedidos" && (
-            <section
-              aria-label="Resumo operacional de solicitações"
-              className="grid min-w-0 basis-full grid-cols-3 gap-1.5 sm:flex sm:flex-1 sm:basis-auto sm:items-center"
-            >
-              <span className="sr-only">Resumo operacional</span>
-              {resumo.filter((item) => item.valor > 0).map((item) => (
-                <div
-                  key={item.id}
-                  data-testid={`resumo-solicitacoes-${item.id}`}
-                  className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5"
-                  title={`${item.rotulo}: ${item.valor} ${item.detalhe}`}
-                >
-                  <span className="truncate text-xs font-bold text-slate-600">
-                    {item.rotulo}
-                  </span>
-                  <strong
-                    className={`text-base font-black tabular-nums ${item.tom}`}
-                  >
-                    {item.valor}
-                  </strong>
-                </div>
-              ))}
-            </section>
-          )}
           {/* Uma linha só: avisos, busca e o jeito de mostrar. */}
           <div className="contents text-sm text-slate-600">
             {!ator.papel && (
