@@ -73,7 +73,7 @@ export function QuadroProgramacao({ resumos, inicio, dias, hoje, onTrocarInicio,
               <div role="rowgroup" key={frente}>
                 <div role="row" className="grid border-b border-slate-200 bg-slate-50" style={grade}>
                   <span role="rowheader" className="sticky left-0 z-10 bg-slate-50 px-3 py-1.5 text-xs font-black uppercase text-slate-800" style={{ gridColumn: `1 / span ${dias + 1}` }}>
-                    {frente} <span className="font-semibold normal-case tracking-normal text-[#5b6870]">· {lista.length} {lista.length === 1 ? 'atividade' : 'atividades'}</span>
+                    {frente}
                   </span>
                 </div>
                 {lista.map(resumo => {
