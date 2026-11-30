@@ -50,7 +50,6 @@ import {
 import { abasCadastros, ehVistaEstrutura, type VistaCadastros } from './cadastros/abasCadastros';
 import Organograma from './cadastros/Organograma';
 import Piramide from './cadastros/Piramide';
-import { ResumoColaboradores } from './cadastros/pessoasVisual';
 import { cargosQueFaltam, novosCargos } from '../utils/hierarquia';
 import CadastroLista from './cadastros/CadastroLista';
 import SincronizarEquipesPlanilha, { type SincronizarEquipesRef } from './cadastros/SincronizarEquipesPlanilha';
@@ -628,36 +627,6 @@ export default function CadastrosTab(props: CadastrosTabProps) {
 
   const filtrosDaLista = (
     <div data-cadastros-reveal className="space-y-2">
-      {categoria === 'equipes' && todasAsLinhas.length > 0 && (() => {
-        const ativas = (props.gruposEquipe).filter(item => item.status !== 'inativo');
-        const emEquipe = new Set(ativas.flatMap(item => item.funcionarioIds));
-        const ativos = funcionarios.filter(item => item.ativo !== false);
-        const quadros = [
-          ['Equipes ativas', ativas.length],
-          ['Pessoas em equipe', ativos.filter(item => emEquipe.has(item.id)).length],
-          ['Sem equipe', ativos.filter(item => !emEquipe.has(item.id)).length],
-        ] as const;
-        return (
-          <dl aria-label="Resumo das equipes" data-testid="resumo-equipes" className="grid grid-cols-3 gap-2">
-            {quadros.map(([rotulo, total]) => (
-              <div key={rotulo} className="flex min-h-16 flex-col-reverse justify-center rounded-2xl border border-slate-200 bg-white px-3 py-2 sm:px-4">
-                <dt className={`text-sm font-semibold ${rotulo === 'Sem equipe' && total > 0 ? 'text-[#c2410c]' : 'text-slate-600'}`}>{rotulo}</dt>
-                <dd className="text-2xl font-black tabular-nums text-slate-900">{total.toLocaleString('pt-BR')}</dd>
-              </div>
-            ))}
-          </dl>
-        );
-      })()}
-      {categoria === 'funcionarios' && todasAsLinhas.length > 0 && (
-        <ResumoColaboradores
-          linhas={todasAsLinhas}
-          filtros={filtros}
-          onFiltrar={(filtro, valor) => {
-            setSituacao('ativos');
-            setFiltros(filtro ? { [filtro]: valor || '' } : {});
-          }}
-        />
-      )}
       <FilterBar label="Filtros de cadastros" className="py-0.5">
         <div className="w-full space-y-2">
           <div className="flex flex-wrap items-center gap-2">
