@@ -11,7 +11,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DndContext, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core';
-import { CheckCircle2, Keyboard, LayoutGrid, ListChecks, ListFilter, MapPin, Search, SlidersHorizontal, Trash2, Truck, X } from 'lucide-react';
+import { CheckCircle2, LayoutGrid, ListChecks, ListFilter, MapPin, Search, SlidersHorizontal, Trash2, Truck, X } from 'lucide-react';
 import type { Abastecimento, ControleEquipamentoDiario, Equipamento, FrenteServico, Funcionario, GrupoEquipe } from '../../types';
 import { Modal } from '../../shared/ui';
 import { useKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts';
@@ -304,8 +304,6 @@ export default function QuadroFrota({ equipamentos, registros, gruposEquipe, aba
   // atrasava a abertura do Quadro; o padrão do site também pede tela que não
   // começa invisível.
 
-  const lancadas = indicadores.total - indicadores.semLancamento;
-  const porcento = indicadores.total ? Math.round((lancadas / indicadores.total) * 100) : 0;
   const filtrosExtras = [filtros.tipo, filtros.frente, filtros.operador].filter(Boolean).length + (ordem !== 'prefixo' ? 1 : 0);
   // Canteiros com máquina viram painéis; os vazios ficam numa faixa só no fim,
   // para não ocupar a tela com caixas sem nada (continuam aceitando soltar).
@@ -316,46 +314,28 @@ export default function QuadroFrota({ equipamentos, registros, gruposEquipe, aba
   return (
     <div id="quadro-frota-tab" data-testid="quadro-frota-tab" className="space-y-3">
       <section aria-label="Resumo do dia" data-quadro-reveal className={`${CARTAO} p-3 sm:p-4`}>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          <div className="min-w-0 flex-1">
-            <h2 className="text-base font-bold text-slate-900">Situação da frota no dia</h2>
-            <p className="text-sm text-slate-600">
-              <strong className="font-bold tabular-nums text-slate-900">{lancadas} de {indicadores.total}</strong> máquinas lançadas
-              <span className="font-bold text-[#176b4d]"> · {porcento}%</span>
-            </p>
-          </div>
-          {podeEditar && (
-            <button type="button" onClick={atualizarPendentes} disabled={pendentes.length === 0} className={`${BOTAO_PRIMARIO} w-full px-4 sm:w-auto sm:shrink-0`} data-testid="quadro-acao-principal">
-              {pendentes.length === 0 ? <CheckCircle2 className="size-5" aria-hidden="true" /> : <Truck className="size-5" aria-hidden="true" />}
-              {pendentes.length === 0 ? 'Tudo lançado no dia' : `Lançar ${pendentes.length} sem lançamento`}
-            </button>
-          )}
-        </div>
-        {/* Uma barra só mostra a frota inteira: cada cor é uma situação. */}
-        <div className="mt-3 flex h-3 w-full overflow-hidden rounded-full bg-slate-100" role="img" aria-label={`Frota do dia: ${COLUNAS.map(grupo => `${CONTA[grupo](indicadores)} ${ROTULO_GRUPO[grupo].toLowerCase()}`).join(', ')}`} data-testid="quadro-barra-situacoes">
-          {(['operando', 'manutencao', 'parado', 'sem-lancamento'] as const).map(grupo => {
-            const total = CONTA[grupo](indicadores);
-            return total ? <span key={grupo} className={`h-full ${TOM[grupo].ponto} transition-[width] duration-500 [&+&]:border-l-2 [&+&]:border-white`} style={{ width: `${(total / indicadores.total) * 100}%` }} /> : null;
-          })}
-        </div>
         {/* Cada número é também o filtro: tocar mostra só aquela situação. */}
-        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" role="group" aria-label="Situação" data-testid="quadro-situacoes">
+        <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+        <div className="grid min-w-0 flex-1 grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" role="group" aria-label="Situação" data-testid="quadro-situacoes">
           {situacoes.map(([grupo, rotulo, total, ponto]) => {
             const ligado = filtros.grupo === grupo;
-            const parte = indicadores.total ? Math.round((total / indicadores.total) * 100) : 0;
             return (
               <button key={grupo || 'todas'} type="button" aria-pressed={ligado} onClick={() => mudar({ grupo: ligado ? '' : grupo as GrupoStatus | '' })} data-testid={`quadro-situacao-${grupo || 'todas'}`} className={`flex min-w-0 flex-col gap-1 rounded-xl px-3 py-2.5 text-left transition duration-200 active:scale-[0.98] ${grupo ? '' : 'max-sm:col-span-2'} ${ligado ? 'bg-emerald-50 ring-2 ring-[#176b4d]' : 'bg-white ring-1 ring-slate-200 hover:ring-emerald-300'} ${FOCO}`}>
                 <span className="inline-flex min-w-0 items-center gap-2 text-sm font-semibold leading-tight text-slate-600">
                   <span className={`size-2.5 shrink-0 rounded-full ${ponto}`} aria-hidden="true" />
                   <span className="truncate">{rotulo}</span>
                 </span>
-                <span className="flex items-baseline justify-between gap-2">
-                  <span className={`text-2xl font-extrabold leading-none tabular-nums ${total ? 'text-slate-900' : 'text-slate-500'}`}>{total}</span>
-                  <span className="text-xs font-semibold tabular-nums text-slate-500">{grupo ? `${parte}%` : 'na frota'}</span>
-                </span>
+                <span className={`text-2xl font-extrabold leading-none tabular-nums ${total ? 'text-slate-900' : 'text-slate-500'}`}>{total}</span>
               </button>
             );
           })}
+        </div>
+          {podeEditar && (
+            <button type="button" onClick={atualizarPendentes} disabled={pendentes.length === 0} className={`${BOTAO_PRIMARIO} w-full px-4 lg:w-auto lg:shrink-0`} data-testid="quadro-acao-principal">
+              {pendentes.length === 0 ? <CheckCircle2 className="size-5" aria-hidden="true" /> : <Truck className="size-5" aria-hidden="true" />}
+              {pendentes.length === 0 ? 'Tudo lançado no dia' : `Lançar ${pendentes.length} sem lançamento`}
+            </button>
+          )}
         </div>
       </section>
 
@@ -394,9 +374,6 @@ export default function QuadroFrota({ equipamentos, registros, gruposEquipe, aba
                 {modoSelecao ? 'Cancelar seleção' : 'Selecionar'}
               </button>
             )}
-            <button type="button" onClick={() => setAtalhosAberto(true)} className={`${BOTAO_SECUNDARIO} flex-none max-lg:hidden`} aria-label="Atalhos do quadro" data-testid="quadro-atalhos">
-              <Keyboard className="size-4" aria-hidden="true" />
-            </button>
           </div>
         </div>
         {maisFiltros && (
@@ -515,7 +492,6 @@ export default function QuadroFrota({ equipamentos, registros, gruposEquipe, aba
               {comMaquina.map(grupo => {
                 const semCanteiro = grupo.canteiro === SEM_CANTEIRO;
                 const lista = COLUNAS.flatMap(situacao => grupo.cartoes.filter(cartao => cartao.grupo === situacao));
-                const contagem = COLUNAS.map(situacao => [situacao, grupo.cartoes.filter(cartao => cartao.grupo === situacao).length] as const).filter(([, total]) => total > 0);
                 return (
                   <ColunaCanteiro key={grupo.canteiro} canteiro={grupo.canteiro} className={`mb-3 break-inside-avoid overflow-hidden rounded-2xl border bg-white ${semCanteiro ? 'border-dashed border-slate-300' : 'border-slate-200'}`}>
                     <section aria-label={`Canteiro ${grupo.canteiro}`} data-testid="quadro-coluna">
@@ -523,14 +499,6 @@ export default function QuadroFrota({ equipamentos, registros, gruposEquipe, aba
                         <MapPin className={`size-4 shrink-0 ${semCanteiro ? 'text-slate-500' : 'text-[#176b4d]'}`} aria-hidden="true" />
                         <h2 className={`min-w-0 truncate text-[0.95rem] font-bold ${semCanteiro ? 'text-slate-500' : 'text-slate-900'}`}>{grupo.canteiro}</h2>
                         <span className="shrink-0 rounded-full bg-slate-100 px-2 py-0.5 font-mono text-xs font-bold tabular-nums text-slate-600">{grupo.cartoes.length}</span>
-                        <span className="ml-auto flex shrink-0 items-center gap-2.5" aria-label={contagem.map(([situacao, total]) => `${total} ${ROTULO_GRUPO[situacao].toLowerCase()}`).join(', ')}>
-                          {contagem.map(([situacao, total]) => (
-                            <span key={situacao} className="inline-flex items-center gap-1 text-xs font-bold tabular-nums text-slate-600" title={ROTULO_GRUPO[situacao]} aria-hidden="true">
-                              <span className={`size-2 rounded-full ${TOM[situacao].ponto}`} />
-                              {total}
-                            </span>
-                          ))}
-                        </span>
                       </header>
                       <div className="grid gap-2 p-2.5 [grid-template-columns:repeat(auto-fill,minmax(8.5rem,1fr))] sm:[grid-template-columns:repeat(auto-fill,minmax(10.5rem,1fr))]">
                         {lista.map(cartao => (
