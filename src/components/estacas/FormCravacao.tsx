@@ -27,6 +27,8 @@ interface Props {
   pedido: PedidoDeCravacao;
   onSalvar: (estaca: CravacaoEstaca, anteriorId?: string) => void;
   onCancelar: () => void;
+  /** Painel fixo ao lado da cortina (computador largo): não esconde o menu. */
+  painel?: boolean;
 }
 
 const NOVA = '__nova__';
@@ -44,7 +46,7 @@ const paraCampo = (valor: number | undefined) => (Number(valor) > 0 ? String(val
  * próxima estaca da frente já vem marcada. "Salvar e
  * cravar a próxima" deixa a folha pronta para a estaca seguinte da frente.
  */
-export default function FormCravacao({ hoje, controle, obras, responsavel, pedido, onSalvar, onCancelar }: Props) {
+export default function FormCravacao({ hoje, controle, obras, responsavel, pedido, onSalvar, onCancelar, painel = false }: Props) {
   const estacas = controle.cravacoes;
   const frentes = useMemo(() => Array.from(new Set(estacas.map(frenteDaEstaca))).sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true })), [estacas]);
   const editando = pedido.estacaId ? estacas.find(item => item.id === pedido.estacaId && estaCravada(item)) : undefined;
@@ -187,7 +189,7 @@ export default function FormCravacao({ hoje, controle, obras, responsavel, pedid
   const medidasOk = numeros.comprimento > 0 && numeros.cravado > 0 && numeros.cravado + numeros.perda <= numeros.comprimento + 0.001;
 
   return (
-    <form ref={formRef} data-estacas-reveal data-lancamento="" onSubmit={event => salvar(event, !editando)} className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_21rem]" aria-label={editando ? 'Corrigir cravação' : 'Lançar cravação'} noValidate>
+    <form ref={formRef} data-estacas-reveal data-lancamento={painel ? undefined : ""} onSubmit={event => salvar(event, !editando)} className={painel ? "grid items-start gap-4" : "grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_21rem]"} aria-label={editando ? 'Corrigir cravação' : 'Lançar cravação'} noValidate>
       <div className="grid min-w-0 gap-4">
         <Etapa numero={1} titulo={editando ? `Corrigindo ${nomeDaEstaca(editando)}` : 'Qual estaca foi cravada?'} ajuda="A próxima estaca da frente já vem marcada." feita={estacaOk}>
           <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
@@ -223,7 +225,7 @@ export default function FormCravacao({ hoje, controle, obras, responsavel, pedid
         </Etapa>
 
         <Etapa numero={2} titulo="Quanto cravou?" ajuda="Em metros. A sobra é a conta do que ficou acima do chão." feita={medidasOk}>
-          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+          <div className={`grid grid-cols-2 gap-3 sm:gap-4 ${painel ? '' : 'xl:grid-cols-4'}`}>
             <Campo rotulo="Comprimento" para="crav-comprimento">
               <input id="crav-comprimento" inputMode="decimal" value={comprimento} onChange={event => setComprimento(event.target.value)} placeholder="Ex.: 12" className={CAMPO} />
             </Campo>
@@ -263,7 +265,7 @@ export default function FormCravacao({ hoje, controle, obras, responsavel, pedid
         </Etapa>
       </div>
 
-      <Conferencia subtitulo={editando ? 'Correção de uma estaca já cravada.' : 'Confira antes de salvar. Ctrl+S salva, Esc fecha.'}>
+      <Conferencia fixa={!painel} subtitulo={editando ? 'Correção de uma estaca já cravada.' : 'Confira antes de salvar. Ctrl+S salva, Esc fecha.'}>
         <dl className="divide-y divide-slate-100">
           <Conferido rotulo="Frente" ok={Boolean(frenteEscolhida)} valor={frenteEscolhida || 'falta'} />
           <Conferido rotulo="Estaca" ok={Boolean(nomeNaConferencia)} valor={nomeNaConferencia || 'falta'} />
@@ -283,10 +285,10 @@ export default function FormCravacao({ hoje, controle, obras, responsavel, pedid
           ) : (
             <>
               <button type="submit" className={BOTAO_PRIMARIO} data-testid="estacas-salvar-proxima"><SkipForward className="size-5" aria-hidden="true" /> Salvar e cravar a próxima</button>
-              <button type="button" onClick={event => salvar(event, false)} className={BOTAO_SECUNDARIO}><Hammer className="size-5" aria-hidden="true" /> Salvar e fechar</button>
+              {!painel && <button type="button" onClick={event => salvar(event, false)} className={BOTAO_SECUNDARIO}><Hammer className="size-5" aria-hidden="true" /> Salvar e fechar</button>}
             </>
           )}
-          <button type="button" onClick={onCancelar} className={BOTAO_SECUNDARIO}><X className="size-5" aria-hidden="true" /> Fechar</button>
+          {(!painel || editando) && <button type="button" onClick={onCancelar} className={BOTAO_SECUNDARIO}><X className="size-5" aria-hidden="true" /> {painel ? 'Cancelar correção' : 'Fechar'}</button>}
         </div>
       </Conferencia>
     </form>
