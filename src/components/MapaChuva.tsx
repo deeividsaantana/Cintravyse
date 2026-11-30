@@ -119,6 +119,7 @@ export default function MapaChuva({ diarios, responsavel = '', mesSelecionado }:
     <section id="mapa-de-chuvas" className="rounded-2xl border border-slate-200 bg-white">
       <header className="border-b border-[#e2e8e4] px-4 py-4 sm:px-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
+          <SoParaVer>
           <div className="flex items-center gap-2.5">
             <CloudRain className="h-6 w-6 text-blue-700" aria-hidden="true" />
             <div>
@@ -126,6 +127,7 @@ export default function MapaChuva({ diarios, responsavel = '', mesSelecionado }:
               <p className="text-xs text-[#5b6870]">Alimentado pelo pluviômetro lançado no diário do dia.</p>
             </div>
           </div>
+          </SoParaVer>
 
           <div className="flex flex-wrap items-center gap-2">
             <label>
