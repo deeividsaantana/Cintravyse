@@ -3,6 +3,7 @@
  * máquina, bolinha da situação, prefixo e operador. Sem lançamento fica tracejada; o resto da situação vem no título. Pequena de propósito, para caber a frota toda na
  * tela. A ficha inteira é o botão que abre o lançamento da máquina.
  */
+import { memo } from 'react';
 import { DesenhoMaquina } from './DesenhoMaquina';
 import { ROTULO_GRUPO, type CartaoFrota, type GrupoStatus } from '../../modules/frota/quadroFrota';
 import { FOCO } from '../cadastros/estilos';
@@ -19,7 +20,8 @@ export const numero = (valor: number) => valor.toLocaleString('pt-BR');
 
 const primeiroNome = (nome: string) => nome.trim().split(/\s+/)[0] || '';
 
-export function CartaoEquipamento({ cartao, onAbrir, selecionado }: { cartao: CartaoFrota; onAbrir: () => void; selecionado?: boolean }) {
+/** Memo: enquanto uma ficha é arrastada, as outras não precisam se redesenhar. */
+export const CartaoEquipamento = memo(function CartaoEquipamento({ cartao, onAbrir, selecionado }: { cartao: CartaoFrota; onAbrir: () => void; selecionado?: boolean }) {
   const tom = TOM[cartao.grupo];
   const pendente = cartao.grupo === 'sem-lancamento';
   return (
@@ -48,4 +50,4 @@ export function CartaoEquipamento({ cartao, onAbrir, selecionado }: { cartao: Ca
       </span>
     </button>
   );
-}
+});
