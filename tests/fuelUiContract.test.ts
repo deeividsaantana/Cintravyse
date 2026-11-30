@@ -29,7 +29,7 @@ test('combustivel tem lançar (botão do topo) e lançamentos; o relatório abre
   // Relatórios só na guia Relatórios (26/11/2026): nada de subaba aqui.
   assert.match(source, /id: 'historico' as const, rotulo: 'Lançamentos', icone: History/);
   assert.doesNotMatch(source, /grupo: 'relatorios'|rotulo: 'Relatórios'/);
-  assert.match(source, /relatorio \? <VoltarAosRelatorios relatorio=\{relatorio\} \/> : <AbasDaTela id="combustivel"[^>]*abas=\{vistas\}/);
+  assert.match(source, /relatorio \? <VoltarAosRelatorios relatorio=\{relatorio\} \/> : <><AbasDaTela id="combustivel"[^>]*abas=\{vistas\}/);
   assert.match(source, /parte=\{relatorio\.parte\}/);
   assert.doesNotMatch(relatorioSourceTopo, /aria-label="Parte do relatório"|setParte/);
   assert.match(source, /data-testid="combustivel-numeros"/);

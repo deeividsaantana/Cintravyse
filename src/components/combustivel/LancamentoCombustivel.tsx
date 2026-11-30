@@ -339,7 +339,7 @@ export default function LancamentoCombustivel({
                   </ul>
                 )}
               </span>
-              <dl className={`mt-3 grid gap-x-6 gap-y-1 rounded-xl px-3 py-2.5 ring-1 ring-inset @md:grid-cols-2 ${naoCadastrado ? 'bg-amber-50 ring-amber-200' : 'bg-[#f7f8f6] ring-slate-200'}`}>
+              {(equipamento || naoCadastrado) && <dl className={`mt-3 grid gap-x-6 gap-y-1 rounded-xl px-3 py-2.5 ring-1 ring-inset @md:grid-cols-2 ${naoCadastrado ? 'bg-amber-50 ring-amber-200' : 'bg-[#f7f8f6] ring-slate-200'}`}>
                 <div className="min-w-0">
                   <dt className="text-sm font-semibold text-slate-600">Descrição</dt>
                   <dd className={`truncate text-base font-bold ${naoCadastrado ? 'text-[#c2410c]' : 'text-slate-900'}`} data-testid="combustivel-descricao">{equipamento?.nome || (naoCadastrado ? 'NÃO CADASTRADO' : '—')}</dd>
@@ -351,7 +351,7 @@ export default function LancamentoCombustivel({
                 {consumo?.consumoHabitual ? (
                   <p className="text-sm text-slate-600 @md:col-span-2">Costuma gastar {textoConsumo(consumo.consumoHabitual, consumo.unidade)}.</p>
                 ) : null}
-              </dl>
+              </dl>}
             </Etapa>
 
             <Etapa numero={2} titulo="Quanto abasteceu?" ajuda="Litros é obrigatório. Horímetro e KM, se a máquina tiver." feita={quantoOk}>
