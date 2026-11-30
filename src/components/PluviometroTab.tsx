@@ -267,32 +267,6 @@ export default function PluviometroTab({ diarios, obras, responsavel, podeEditar
         </div>
       )}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-[#f7f8f6] px-3.5 py-2" data-testid="pluviometro-faixa-mes">
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs">
-          <span>
-            <span className="text-[#5b6870]">Chuva acumulada </span>
-            <strong className="text-sm font-bold tabular-nums text-slate-900">
-              {resumo.totalMm.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mm
-            </strong>
-          </span>
-          <span>
-            <span className="text-[#5b6870]">Dias com chuva </span>
-            <strong className="text-sm font-bold tabular-nums text-[#176b4d]">{resumo.diasComChuva}</strong>
-            {resumo.diasImpraticaveis > 0 && <span className="text-[#5b6870]"> ({resumo.diasImpraticaveis} impratic.)</span>}
-          </span>
-          <span>
-            <span className="text-[#5b6870]">Horas paradas </span>
-            <strong className={`text-sm font-bold tabular-nums ${resumo.horasParadas > 0 ? 'text-[#c2410c]' : 'text-slate-900'}`}>
-              {resumo.horasParadas.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h
-            </strong>
-          </span>
-          <span>
-            <span className="text-[#5b6870]">Sem leitura </span>
-            <strong className={`text-sm font-bold tabular-nums ${pendentesAteHoje > 0 ? 'text-[#c2410c]' : 'text-[#176b4d]'}`}>
-              {pendentesAteHoje}
-            </strong>
-          </span>
-        </div>
-
         <div className="flex flex-wrap items-center gap-2">
           {obras.length > 1 && (
             <label className="flex items-center gap-1.5 text-xs font-semibold text-[#5b6870]">
@@ -380,10 +354,9 @@ export default function PluviometroTab({ diarios, obras, responsavel, podeEditar
                 onKeyDown={abrirPelaBusca}
                 placeholder="Buscar dia ou observação"
                 aria-label="Buscar dia ou observação"
-                className={`${CAMPO} pl-9 pr-9`}
+                className={`${CAMPO} pl-9`}
                 data-testid="pluviometro-busca"
               />
-              <kbd className="pointer-events-none absolute right-2 rounded border border-slate-200 px-1.5 text-xs text-[#5b6870]" aria-hidden="true">/</kbd>
             </label>
 
             <div className="grid grid-cols-3 gap-1 rounded-lg bg-[#f7f8f6] p-1 text-xs" role="group" aria-label="Filtrar dias">
@@ -450,9 +423,6 @@ export default function PluviometroTab({ diarios, obras, responsavel, podeEditar
               )}
             </nav>
 
-            <p className="border-t border-slate-200 pt-2 text-xs leading-relaxed text-[#5b6870]">
-              <kbd className="font-sans font-semibold">↑ ↓</kbd> dia · <kbd className="font-sans font-semibold">N</kbd> pendente · <kbd className="font-sans font-semibold">Ctrl S</kbd> salvar
-            </p>
           </aside>
 
           <PainelLeituraPluviometro
