@@ -191,7 +191,7 @@ export default function FormCravacao({ hoje, controle, obras, responsavel, pedid
   return (
     <form ref={formRef} data-estacas-reveal data-lancamento={painel ? undefined : ""} onSubmit={event => salvar(event, !editando)} className={painel ? "grid items-start gap-4" : "grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_21rem]"} aria-label={editando ? 'Corrigir cravação' : 'Lançar cravação'} noValidate>
       <div className="grid min-w-0 gap-4">
-        <Etapa numero={1} titulo={editando ? `Corrigindo ${nomeDaEstaca(editando)}` : 'Qual estaca foi cravada?'} ajuda="A próxima estaca da frente já vem marcada." feita={estacaOk}>
+        <Etapa numero={1} titulo={editando ? `Corrigindo ${nomeDaEstaca(editando)}` : 'Qual estaca foi cravada?'} feita={estacaOk}>
           <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
             <Campo rotulo="Frente" para="crav-frente">
               <select id="crav-frente" value={frente} onChange={event => escolherFrente(event.target.value)} className={CAMPO} disabled={Boolean(editando)}>
@@ -224,7 +224,7 @@ export default function FormCravacao({ hoje, controle, obras, responsavel, pedid
           </div>
         </Etapa>
 
-        <Etapa numero={2} titulo="Quanto cravou?" ajuda="Em metros. A sobra é a conta do que ficou acima do chão." feita={medidasOk}>
+        <Etapa numero={2} titulo="Quanto cravou?" feita={medidasOk}>
           <div className={`grid grid-cols-2 gap-3 sm:gap-4 ${painel ? '' : 'xl:grid-cols-4'}`}>
             <Campo rotulo="Comprimento" para="crav-comprimento">
               <input id="crav-comprimento" inputMode="decimal" value={comprimento} onChange={event => setComprimento(event.target.value)} placeholder="Ex.: 12" className={CAMPO} />
@@ -265,14 +265,15 @@ export default function FormCravacao({ hoje, controle, obras, responsavel, pedid
         </Etapa>
       </div>
 
-      <Conferencia fixa={!painel} subtitulo={editando ? 'Correção de uma estaca já cravada.' : 'Confira antes de salvar. Ctrl+S salva, Esc fecha.'}>
-        <dl className="divide-y divide-slate-100">
+      <Conferencia fixa={!painel} titulo={painel ? '' : undefined} subtitulo={painel ? undefined : editando ? 'Correção de uma estaca já cravada.' : 'Confira antes de salvar. Ctrl+S salva, Esc fecha.'}>
+        {/* Ao lado da cortina o formulário já está à vista: o resumo repetido sai (30/11/2026). */}
+        {!painel && <dl className="divide-y divide-slate-100">
           <Conferido rotulo="Frente" ok={Boolean(frenteEscolhida)} valor={frenteEscolhida || 'falta'} />
           <Conferido rotulo="Estaca" ok={Boolean(nomeNaConferencia)} valor={nomeNaConferencia || 'falta'} />
           <Conferido rotulo="Comprimento" ok={numeros.comprimento > 0} valor={numeros.comprimento > 0 ? `${numero(numeros.comprimento, 2)} m` : 'falta'} />
           <Conferido rotulo="Cravado" ok={numeros.cravado > 0} valor={numeros.cravado > 0 ? `${numero(numeros.cravado, 2)} m` : 'falta'} />
           <Conferido rotulo="Sobra" ok={medidasOk} valor={`${numero(sobra, 2)} m`} />
-        </dl>
+        </dl>}
         {salvo && (
           <p role="status" className="flex items-start gap-2 rounded-xl bg-emerald-50 px-3 py-2.5 text-sm font-bold text-[#176b4d]">
             <CheckCircle2 className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> {salvo}

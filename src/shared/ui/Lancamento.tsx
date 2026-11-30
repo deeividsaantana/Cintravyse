@@ -66,10 +66,13 @@ export function Conferido({ rotulo, valor, ok, testId }: { rotulo: string; valor
 export function Conferencia({ titulo = 'Conferência', subtitulo, fixa = true, children }: { titulo?: string; subtitulo?: ReactNode; fixa?: boolean; children: ReactNode }) {
   return (
     <aside data-lanc-reveal aria-label="Conferência antes de salvar" className={`${CARTAO} grid gap-3 p-4 sm:p-5 ${fixa ? 'lg:sticky lg:top-0' : ''}`}>
-      <div>
-        <h2 className="text-base font-black text-slate-900">{titulo}</h2>
-        {subtitulo && <p className="text-sm text-slate-600">{subtitulo}</p>}
-      </div>
+      {/* Título vazio: só a ação de salvar (formulário ao lado da lista). */}
+      {titulo && (
+        <div>
+          <h2 className="text-base font-black text-slate-900">{titulo}</h2>
+          {subtitulo && <p className="text-sm text-slate-600">{subtitulo}</p>}
+        </div>
+      )}
       {children}
     </aside>
   );

@@ -10,7 +10,6 @@ import {
   type FrenteEstacas,
 } from '../../modules/estacas/avancoEstacas';
 import { formatarData, numero } from '../../utils/formato';
-import { CartaoIndicador, CountUp } from '../../shared/ui';
 import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CARTAO, FOCO } from '../cadastros/estilos';
 import CortinaEstacas from './CortinaEstacas';
 
@@ -25,23 +24,9 @@ interface Props {
   onPlanejar: (frente?: string) => void;
 }
 
-/** Anel de porcentagem do concluído. */
-function Anel({ valor }: { valor: number }) {
-  const raio = 30;
-  const volta = 2 * Math.PI * raio;
-  const parte = Math.max(0, Math.min(100, valor));
-  return (
-    <svg viewBox="0 0 76 76" className="size-20 shrink-0 -rotate-90" aria-hidden="true">
-      <circle cx="38" cy="38" r={raio} fill="none" strokeWidth="9" className="cortina-anel-fundo" />
-      <circle cx="38" cy="38" r={raio} fill="none" strokeWidth="9" strokeLinecap="round" className="cortina-anel" strokeDasharray={volta} strokeDashoffset={volta * (1 - parte / 100)} />
-    </svg>
-  );
-}
-
 /**
- * Visão geral: os quatro números que a obra pergunta (quantas tem que cravar,
- * quantas já foram, quantas faltam e a porcentagem), a cortina desenhada da
- * frente escolhida e o ritmo dos últimos 14 dias.
+ * Visão geral: a cortina desenhada da frente escolhida (com quantas faltam) e
+ * o ritmo dos últimos 14 dias. Os números da obra toda ficam na guia Relatórios.
  */
 export default function VisaoEstacas({ hoje, estacas, frentes, frenteAtual, onFrente, onCravar, onEditar, onPlanejar }: Props) {
   const [escolhidaId, setEscolhidaId] = useState<string | null>(null);
@@ -90,38 +75,10 @@ export default function VisaoEstacas({ hoje, estacas, frentes, frenteAtual, onFr
     );
   }
 
-  const cartoes = [
-    { nome: 'Total a cravar', valor: total.previstas, ajuda: 'Estacas previstas em todas as frentes', tom: 'neutro' as const },
-    { nome: 'Já cravadas', valor: total.cravadas, ajuda: `${numero(total.metrosCravados, 1)} m dentro da terra`, tom: 'verde' as const },
-    { nome: 'Faltam', valor: total.faltam, ajuda: total.metrosACravar ? `${numero(total.metrosACravar, 1)} m de estaca` : 'Estacas ainda a cravar', tom: total.faltam ? 'laranja' as const : 'verde' as const },
-  ];
-
   return (
     // relative: os textos só para leitor de tela (sr-only) ficam presos aqui
     // dentro e não esticam a página atrás da área que rola.
     <div className="relative space-y-4">
-      <div className="renea-faixa-numeros grid-cols-2 xl:grid-cols-4">
-        <div data-estacas-reveal className={`${CARTAO} estacas-vivo flex items-center gap-4 p-4 col-span-2 xl:col-span-1`}>
-          <Anel valor={total.porcentagem} />
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-slate-600">Concluído</p>
-            <p className="text-2xl sm:text-[1.75rem] font-bold leading-none tracking-tight tabular-nums text-slate-900"><CountUp value={total.porcentagem} format={valor => numero(valor, 1)} suffix="%" /></p>
-            <p className="text-xs text-slate-500">{total.cravadas.toLocaleString('pt-BR')} de {total.previstas.toLocaleString('pt-BR')} estacas</p>
-          </div>
-        </div>
-        {cartoes.map(({ nome, valor, ajuda, tom }) => (
-          <CartaoIndicador
-            key={nome}
-            className={`estacas-vivo ${nome === 'Faltam' ? 'max-xl:col-span-2' : ''}`}
-            dados={{ 'data-estacas-reveal': true }}
-            rotulo={nome}
-            valor={<CountUp value={valor} />}
-            detalhe={ajuda}
-            tom={tom}
-          />
-        ))}
-      </div>
-
       {frente && (
         <section data-estacas-reveal className={`${CARTAO} p-4 sm:p-5`} aria-labelledby="estacas-cortina-titulo">
           <div className="flex flex-wrap items-start justify-between gap-3">
