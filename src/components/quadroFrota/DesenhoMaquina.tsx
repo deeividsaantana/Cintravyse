@@ -8,7 +8,7 @@
  * variável não existir (sem hex solto), e cada desenho tem
  * ids próprios para os degradês não se misturarem entre cartões.
  */
-import { useId, type ReactElement } from 'react';
+import { memo, useId, type ReactElement } from 'react';
 import type { Silhueta } from '../../modules/frota/quadroFrota';
 
 interface Tinta {
@@ -306,7 +306,8 @@ const DESENHOS: Record<Silhueta, (t: Tinta) => ReactElement> = {
   ),
 };
 
-export function DesenhoMaquina({ tipo, className }: { tipo: Silhueta; className?: string }) {
+/** Memo: no arrastar o quadro redesenha todas as fichas a cada passo do mouse; o desenho não muda. */
+export const DesenhoMaquina = memo(function DesenhoMaquina({ tipo, className }: { tipo: Silhueta; className?: string }) {
   const id = useId().replace(/:/g, '');
   const tinta: Tinta = {
     corpo: `url(#${id}c)`,
@@ -344,4 +345,4 @@ export function DesenhoMaquina({ tipo, className }: { tipo: Silhueta; className?
       {Desenho(tinta)}
     </svg>
   );
-}
+});
