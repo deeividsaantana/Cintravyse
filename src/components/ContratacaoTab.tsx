@@ -42,7 +42,7 @@ import {
   type SituacaoContratacao,
 } from '../services/contratacaoApi';
 import { FolhaContratacao } from './contratacao/FolhaContratacao';
-import { LinhaDeEtapas, SelosDasEtapas, SeloSituacaoContratacao } from './contratacao/SeloSituacaoContratacao';
+import { LinhaDeEtapas, SeloSituacaoContratacao } from './contratacao/SeloSituacaoContratacao';
 import { dataBr, dataHoraBr } from './contratacao/formatos';
 
 // Quem assina saiu daqui em 23/11/2026: mora só no Dev (cada coisa num lugar só).
@@ -195,7 +195,7 @@ export default function ContratacaoTab({ relatorio }: { relatorio?: ModoRelatori
     { chave: 'candidato', titulo: 'Pessoa', render: p => p.form.candidato || '—', valorOrdenacao: p => p.form.candidato || '', larguraMinima: 150 },
     { chave: 'posicao', titulo: 'Cargo', render: p => resumoDoPedido(p.form).cargo, valorOrdenacao: p => resumoDoPedido(p.form).cargo, larguraMinima: 130 },
     { chave: 'area', titulo: 'Frente/Setor', render: p => p.form.area || '—', valorOrdenacao: p => p.form.area || '', larguraMinima: 110 },
-    { chave: 'situacao', titulo: 'Assinaturas', render: p => (p.status === 'concluido' || p.status === 'recusada' ? <SeloSituacaoContratacao situacao={p.status} /> : <SelosDasEtapas pedido={p} />), valorOrdenacao: p => p.status, valorExportacao: p => SITUACOES[p.status] ?? p.status, larguraMinima: 180, cartaoInteiro: true },
+    { chave: 'situacao', titulo: 'Situação', render: p => <SeloSituacaoContratacao situacao={p.status} />, valorOrdenacao: p => p.status, valorExportacao: p => SITUACOES[p.status] ?? p.status, larguraMinima: 180, cartaoInteiro: true },
     { chave: 'acoes', titulo: 'Ações', valorExportacao: () => '', larguraMinima: 204, cartaoInteiro: true, render: p => (
       // Copiar Link só com o pedido correndo; Baixar só depois da 3ª assinatura.
       <span className="flex flex-wrap items-center gap-1 lg:flex-nowrap" onClick={evento => evento.stopPropagation()} onKeyDown={evento => evento.stopPropagation()}>

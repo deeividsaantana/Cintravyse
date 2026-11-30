@@ -1,5 +1,5 @@
 import { Check } from 'lucide-react';
-import { CARGO_DA_ETAPA, ETAPAS, SITUACOES, etapaPendente } from '../../../api/_shared/contratacao-regras.js';
+import { CARGO_DA_ETAPA, ETAPAS, SITUACOES } from '../../../api/_shared/contratacao-regras.js';
 import type { Etapa, PedidoContratacao, SituacaoContratacao } from '../../services/contratacaoApi';
 import { dataHoraBr } from './formatos';
 
@@ -18,38 +18,6 @@ export function SeloSituacaoContratacao({ situacao }: { situacao: SituacaoContra
       <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${TOM[situacao] ?? TOM.etapa_1}`} />
       {SITUACOES[situacao] ?? situacao}
     </span>
-  );
-}
-
-/**
- * Os 3 selos em ordem: Recursos Humanos (1ª) → Gerência (2ª) →
- * Gerência (3ª). Verde = já assinou; âmbar = é a vez; cinza = ainda não chegou.
- */
-export function SelosDasEtapas({ pedido }: { pedido: PedidoContratacao }) {
-  const vez = etapaPendente(pedido);
-  return (
-    <ol className="flex flex-wrap items-center gap-1" aria-label="Assinaturas do pedido">
-      {(ETAPAS as Etapa[]).map((etapa, indice) => {
-        const feito = pedido.signatures.some(item => item.stage === etapa);
-        const daVez = vez === etapa;
-        const recusou = pedido.status === 'recusada' && pedido.rejected_stage === etapa;
-        // Só texto e um sinal pequeno: verde assinou, âmbar é a vez, cinza ainda não chegou.
-        const tom = recusou ? 'text-rose-700'
-          : feito ? 'text-emerald-700'
-            : daVez ? 'font-semibold text-amber-800'
-              : 'text-slate-500';
-        return (
-          <li key={etapa} className="flex items-center gap-1">
-            {indice > 0 && <span aria-hidden="true" className="text-[#5b6870]">›</span>}
-            <span className={`inline-flex items-center gap-1 whitespace-nowrap text-xs font-medium ${tom}`}>
-              {feito ? <Check className="size-3" aria-hidden="true" /> : <span aria-hidden="true" className={`size-1.5 rounded-full ${daVez ? 'bg-amber-500' : recusou ? 'bg-rose-600' : 'bg-slate-300'}`} />}
-              {indice + 1}ª {CARGO_DA_ETAPA[etapa]}
-              <span className="sr-only">{recusou ? ' (recusou)' : feito ? ' (assinou)' : daVez ? ' (é a vez)' : ' (aguardando)'}</span>
-            </span>
-          </li>
-        );
-      })}
-    </ol>
   );
 }
 
