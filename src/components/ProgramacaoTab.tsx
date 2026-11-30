@@ -274,9 +274,6 @@ export default function ProgramacaoTab({ planejamento: planejamentoSalvo, produc
               </button>
             ))}
           </div>
-          <p className={`${aba === 'avanco' ? 'hidden' : 'hidden md:block'} shrink-0 text-sm font-semibold text-[#5b6870]`}>
-            Avanço geral <strong className="text-base font-black tabular-nums text-slate-900">{Math.round(avanco)}%</strong>
-          </p>
         </div>
       )}
       <p role="status" aria-live="polite" className={aviso ? 'rounded-xl bg-emerald-50 px-3 py-2 text-sm font-bold text-[#176b4d] ring-1 ring-inset ring-emerald-200' : 'sr-only'}>{aviso}</p>
