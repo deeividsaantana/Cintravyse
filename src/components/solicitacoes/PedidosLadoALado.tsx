@@ -106,10 +106,9 @@ export function PedidosLadoALado({
             onKeyDown={teclarNaBusca}
             placeholder="Pedido, SC, item, solicitante"
             aria-label="Buscar pedido"
-            className={`${CAMPO} pl-9 pr-9`}
+            className={`${CAMPO} pl-9`}
             data-testid="solicitacoes-busca"
           />
-          <kbd className="pointer-events-none absolute right-2 rounded border border-slate-200 px-1.5 text-xs text-[#5b6870]" aria-hidden="true">/</kbd>
         </label>
         <div className="flex gap-2">
           <select
@@ -167,9 +166,11 @@ export function PedidosLadoALado({
                       </span>
                       <span className="flex items-center justify-between gap-2 text-xs text-[#5b6870]">
                         <span className="truncate">{sol.solicitante}</span>
-                        <span className={`shrink-0 tabular-nums ${rastreio.tom === "atraso" ? "font-semibold text-[#c2410c]" : ""}`}>
-                          {rastreio.passo + 1}/5{sol.janelaFim ? ` · até ${formatarPrazo(sol.janelaFim)}` : ""}
-                        </span>
+                        {sol.janelaFim && (
+                          <span className={`shrink-0 tabular-nums ${rastreio.tom === "atraso" ? "font-semibold text-[#c2410c]" : ""}`}>
+                            até {formatarPrazo(sol.janelaFim)}
+                          </span>
+                        )}
                       </span>
                     </button>
                   </li>
@@ -178,9 +179,6 @@ export function PedidosLadoALado({
             </ul>
           )}
         </nav>
-        <p className="text-xs text-[#5b6870]">
-          <kbd className="font-sans font-semibold">/</kbd> buscar · <kbd className="font-sans font-semibold">↑ ↓</kbd> pedido · <kbd className="font-sans font-semibold">N</kbd> nova
-        </p>
       </aside>
 
       <section className={`${CARTAO} min-h-0 overflow-y-auto p-4`} aria-label="Pedido aberto" data-testid="solicitacoes-painel-pedido">

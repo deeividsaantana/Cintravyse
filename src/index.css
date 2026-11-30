@@ -1327,7 +1327,9 @@ h1, h2, h3 { letter-spacing: -.01em; }
 #main-tab-viewport > .renea-route-motion > .renea-page-header:first-child { padding-inline: var(--renea-respiro); }
 #main-tab-viewport .renea-page-header__linha { min-height: 4rem; }
 #main-tab-viewport .renea-page-header__copy :is(h1, h2) { font-size: 1.25rem; font-weight: 600; }
-.renea-tela-cheia__faixa:empty { display: none; }
+/* Faixa só com caixas vazias (sem texto, campo ou botão) some: não deixa buraco acima da lista. */
+.renea-tela-cheia__faixa:empty,
+.renea-tela-cheia__faixa:not(:has(:not(div))) { display: none; }
 .font-semibold { font-weight: 500; }
 :is(h1, h2, h3, strong, b, th) { font-weight: 600; }
 @media (max-width: 767px) {
