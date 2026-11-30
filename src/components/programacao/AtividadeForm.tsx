@@ -41,6 +41,8 @@ interface Props {
   onFechar: () => void;
   onSalvar: (item: PlanejamentoItem, nova: boolean) => void;
   onLancar: (item: PlanejamentoItem, quantidade: number, data: string, observacao: string) => void;
+  /** Ficha fixa ao lado da lista (computador largo): não esconde o menu. */
+  painel?: boolean;
 }
 
 const slug = (valor: string) => valor.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -69,7 +71,7 @@ const doItem = (item: PlanejamentoItem): Formulario => ({
   observacao: observacaoSemCarga(item.observacao),
 });
 
-export function AtividadeForm({ aberto, resumo, producao, hoje, podeEditar, sugestoes, onFechar, onSalvar, onLancar }: Props) {
+export function AtividadeForm({ aberto, resumo, producao, hoje, podeEditar, sugestoes, onFechar, onSalvar, onLancar, painel = false }: Props) {
   const item = resumo?.item ?? null;
   const [form, setForm] = useState<Formulario>(() => (item ? doItem(item) : vazio(hoje)));
   const [erros, setErros] = useState<Partial<Record<keyof Formulario, string>>>({});
@@ -186,9 +188,9 @@ export function AtividadeForm({ aberto, resumo, producao, hoje, podeEditar, suge
   return (
     <form
       onSubmit={event => { event.preventDefault(); salvar(); }}
-      className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white"
+      className="@container flex min-h-0 flex-1 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white"
       data-testid="programacao-form"
-      data-lancamento=""
+      data-lancamento={painel ? undefined : ""}
       noValidate
     >
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-3 py-3 sm:px-6">
@@ -200,11 +202,11 @@ export function AtividadeForm({ aberto, resumo, producao, hoje, podeEditar, suge
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto bg-[#f7f8f6] px-3 py-3 sm:px-6 sm:py-4">
-        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_22rem]">
-          <fieldset disabled={somenteLeitura} className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 @4xl:grid-cols-[minmax(0,1fr)_22rem]">
+          <fieldset disabled={somenteLeitura} className={`grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 ${painel && temLancar ? 'order-last @4xl:order-none' : ''}`}>
             <legend className="sr-only">Dados da atividade</legend>
             <Etapa numero={1} titulo="Onde e quem?" ajuda="Frente, serviço e o encarregado da equipe." feita={Boolean(form.frente.trim() && form.servico.trim() && form.responsavel.trim())}>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-3 @md:grid-cols-2">
                 <Campo rotulo="Frente" para="prog-frente" obrigatorio erro={erros.frente}>
                   <input id="prog-frente" ref={primeiroCampo} list="prog-frentes" value={form.frente} onChange={event => mudar('frente', event.target.value)} placeholder="RAMO 1400" className={CAMPO} />
                 </Campo>
@@ -221,7 +223,7 @@ export function AtividadeForm({ aberto, resumo, producao, hoje, podeEditar, suge
             </Etapa>
 
             <Etapa numero={2} titulo="Quando?" ajuda="Domingo não conta como dia de trabalho." feita={Boolean(form.inicio && form.fim && form.fim >= form.inicio)}>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-3 @md:grid-cols-2">
                 <Campo rotulo="Início" para="prog-inicio" obrigatorio erro={erros.inicio}>
                   <input id="prog-inicio" type="date" value={form.inicio} onChange={event => mudar('inicio', event.target.value)} className={CAMPO} />
                 </Campo>
@@ -232,7 +234,7 @@ export function AtividadeForm({ aberto, resumo, producao, hoje, podeEditar, suge
             </Etapa>
 
             <Etapa numero={3} titulo="Quanto e em que trecho?" ajuda="Em branco, a meta por dia é a quantidade dividida pelos dias." feita={quantidade > 0}>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-3 @md:grid-cols-2">
                 <div className="grid grid-cols-[minmax(0,1fr)_6.5rem] gap-2">
                   <Campo rotulo="Quantidade total" para="prog-quantidade" obrigatorio erro={erros.quantidade}>
                     <input id="prog-quantidade" inputMode="decimal" value={form.quantidade} onChange={event => mudar('quantidade', event.target.value)} placeholder="157" className={`${CAMPO} tabular-nums`} />
@@ -252,14 +254,14 @@ export function AtividadeForm({ aberto, resumo, producao, hoje, podeEditar, suge
                 <Campo rotulo="Estaca final" para="prog-est-fim">
                   <input id="prog-est-fim" value={form.estacaFinal} onChange={event => mudar('estacaFinal', event.target.value)} placeholder="1409+7" className={CAMPO} />
                 </Campo>
-                <Campo rotulo="Observação" para="prog-obs" className="sm:col-span-2">
+                <Campo rotulo="Observação" para="prog-obs" className="@md:col-span-2">
                   <textarea id="prog-obs" rows={2} value={form.observacao} onChange={event => mudar('observacao', event.target.value)} placeholder="Interferência, prioridade, combinado com a fiscalização…" className={`${CAMPO} py-2`} />
                 </Campo>
               </div>
             </Etapa>
           </fieldset>
 
-          <Conferencia titulo={item ? 'Andamento' : 'Conferência'} subtitulo={item ? `${formatarData(item.dataInicio)} a ${formatarData(item.dataFim)}` : 'O que vai ser salvo'}>
+          <Conferencia fixa={!painel} titulo={item ? 'Andamento' : 'Conferência'} subtitulo={item ? `${formatarData(item.dataInicio)} a ${formatarData(item.dataFim)}` : 'O que vai ser salvo'}>
             {resumo && item ? (
               <>
                 <BarraAvanco percentual={resumo.percentual} situacao={resumo.situacao} />
@@ -328,22 +330,22 @@ export function AtividadeForm({ aberto, resumo, producao, hoje, podeEditar, suge
         {datalist('prog-responsaveis', sugestoes.responsaveis)}
       </div>
 
-      <footer className="flex shrink-0 flex-col gap-2 border-t border-slate-200 bg-white px-3 py-3 sm:flex-row sm:items-center sm:px-6">
+      <footer className={`flex shrink-0 gap-2 border-t border-slate-200 bg-white px-3 py-3 sm:px-6 ${painel ? 'flex-wrap items-center justify-end' : 'flex-col sm:flex-row sm:items-center'}`}>
         {item && podeEditar && item.situacao !== 'Cancelado' && (
-          <button type="button" onClick={() => salvar('Cancelado')} className={`${BOTAO_PERIGO_LEVE} sm:mr-auto`}>Cancelar atividade</button>
+          <button type="button" onClick={() => salvar('Cancelado')} className={`${BOTAO_PERIGO_LEVE} ${painel ? 'mr-auto' : 'sm:mr-auto'}`}>Cancelar atividade</button>
         )}
         {item && podeEditar && resumo?.situacao !== 'concluida' && item.situacao !== 'Cancelado' && (
           <button type="button" onClick={() => salvar('Concluído')} className={BOTAO_SECUNDARIO}>
-            <CheckCircle2 className="size-4" aria-hidden="true" />Marcar como concluída
+            <CheckCircle2 className="size-4" aria-hidden="true" />{painel ? 'Concluída' : 'Marcar como concluída'}
           </button>
         )}
         <button type="button" onClick={onFechar} className={`${BOTAO_SECUNDARIO} ${!item || !podeEditar ? 'sm:ml-auto' : ''}`}>
           <X className="size-4" aria-hidden="true" />Fechar
         </button>
         {podeEditar && (
-          <button type="submit" className={`${BOTAO_PRIMARIO} sm:min-w-44`} data-testid="programacao-salvar">
+          <button type="submit" className={`${BOTAO_PRIMARIO} ${painel ? '' : 'sm:min-w-44'}`} data-testid="programacao-salvar">
             <CheckCircle2 className="size-4" aria-hidden="true" />
-            {item?.situacao === 'Cancelado' ? 'Reativar e salvar' : item ? 'Salvar alterações' : 'Criar atividade'}
+            {item?.situacao === 'Cancelado' ? 'Reativar e salvar' : item ? (painel ? 'Salvar' : 'Salvar alterações') : 'Criar atividade'}
           </button>
         )}
       </footer>

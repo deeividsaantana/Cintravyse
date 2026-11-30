@@ -98,7 +98,8 @@ test('programação: corrigir segue livre; apagar lançamento de vez só o dono'
   assert.match(app, /onSaveProducao=\{handleSaveProducao\}\s*podeApagar=\{meuAcesso\.ehDev\}/);
   const tela = ler('src/components/ProgramacaoTab.tsx');
   assert.match(tela, /onApagar=\{podeApagar && onApagarProducao \?/);
-  assert.match(tela, /<ConfirmDialog[\s\S]*?Apagar de vez este lançamento\?/);
+  // 30/11/2026: a janela de corrigir lançamento mudou para programacao/EditarLancamento.tsx.
+  assert.match(ler('src/components/programacao/EditarLancamento.tsx'), /<ConfirmDialog[\s\S]*?Apagar de vez este lançamento\?/);
   const sql = ler('supabase/migrations/202611180001_apagar_de_vez_so_dev.sql');
   assert.match(sql, /v_tabelas text\[\] := array\['solicitacoes', 'producaoRegistros'\]/);
 });
