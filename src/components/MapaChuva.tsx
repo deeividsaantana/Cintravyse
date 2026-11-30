@@ -16,12 +16,12 @@ import {
 } from '../utils/mapaChuva';
 import { OBRA } from '../config/obra';
 import { CAMPO } from './cadastros/estilos';
+import { SoParaGerar, SoParaVer } from '../shared/ui/RelatorioNaAba';
 
 interface MapaChuvaProps {
   diarios: DiarioObra[];
   responsavel?: string;
   mesSelecionado?: { ano: number; mes: number };
-  ocultarFiltro?: boolean;
 }
 
 /** Grandeza se lê do claro ao escuro, num tom só. Nunca arco-íris. */
@@ -39,7 +39,7 @@ const DIAS_SEMANA = [
 ] as const;
 const hoje = new Date();
 
-export default function MapaChuva({ diarios, responsavel = '', mesSelecionado, ocultarFiltro = false }: MapaChuvaProps) {
+export default function MapaChuva({ diarios, responsavel = '', mesSelecionado }: MapaChuvaProps) {
   const meses = useMemo(() => {
     const encontrados = mesesComDiario(diarios);
     return encontrados.length > 0
@@ -128,7 +128,7 @@ export default function MapaChuva({ diarios, responsavel = '', mesSelecionado, o
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {!ocultarFiltro && <label>
+            <label>
               <span className="sr-only">Mês do mapa</span>
               <select
                 value={selecionado}
@@ -141,18 +141,19 @@ export default function MapaChuva({ diarios, responsavel = '', mesSelecionado, o
                   </option>
                 ))}
               </select>
-            </label>}
-            <button
+            </label>
+<SoParaGerar>            <button
               type="button"
               onClick={() => void exportarPdf()}
               className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-[#e2e8e4] bg-white px-3 text-xs font-bold text-[#14231e] transition hover:border-blue-600 hover:text-blue-700"
             >
               <Download className="h-4 w-4" aria-hidden="true" /> PDF
-            </button>
+            </button></SoParaGerar>
           </div>
         </div>
       </header>
 
+      <SoParaVer>
       <div className="p-4 sm:p-5"><div className="renea-faixa-numeros grid-cols-2 lg:grid-cols-4">
         {[
           { rotulo: 'Total no mês', valor: `${dados.totalMm.toLocaleString('pt-BR')} mm` },
@@ -229,6 +230,7 @@ export default function MapaChuva({ diarios, responsavel = '', mesSelecionado, o
           </li>
         </ul>
       </div>
+      </SoParaVer>
     </section>
   );
 }

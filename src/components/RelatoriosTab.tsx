@@ -17,7 +17,7 @@ import {
   Wrench,
   type LucideIcon,
 } from 'lucide-react';
-import { PageHeader } from '../shared/ui';
+import { PageHeader, type ModoDoPainel } from '../shared/ui';
 import { TelaCheia } from '../shared/ui/TelaCheia';
 import { CAMPO } from './cadastros/estilos';
 
@@ -30,6 +30,8 @@ export interface RelatorioDoCatalogo {
   aba: string;
   parte: string;
   formatos: string[];
+  /** Sem arquivo para gerar: aparece só na guia Dashboards (Por área). */
+  soPainel?: boolean;
 }
 
 export const CATALOGO_DE_RELATORIOS: RelatorioDoCatalogo[] = [
@@ -43,16 +45,16 @@ export const CATALOGO_DE_RELATORIOS: RelatorioDoCatalogo[] = [
   { id: 'diesel', nome: 'Fornecimento de diesel', descricao: 'Litros por comboio e por dia, com o total do período.', area: 'Frota', icone: Fuel, aba: 'lancamentos', parte: 'resumo', formatos: ['PDF', 'Excel'] },
   { id: 'consumo-maquina', nome: 'Consumo por máquina', descricao: 'Litros e média de consumo de cada máquina no período.', area: 'Frota', icone: Gauge, aba: 'lancamentos', parte: 'consumo', formatos: ['Excel'] },
   { id: 'presenca', nome: 'Relatório de presença', descricao: 'Presentes, faltas e atestados por equipe e por pessoa.', area: 'Pessoas', icone: Users, aba: 'presenca', parte: 'relatorios', formatos: ['PDF', 'Excel'] },
-  { id: 'contratacao', nome: 'Resumo de contratações', descricao: 'Pedidos de contratação, promoção e desligamento por etapa de assinatura.', area: 'Pessoas', icone: FileSignature, aba: 'contratacao', parte: 'painel', formatos: ['PDF'] },
+  { id: 'contratacao', nome: 'Resumo de contratações', descricao: 'Pedidos de contratação, promoção e desligamento por etapa de assinatura.', area: 'Pessoas', icone: FileSignature, aba: 'contratacao', parte: 'painel', formatos: [], soPainel: true },
 ];
 
-const CHAVE_ULTIMO = 'renea_relatorio_aberto';
+const CHAVE_ULTIMO: Record<ModoDoPainel, string> = { gerar: 'renea_relatorio_aberto', ver: 'renea_painel_aberto' };
 
-const lerUltimo = () => {
-  try { return window.localStorage.getItem(CHAVE_ULTIMO); } catch { return null; }
+const lerUltimo = (modo: ModoDoPainel) => {
+  try { return window.localStorage.getItem(CHAVE_ULTIMO[modo]); } catch { return null; }
 };
-const guardarUltimo = (id: string) => {
-  try { window.localStorage.setItem(CHAVE_ULTIMO, id); } catch { /* sem armazenamento: só não lembra */ }
+const guardarUltimo = (modo: ModoDoPainel, id: string) => {
+  try { window.localStorage.setItem(CHAVE_ULTIMO[modo], id); } catch { /* sem armazenamento: só não lembra */ }
 };
 
 /** Acha, no painel, o botão que gera o formato pedido (PDF ou Excel). */
@@ -62,7 +64,7 @@ export function botaoDoFormato(painel: HTMLElement, formato: 'pdf' | 'excel') {
     .find(botao => !botao.disabled && padrao.test(`${botao.textContent ?? ''} ${botao.getAttribute('aria-label') ?? ''} ${botao.dataset.testid ?? ''}`));
 }
 
-interface RelatoriosTabProps {
+export interface ListaComPainelProps {
   podeVer: (tab: string) => boolean;
   /** Relatório aberto no painel à direita. */
   aberto: RelatorioDoCatalogo | null;
@@ -72,18 +74,36 @@ interface RelatoriosTabProps {
 }
 
 /**
- * Guia Relatórios (28/11/2026): lista à esquerda e o relatório escolhido à
- * direita, na mesma tela. Atalhos: "/" busca, setas andam na lista, Enter
- * abre, Ctrl+P gera o PDF e Ctrl+E gera o Excel do relatório aberto.
+ * Guia Relatórios (30/11/2026, pedido do Deivid: "o relatório é só apertar e
+ * gera relatório"): escolhe o relatório na lista, ajusta o período e aperta
+ * PDF ou Excel. Números, gráficos e tabelas ficam na guia Dashboards.
  */
-export default function RelatoriosTab({ podeVer, aberto, onAbrir, onPainel }: RelatoriosTabProps) {
+export default function RelatoriosTab(props: ListaComPainelProps) {
+  return (
+    <TelaCheia id="relatorios-tab" rotulo="Relatórios" cabecalho={<PageHeader title="Relatórios" />}>
+      <ListaComPainel {...props} modo="gerar" />
+    </TelaCheia>
+  );
+}
+
+/**
+ * Lista à esquerda e o escolhido à direita (28/11/2026). Serve à guia
+ * Relatórios (modo 'gerar') e à guia Dashboards > Por área (modo 'ver').
+ * Atalhos: "/" busca, setas andam na lista, Enter abre; no modo 'gerar',
+ * Ctrl+P gera o PDF e Ctrl+E gera o Excel do relatório aberto.
+ */
+export function ListaComPainel({ podeVer, aberto, onAbrir, onPainel, modo }: ListaComPainelProps & { modo: ModoDoPainel }) {
   const [busca, setBusca] = useState('');
   const buscaRef = useRef<HTMLInputElement>(null);
   const listaRef = useRef<HTMLUListElement>(null);
   const painelRef = useRef<HTMLDivElement>(null);
-  const telaRef = useRef<HTMLElement>(null);
+  const telaRef = useRef<HTMLDivElement>(null);
+  const gerar = modo === 'gerar';
 
-  const disponiveis = useMemo(() => CATALOGO_DE_RELATORIOS.filter(r => podeVer(r.aba)), [podeVer]);
+  const disponiveis = useMemo(
+    () => CATALOGO_DE_RELATORIOS.filter(r => podeVer(r.aba) && (gerar ? !r.soPainel : true)),
+    [podeVer, gerar],
+  );
 
   const visiveis = useMemo(() => {
     const termo = busca.trim().toLocaleLowerCase('pt-BR');
@@ -99,12 +119,12 @@ export default function RelatoriosTab({ podeVer, aberto, onAbrir, onPainel }: Re
 
   // Abre o último relatório usado (ou o primeiro da lista) ao entrar na guia.
   useEffect(() => {
-    if (aberto || !disponiveis.length) return;
-    const ultimo = lerUltimo();
+    if ((aberto && disponiveis.some(r => r.id === aberto.id)) || !disponiveis.length) return;
+    const ultimo = lerUltimo(modo);
     onAbrir(disponiveis.find(r => r.id === ultimo) ?? disponiveis[0]);
-  }, [aberto, disponiveis, onAbrir]);
+  }, [aberto, disponiveis, onAbrir, modo]);
 
-  useEffect(() => { if (aberto) guardarUltimo(aberto.id); }, [aberto]);
+  useEffect(() => { if (aberto) guardarUltimo(modo, aberto.id); }, [aberto, modo]);
 
   useEffect(() => {
     onPainel(painelRef.current);
@@ -116,7 +136,7 @@ export default function RelatoriosTab({ podeVer, aberto, onAbrir, onPainel }: Re
     const aoTeclar = (evento: KeyboardEvent) => {
       const alvo = evento.target as HTMLElement | null;
       const digitando = !!alvo && (['INPUT', 'TEXTAREA', 'SELECT'].includes(alvo.tagName) || alvo.isContentEditable);
-      if ((evento.ctrlKey || evento.metaKey) && !evento.altKey) {
+      if (gerar && (evento.ctrlKey || evento.metaKey) && !evento.altKey) {
         const tecla = evento.key.toLowerCase();
         const formato = tecla === 'p' ? 'pdf' : tecla === 'e' ? 'excel' : null;
         if (!formato || !painelRef.current) return;
@@ -133,7 +153,7 @@ export default function RelatoriosTab({ podeVer, aberto, onAbrir, onPainel }: Re
     };
     window.addEventListener('keydown', aoTeclar);
     return () => window.removeEventListener('keydown', aoTeclar);
-  }, []);
+  }, [gerar]);
 
   const andarNaLista = (evento: TeclaReact<HTMLElement>) => {
     if (evento.key !== 'ArrowDown' && evento.key !== 'ArrowUp') return;
@@ -161,18 +181,13 @@ export default function RelatoriosTab({ podeVer, aberto, onAbrir, onPainel }: Re
   }, { scope: telaRef, dependencies: [aberto?.id] });
 
   const Icone = aberto?.icone ?? FileText;
+  const nomeDoItem = gerar ? 'relatório' : 'painel';
 
   return (
-    <TelaCheia
-      ref={telaRef}
-      id="relatorios-tab"
-      rotulo="Relatórios"
-      cabecalho={<PageHeader title="Relatórios" />}
-    >
-      <div className="grid h-full min-h-0 gap-4 lg:grid-cols-[17rem_minmax(0,1fr)]">
+      <div ref={telaRef} className="grid h-full min-h-0 gap-4 lg:grid-cols-[17rem_minmax(0,1fr)]">
         {/* Celular e tablet: a lista vira um seletor no topo. */}
         <label className="lg:hidden">
-          <span className="sr-only">Escolher relatório</span>
+          <span className="sr-only">Escolher {nomeDoItem}</span>
           <select
             value={aberto?.id ?? ''}
             onChange={evento => {
@@ -186,7 +201,7 @@ export default function RelatoriosTab({ podeVer, aberto, onAbrir, onPainel }: Re
           </select>
         </label>
 
-        <aside className="hidden min-h-0 flex-col gap-3 lg:flex" aria-label="Lista de relatórios">
+        <aside className="hidden min-h-0 flex-col gap-3 lg:flex" aria-label={gerar ? 'Lista de relatórios' : 'Lista de painéis'}>
           <label className="relative flex items-center">
             <Search className="pointer-events-none absolute left-3 size-4 text-slate-500" aria-hidden="true" />
             <input
@@ -195,17 +210,17 @@ export default function RelatoriosTab({ podeVer, aberto, onAbrir, onPainel }: Re
               value={busca}
               onChange={evento => setBusca(evento.target.value)}
               onKeyDown={abrirPelaBusca}
-              placeholder="Buscar relatório"
-              aria-label="Buscar relatório"
+              placeholder={`Buscar ${nomeDoItem}`}
+              aria-label={`Buscar ${nomeDoItem}`}
               className={`${CAMPO} pl-9 pr-10`}
               data-testid="relatorio-busca"
             />
             <kbd className="pointer-events-none absolute right-2 rounded border border-slate-200 px-1.5 text-xs text-slate-500" aria-hidden="true">/</kbd>
           </label>
 
-          <nav className="min-h-0 flex-1 overflow-y-auto" aria-label="Relatórios disponíveis">
+          <nav className="min-h-0 flex-1 overflow-y-auto" aria-label={gerar ? 'Relatórios disponíveis' : 'Painéis disponíveis'}>
             {grupos.length === 0 ? (
-              <p className="px-2 py-6 text-center text-sm text-slate-500">Nenhum relatório com esse nome.</p>
+              <p className="px-2 py-6 text-center text-sm text-slate-500">Nenhum {nomeDoItem} com esse nome.</p>
             ) : (
               <ul ref={listaRef} className="space-y-4" onKeyDown={andarNaLista}>
                 {grupos.map(([area, itens]) => (
@@ -220,7 +235,7 @@ export default function RelatoriosTab({ podeVer, aberto, onAbrir, onPainel }: Re
                             <button
                               type="button"
                               data-relatorio-item
-                              data-testid={`relatorio-${r.id}`}
+                              data-testid={`${gerar ? 'relatorio' : 'painel'}-${r.id}`}
                               aria-current={ativo ? 'page' : undefined}
                               onClick={() => onAbrir(r)}
                               className={`flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#176b4d] ${
@@ -241,11 +256,11 @@ export default function RelatoriosTab({ podeVer, aberto, onAbrir, onPainel }: Re
           </nav>
 
           <p className="border-t border-slate-200 pt-2 text-xs leading-relaxed text-slate-500">
-            <kbd className="font-sans font-semibold">↑ ↓</kbd> escolhe · <kbd className="font-sans font-semibold">Ctrl P</kbd> PDF · <kbd className="font-sans font-semibold">Ctrl E</kbd> Excel
+            <kbd className="font-sans font-semibold">↑ ↓</kbd> escolhe{gerar && <> · <kbd className="font-sans font-semibold">Ctrl P</kbd> PDF · <kbd className="font-sans font-semibold">Ctrl E</kbd> Excel</>}
           </p>
         </aside>
 
-        <section className="flex min-h-0 min-w-0 flex-col gap-3" aria-label={aberto ? `Relatório: ${aberto.nome}` : 'Relatório'} data-testid="relatorio-aberto">
+        <section className="flex min-h-0 min-w-0 flex-col gap-3" aria-label={aberto ? `${gerar ? 'Relatório' : 'Painel'}: ${aberto.nome}` : nomeDoItem} data-testid={gerar ? 'relatorio-aberto' : 'painel-aberto'} data-modo={modo}>
           {aberto && (
             <header data-relatorio-entrada className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-3">
               <div className="flex min-w-0 items-start gap-3">
@@ -255,16 +270,16 @@ export default function RelatoriosTab({ podeVer, aberto, onAbrir, onPainel }: Re
                 <div className="min-w-0">
                   <h2 className="text-base font-semibold text-slate-900">{aberto.nome}</h2>
                   <p className="text-sm text-slate-500">{aberto.descricao}</p>
+                  {gerar && <p className="mt-1 text-sm font-semibold text-[#176b4d]">Ajuste o período, se precisar, e aperte {aberto.formatos.join(' ou ')} para gerar o arquivo.</p>}
                 </div>
               </div>
             </header>
           )}
-          <div ref={painelRef} className="relative flex min-h-0 min-w-0 flex-1 flex-col" data-testid="relatorio-painel" />
+          <div ref={painelRef} className="relative flex min-h-0 min-w-0 flex-1 flex-col" data-testid={gerar ? 'relatorio-painel' : 'painel-area'} />
           {!disponiveis.length && (
-            <p className="py-10 text-center text-sm text-slate-500">Você ainda não tem acesso a nenhum relatório.</p>
+            <p className="py-10 text-center text-sm text-slate-500">Você ainda não tem acesso a nenhum {nomeDoItem}.</p>
           )}
         </section>
       </div>
-    </TelaCheia>
   );
 }

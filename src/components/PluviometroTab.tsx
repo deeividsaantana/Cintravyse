@@ -349,7 +349,7 @@ export default function PluviometroTab({ diarios, obras, responsavel, podeEditar
     >
       {relatorio ? (
         <div id="pluviometro-dados" data-pluviometro-entrada>
-          <MapaChuva diarios={diarios} responsavel={responsavel} mesSelecionado={{ ano, mes }} ocultarFiltro />
+          <MapaChuva diarios={diarios} responsavel={responsavel} mesSelecionado={{ ano, mes }} />
         </div>
       ) : (
         <div id="pluviometro-dados" className="grid h-full min-h-0 gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]">

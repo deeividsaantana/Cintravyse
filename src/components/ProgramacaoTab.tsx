@@ -4,7 +4,7 @@ import { gsap } from 'gsap';
 import { CalendarDays, FileSpreadsheet, FileText, GanttChartSquare, List, MessageCircle, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
 import type { PlanejamentoItem, RegistroProducao, ServicoObra } from '../types';
 import { PageHeader } from '../shared/ui/PageHeader';
-import { VoltarAosRelatorios, type ModoRelatorio } from '../shared/ui/RelatorioNaAba';
+import { SoParaGerar, SoParaVer, VoltarAosRelatorios, type ModoRelatorio } from '../shared/ui/RelatorioNaAba';
 import { TelaCheia } from '../shared/ui/TelaCheia';
 import { AbasDaTela, idDaAba } from '../shared/ui/AbasDaTela';
 import { TabelaPadrao, type ColunaTabela } from '../shared/ui/TabelaPadrao';
@@ -343,14 +343,14 @@ export default function ProgramacaoTab({ planejamento: planejamentoSalvo, produc
             />
           )}
           actions={soForm ? undefined : relatorio ? (
-            <>
+            <SoParaGerar>
               <button type="button" onClick={() => void exportar('excel')} disabled={exportando} className={BOTAO_SECUNDARIO} data-testid="programacao-excel">
                 <FileSpreadsheet className="size-4" aria-hidden="true" /> Excel
               </button>
               <button type="button" onClick={() => void exportar('pdf')} disabled={exportando} className={BOTAO_SECUNDARIO} data-testid="programacao-pdf">
                 <FileText className="size-4" aria-hidden="true" /> {exportando ? 'Gerando…' : 'PDF'}
               </button>
-            </>
+            </SoParaGerar>
           ) : (
             <>
               <button type="button" onClick={() => void copiarDia()} className={BOTAO_SECUNDARIO} data-testid="programacao-whatsapp">
@@ -397,18 +397,18 @@ export default function ProgramacaoTab({ planejamento: planejamentoSalvo, produc
       ) : !aberta && tabela)}
 
       {!aberta && aba === 'avanco' && (
-        <AvancoFisico
+        <SoParaVer><AvancoFisico
           resumos={filtrados}
           producao={producao}
           hoje={hoje}
           exportando={exportando}
           onExportar={tipo => void exportar(tipo)}
           onAbrirAtividade={id => setAberta({ id })}
-        />
+        /></SoParaVer>
       )}
 
       {!aberta && aba === 'producao' && (
-        <TabelaPadrao
+        <SoParaVer><TabelaPadrao
           titulo="Apontamentos de produção"
           linhas={producaoFiltrada}
           colunas={colunasProducao}
@@ -418,7 +418,7 @@ export default function ProgramacaoTab({ planejamento: planejamentoSalvo, produc
           onAbrirLinha={podeEditar ? registro => setLancamentoAberto(registro) : undefined}
           exportar={false}
           vazio="Nenhuma produção lançada com esses filtros. Lance pelo Dia a dia ou abrindo a atividade."
-        />
+        /></SoParaVer>
       )}
 
       {!ladoALado && form}

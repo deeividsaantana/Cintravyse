@@ -9,6 +9,7 @@ import { formatarMinutos } from '../../utils/horasParadasDoDia';
 import { diaAntes } from '../../utils/conferenciaManutencao';
 import type { LinhaRelatorioManutencao, RelatorioManutencaoDia as Relatorio } from '../../utils/relatorioManutencaoDia';
 import { EmptyState, TabelaPadrao, type ColunaTabela } from '../../shared/ui';
+import { SoParaVer } from '../../shared/ui/RelatorioNaAba';
 import { CAMPO, CARTAO, FOCO, ROTULO } from '../cadastros/estilos';
 import { SeloSituacao } from './CartaoParada';
 
@@ -68,6 +69,7 @@ export function RelatorioManutencaoDia({ relatorio, hoje, onData, motivos }: Pro
           <button type="button" onClick={() => onData(hoje)} aria-pressed={relatorio.data === hoje} className={atalho(relatorio.data === hoje)}>Hoje</button>
           <button type="button" onClick={() => onData(ontem)} aria-pressed={relatorio.data === ontem} className={atalho(relatorio.data === ontem)}>Ontem</button>
         </div>
+        <SoParaVer>
         <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div><dt className="text-sm font-bold text-slate-600">Horas paradas</dt><dd className="text-2xl font-black tabular-nums text-slate-950">{formatarMinutos(relatorio.totalMin)}</dd></div>
           <div><dt className="text-sm font-bold text-slate-600">Equipamentos</dt><dd className="text-2xl font-black tabular-nums text-slate-950">{relatorio.equipamentos}</dd></div>
@@ -75,7 +77,10 @@ export function RelatorioManutencaoDia({ relatorio, hoje, onData, motivos }: Pro
           <div><dt className="text-sm font-bold text-slate-600">Conferidos</dt><dd className="text-2xl font-black tabular-nums text-slate-950">{relatorio.conferidos} de {relatorio.equipamentos}</dd></div>
         </dl>
         <p className={`rounded-xl px-3 py-2 text-sm font-semibold lg:col-span-2 ${relatorio.fechado ? 'bg-emerald-50 text-emerald-900' : 'bg-[#f7f8f6] text-slate-700'}`} aria-live="polite">{pendencia}</p>
+        </SoParaVer>
       </section>
+
+      <SoParaVer>
 
       <div className="flex min-h-[22rem] flex-col">
         <TabelaPadrao
@@ -129,6 +134,7 @@ export function RelatorioManutencaoDia({ relatorio, hoje, onData, motivos }: Pro
             )}
         </section>
       </div>
+      </SoParaVer>
     </>
   );
 }

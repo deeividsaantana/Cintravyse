@@ -1,10 +1,12 @@
 import { useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
-import { ArrowUpRight, CloudRain, Fuel, Truck, Users } from 'lucide-react';
+import { ArrowUpRight, CloudRain, Fuel, LayoutGrid, LineChart, Truck, Users } from 'lucide-react';
 import type { Abastecimento, ControleEquipamentoDiario, DiarioObra, Equipamento, PresencaApontamento } from '../types';
 import type { Solicitacao } from '../utils/solicitacoes';
 import { PageHeader } from '../shared/ui';
+import { AbasDaTela, idDaAba } from '../shared/ui/AbasDaTela';
+import { ListaComPainel, type ListaComPainelProps } from './RelatoriosTab';
 import { TelaCheia } from '../shared/ui/TelaCheia';
 import { GraficoPizza, GraficoRanking, GraficoTempo, CORES_SERIE, type Ponto } from './dashboards/Graficos';
 
@@ -17,7 +19,21 @@ interface DashboardsTabProps {
   solicitacoes: Solicitacao[];
   podeVer: (tab: string) => boolean;
   onNavigate: (tab: string) => void;
+  /** Painel por área aberto (o mesmo módulo da guia Relatórios, só para ver). */
+  aberto: ListaComPainelProps['aberto'];
+  onAbrir: ListaComPainelProps['onAbrir'];
+  onPainel: ListaComPainelProps['onPainel'];
 }
+
+type Vista = 'geral' | 'areas';
+const VISTAS = [
+  { id: 'geral' as const, rotulo: 'Visão geral', icone: LineChart },
+  { id: 'areas' as const, rotulo: 'Por área', icone: LayoutGrid },
+];
+const CHAVE_VISTA = 'renea_dashboards_vista';
+const lerVista = (): Vista => {
+  try { return window.localStorage.getItem(CHAVE_VISTA) === 'areas' ? 'areas' : 'geral'; } catch { return 'geral'; }
+};
 
 type Periodo = 7 | 30 | 90;
 const PERIODOS: Array<{ dias: Periodo; rotulo: string }> = [
@@ -56,6 +72,13 @@ const PRESENTE = new Set(['Presente', 'Atraso', 'Saída antecipada']);
 export default function DashboardsTab(props: DashboardsTabProps) {
   const { podeVer, onNavigate } = props;
   const [periodo, setPeriodo] = useState<Periodo>(30);
+  // 30/11/2026 (Deivid): os painéis que abriam na guia Relatórios (números,
+  // gráficos e tabelas de cada área) moram aqui, em "Por área".
+  const [vista, setVista] = useState<Vista>(lerVista);
+  const trocarVista = (nova: Vista) => {
+    setVista(nova);
+    try { window.localStorage.setItem(CHAVE_VISTA, nova); } catch { /* só não lembra */ }
+  };
   const telaRef = useRef<HTMLElement>(null);
 
   useGSAP(() => {
@@ -120,9 +143,13 @@ export default function DashboardsTab(props: DashboardsTabProps) {
   );
 
   return (
-    <TelaCheia ref={telaRef} id="dashboards-tab" rotulo="Dashboards" longa rotuloDados="Gráficos da operação"
-      cabecalho={<PageHeader title="Dashboards" />}
+    <TelaCheia ref={telaRef} id="dashboards-tab" rotulo="Dashboards" longa={vista === 'geral'}
+      idAbaAtiva={idDaAba('dashboards', vista)} idDados="dashboards-dados"
+      cabecalho={<PageHeader title="Dashboards" abas={<AbasDaTela<Vista> id="dashboards" rotulo="Subtelas dos dashboards" abas={VISTAS} ativa={vista} onTrocar={trocarVista} idPainel="dashboards-dados" testId="dashboards-aba" />} />}
     >
+      {vista === 'areas' ? (
+        <ListaComPainel podeVer={podeVer} aberto={props.aberto} onAbrir={props.onAbrir} onPainel={props.onPainel} modo="ver" />
+      ) : <>
       {/* Faixa analítica Floresta com seletor de janela */}
       <section className="cv-hero-floresta flex flex-wrap items-center justify-between gap-4 rounded-2xl px-5 py-4 text-white">
         <div className="min-w-0">
@@ -211,6 +238,7 @@ export default function DashboardsTab(props: DashboardsTabProps) {
           </Cartao>
         )}
       </div>
+      </>}
     </TelaCheia>
   );
 }
