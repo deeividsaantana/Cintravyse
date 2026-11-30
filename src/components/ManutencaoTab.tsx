@@ -43,6 +43,7 @@ import {
   type PeriodValue,
 } from '../shared/ui';
 import { TelaCheia } from '../shared/ui/TelaCheia';
+import { SoParaGerar } from '../shared/ui/RelatorioNaAba';
 import { useAtalhoNovo } from '../shared/hooks/useAtalhoNovo';
 import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CAMPO } from './cadastros/estilos';
 import { Campo, Conferencia, Conferido, Etapa } from '../shared/ui/Lancamento';
@@ -459,11 +460,9 @@ export default function ManutencaoTab({
         title="Frotas e Manutenção"
         abas={abas}
         actions={<>
-          {exportaExcel && (
-            <button type="button" onClick={() => void exportarExcel()} disabled={exportando || semNadaParaExportar} className={BOTAO_SECUNDARIO}>
-              <FileSpreadsheet className="h-4 w-4" aria-hidden="true" /> {exportando ? 'Gerando...' : 'Exportar Excel'}
-            </button>
-          )}
+          {exportaExcel && <SoParaGerar><button type="button" onClick={() => void exportarExcel()} disabled={exportando || semNadaParaExportar} className={BOTAO_SECUNDARIO}>
+            <FileSpreadsheet className="h-4 w-4" aria-hidden="true" /> {exportando ? 'Gerando...' : 'Exportar Excel'}
+          </button></SoParaGerar>}
           {podeEditar && !emRelatorio && (
             <button type="button" onClick={abrirNova} className={BOTAO_PRIMARIO}>
               <Plus className="h-4 w-4" aria-hidden="true" /> Abrir OS

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { EmbutirNaTelaCheia } from './TelaCheia';
 
@@ -27,11 +27,37 @@ export function VoltarAosRelatorios(_props: { relatorio: ModoRelatorio }) {
 }
 
 /**
- * Desenha a tela do módulo dentro do painel da guia Relatórios quando o
- * relatório dela está aberto; fora disso, desenha no lugar de sempre.
+ * 30/11/2026 (Deivid): "o relatório é só apertar e gerar"; gráficos e painéis
+ * ficam só na guia Dashboards. A mesma tela do módulo abre nos dois lugares:
+ * - 'gerar' (guia Relatórios): só os filtros e os botões de PDF e Excel;
+ * - 'ver' (guia Dashboards > Por área): os números, gráficos e tabelas, sem
+ *   botão de gerar arquivo.
+ * Fora desses painéis (null) a tela mostra tudo, como sempre.
  */
-export function NoPainelDoRelatorio({ ativo, alvo, children }: { ativo: boolean; alvo: HTMLElement | null; children: ReactNode }) {
+export type ModoDoPainel = 'gerar' | 'ver';
+const ContextoDoPainel = createContext<ModoDoPainel | null>(null);
+
+export const useModoDoPainel = () => useContext(ContextoDoPainel);
+
+/** Números, gráficos e tabelas: somem na guia Relatórios. */
+export function SoParaVer({ children }: { children: ReactNode }) {
+  return useContext(ContextoDoPainel) === 'gerar' ? null : <>{children}</>;
+}
+
+/** Botões de PDF, Excel e impressão: somem na guia Dashboards. */
+export function SoParaGerar({ children }: { children: ReactNode }) {
+  return useContext(ContextoDoPainel) === 'ver' ? null : <>{children}</>;
+}
+
+/**
+ * Desenha a tela do módulo dentro do painel da guia Relatórios (ou Dashboards)
+ * quando o relatório dela está aberto; fora disso, desenha no lugar de sempre.
+ */
+export function NoPainelDoRelatorio({ ativo, alvo, modo, children }: { ativo: boolean; alvo: HTMLElement | null; modo: ModoDoPainel; children: ReactNode }) {
   if (!ativo) return <>{children}</>;
   if (!alvo) return null;
-  return createPortal(<EmbutirNaTelaCheia>{children}</EmbutirNaTelaCheia>, alvo);
+  return createPortal(
+    <ContextoDoPainel.Provider value={modo}><EmbutirNaTelaCheia>{children}</EmbutirNaTelaCheia></ContextoDoPainel.Provider>,
+    alvo,
+  );
 }

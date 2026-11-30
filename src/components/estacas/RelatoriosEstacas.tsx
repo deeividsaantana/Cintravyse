@@ -13,6 +13,7 @@ import {
 } from '../../modules/estacas/avancoEstacas';
 import { formatarData, numero } from '../../utils/formato';
 import { CountUp, TabelaPadrao, type ColunaTabela } from '../../shared/ui';
+import { SoParaGerar, SoParaVer } from '../../shared/ui/RelatorioNaAba';
 import { useEntradaDeLista } from '../../shared/hooks/useEntradaDeLista';
 import { imprimirEmUmaFolha } from '../../utils/imprimirEmUmaFolha';
 import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CAMPO, CARTAO, FOCO, ROTULO } from '../cadastros/estilos';
@@ -137,14 +138,14 @@ export default function RelatoriosEstacas({ hoje, estacas }: Props) {
         </div>
       </section>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+      <SoParaVer><div className="grid grid-cols-2 gap-3 md:grid-cols-5">
         {indicadores.map(item => (
           <div key={item.nome} data-estacas-reveal className={`${CARTAO} estacas-vivo p-4 ${item.nome === 'Perda' ? 'max-md:col-span-2' : ''}`}>
             <p className="text-sm font-semibold text-slate-600">{item.nome}</p>
             <p className="mt-1 text-2xl font-black tabular-nums text-slate-900"><CountUp value={item.valor} format={item.formato} /></p>
           </div>
         ))}
-      </div>
+      </div></SoParaVer>
 
       <section data-estacas-reveal className={`${CARTAO} p-4`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -155,10 +156,10 @@ export default function RelatoriosEstacas({ hoje, estacas }: Props) {
               </button>
             ))}
           </div>
-          <div className="flex flex-wrap gap-2">
+          <SoParaGerar><div className="flex flex-wrap gap-2">
             <button type="button" onClick={imprimir} disabled={vazio} className={BOTAO_SECUNDARIO}><Printer className="size-5" aria-hidden="true" /> Imprimir</button>
             <button type="button" onClick={baixar} disabled={vazio} className={BOTAO_PRIMARIO}><FileSpreadsheet className="size-5" aria-hidden="true" /> Baixar planilha</button>
-          </div>
+          </div></SoParaGerar>
         </div>
 
         <p className="mt-3 text-sm text-slate-600">
@@ -170,7 +171,7 @@ export default function RelatoriosEstacas({ hoje, estacas }: Props) {
           <p className="mt-4 rounded-xl bg-[#f7f8f6] p-6 text-center text-sm font-semibold text-slate-500">Nenhuma estaca cravada neste período.</p>
         ) : (
           <div ref={lista} className="mt-3">
-            <div>
+            <SoParaVer><div>
               <TabelaPadrao
                 key={relatorio}
                 titulo={`Relatório ${RELATORIOS.find(item => item.id === relatorio)?.nome.toLocaleLowerCase('pt-BR')}`}
@@ -180,7 +181,7 @@ export default function RelatoriosEstacas({ hoje, estacas }: Props) {
                 nomeDoItem={relatorio === 'frente' ? { um: 'frente', varios: 'frentes' } : relatorio === 'dia' ? { um: 'dia', varios: 'dias' } : { um: 'estaca', varios: 'estacas' }}
                 testId="estacas-relatorio"
               />
-            </div>
+            </div></SoParaVer>
             {imprimindo && (
               <div ref={papel} className="bg-white"><table className="w-full text-left text-sm">
                 <caption className="mb-2 text-left font-bold">Estacas: {RELATORIOS.find(item => item.id === relatorio)?.nome} · {de || ate ? `de ${de ? formatarData(de) : 'o começo'} até ${ate ? formatarData(ate) : 'hoje'}` : 'desde o começo'}</caption>

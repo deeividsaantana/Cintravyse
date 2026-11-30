@@ -447,10 +447,9 @@ export default function App() {
 
   // Navigation State
   const [activeTab, setActiveTab] = useState<string>(() => getInitialTabFromUrl());
-  // Relatório escolhido na guia Relatórios: abre ali mesmo, com filtros, PDF
-  // e Excel (pedido do Deivid em 26/11/2026). Qualquer navegação fecha.
+  // Relatório escolhido: em Relatórios só gera (filtros + PDF/Excel); em Dashboards > Por área só mostra (30/11/2026). Navegar fecha.
   const [relatorioAberto, setRelatorioAberto] = useState<RelatorioDoCatalogo | null>(null);
-  const relAberto = activeTab === 'relatorios' ? relatorioAberto : null;
+  const relAberto = activeTab === 'relatorios' || activeTab === 'dashboards' ? relatorioAberto : null;
   const [painelRelatorio, setPainelRelatorio] = useState<HTMLElement | null>(null); // relatório ao lado da lista (28/11/2026)
   /** Modo relatório da tela (undefined fora da guia Relatórios). */
   const modoRelatorio = <P extends string>(tab: string) => (relAberto?.aba === tab
@@ -4284,7 +4283,7 @@ export default function App() {
                 diariosObra={diariosObra}
                 solicitacoes={solicitacoes}
                 podeVer={podeAbrir}
-                onNavigate={navigateTo}
+                onNavigate={navigateTo} aberto={relAberto} onAbrir={setRelatorioAberto} onPainel={setPainelRelatorio}
               />
             )}
 
@@ -4341,7 +4340,7 @@ export default function App() {
               />
             )}
 
-            <NoPainelDoRelatorio ativo={!!relAberto} alvo={painelRelatorio}>{/* com a guia Relatórios aberta, só o módulo do relatório desenha aqui */}
+            <NoPainelDoRelatorio ativo={!!relAberto} alvo={painelRelatorio} modo={activeTab === 'relatorios' ? 'gerar' : 'ver'}>{/* com a guia Relatórios (ou Dashboards > Por área) aberta, só o módulo escolhido desenha aqui */}
             {(activeTab === 'lancamentos' || relAberto?.aba === 'lancamentos') && (
               <LancamentosTab
                 empresas={empresas}
