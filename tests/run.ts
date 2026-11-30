@@ -236,3 +236,4 @@ import './pluviometroLadoALado.test';
 import './solicitacoesLadoALado.test';
 import './combustivelLadoALado.test';
 import './programacaoLadoALado.test';
+import './estacasLadoALado.test';
