@@ -19,7 +19,7 @@ import DiarioObraTab from '../src/components/DiarioObraTab';
 import { SolicitacoesPreview, exemplo as exemploSolicitacoes } from './solicitacoesPreview';
 import DashboardsTab from '../src/components/DashboardsTab';
 import RelatoriosTab, { type RelatorioDoCatalogo } from '../src/components/RelatoriosTab';
-import { NoPainelDoRelatorio } from '../src/shared/ui';
+import { NoPainelDoRelatorio, type ModoDoPainel } from '../src/shared/ui';
 import ContratacaoTab from '../src/components/ContratacaoTab';
 import { ContratacaoPeloLink } from '../src/components/contratacao/ContratacaoPeloLink';
 import DevTab from '../src/components/DevTab';
@@ -515,20 +515,72 @@ function CombustivelVivo() {
  * abre o diálogo e salvar troca a bolinha na hora (sem nuvem). ?perfil=1 abre
  * já aberto.
  */
-// Guia Relatórios com o relatório aberto ao lado da lista (28/11/2026).
+// Guia Relatórios (modo 'gerar') e Dashboards > Por área (modo 'ver') com o
+// módulo escolhido aberto ao lado da lista (28/11 e 30/11/2026).
+function PainelDoModuloPreview({ aberto, painel, modo }: { aberto: RelatorioDoCatalogo | null; painel: HTMLElement | null; modo: ModoDoPainel }) {
+  const rel = aberto ? { nome: aberto.nome, onVoltar: noop } : null;
+  return (
+    <NoPainelDoRelatorio ativo={Boolean(aberto)} alvo={painel} modo={modo}>
+      {rel && aberto?.aba === 'pluviometro' && <PluviometroTab diarios={fx.diariosChuva} obras={fx.obras} responsavel="Deivid Santana" podeEditar onSave={noop} relatorio={rel} />}
+      {rel && aberto?.aba === 'contratacao' && <ContratacaoTab relatorio={rel} />}
+      {rel && aberto?.aba === 'lancamentos' && <DieselPreview relatorio={{ ...rel, parte: aberto.parte as 'resumo' | 'consumo' }} />}
+      {rel && (aberto?.aba === 'controle-equipamentos' || aberto?.aba === 'manutencao') && <FrotaManutencaoPreview key={aberto.id} relatorio={{ ...rel, parte: aberto.parte as 'fechamento' | 'manutencao-dia' }} />}
+    </NoPainelDoRelatorio>
+  );
+}
+
 function RelatoriosPreview() {
   const [aberto, setAberto] = React.useState<RelatorioDoCatalogo | null>(null);
   const [painel, setPainel] = React.useState<HTMLElement | null>(null);
   return (
     <>
       <RelatoriosTab podeVer={() => true} aberto={aberto} onAbrir={setAberto} onPainel={setPainel} />
-      <NoPainelDoRelatorio ativo={aberto?.aba === 'pluviometro'} alvo={painel}>
-        {aberto?.aba === 'pluviometro' && <PluviometroTab diarios={fx.diariosChuva} obras={fx.obras} responsavel="Deivid Santana" podeEditar onSave={noop} relatorio={{ nome: aberto.nome, onVoltar: noop }} />}
-      </NoPainelDoRelatorio>
-      <NoPainelDoRelatorio ativo={aberto?.aba === 'contratacao'} alvo={painel}>
-        {aberto?.aba === 'contratacao' && <ContratacaoTab relatorio={{ nome: aberto.nome, onVoltar: noop }} />}
-      </NoPainelDoRelatorio>
+      <PainelDoModuloPreview aberto={aberto} painel={painel} modo="gerar" />
     </>
+  );
+}
+
+function DashboardsPreview() {
+  const [aberto, setAberto] = React.useState<RelatorioDoCatalogo | null>(null);
+  const [painel, setPainel] = React.useState<HTMLElement | null>(null);
+  return (
+    <>
+      <DashboardsTab
+        abastecimentos={[...fx.abastecimentos, ...fx.abastecimentosConsumo] as never[]}
+        equipamentos={fx.equipamentos}
+        controlesEquipamentos={fx.controlesEquipamentos}
+        presencasLink={fx.presencasHistorico}
+        diariosObra={fx.diariosChuva}
+        solicitacoes={exemploSolicitacoes()}
+        podeVer={() => true}
+        onNavigate={noop}
+        aberto={aberto}
+        onAbrir={setAberto}
+        onPainel={setPainel}
+      />
+      <PainelDoModuloPreview aberto={aberto} painel={painel} modo="ver" />
+    </>
+  );
+}
+
+function DieselPreview({ relatorio }: { relatorio: React.ComponentProps<typeof LancamentosTab>['relatorio'] }) {
+  return (
+    <LancamentosTab
+      empresas={fx.empresas}
+      comboios={fx.comboios}
+      combustiveis={fx.combustiveis}
+      lubrificantes={fx.lubrificantes}
+      abastecimentos={fx.abastecimentosConsumo}
+      lubrificacoes={fx.lubrificacoes}
+      equipamentos={fx.equipamentosQuadro}
+      registrosFrota={fx.controlesQuadro}
+      usuario="Deivid"
+      onOpenControle={noop}
+      onSaveAbastecimento={noop}
+      onImportAbastecimentos={noopImportAbastecimentos}
+      onSaveLubrificacao={noop}
+      relatorio={relatorio}
+    />
   );
 }
 
@@ -647,42 +699,14 @@ const screens: Record<string, React.ReactNode> = {
     />
   ),
   solicitacoes: <SolicitacoesPreview />,
-  dashboards: (
-    <DashboardsTab
-      abastecimentos={[...fx.abastecimentos, ...fx.abastecimentosConsumo] as never[]}
-      equipamentos={fx.equipamentos}
-      controlesEquipamentos={fx.controlesEquipamentos}
-      presencasLink={fx.presencasHistorico}
-      diariosObra={fx.diariosChuva}
-      solicitacoes={exemploSolicitacoes()}
-      podeVer={() => true}
-      onNavigate={noop}
-    />
-  ),
+  dashboards: <DashboardsPreview />,
   relatorios: <RelatoriosPreview />,
   // Relatório aberto dentro da guia Relatórios (26/11/2026).
   'rel-chuva': <PluviometroTab diarios={fx.diariosChuva} obras={fx.obras} responsavel="Deivid Santana" podeEditar onSave={noop} relatorio={{ nome: 'Mapa de chuvas do mês', onVoltar: noop }} />,
   'rel-contratacao': <ContratacaoTab relatorio={{ nome: 'Resumo de contratações', onVoltar: noop }} />,
   'rel-frota': <FrotaManutencaoPreview relatorio={{ nome: 'Relatórios da frota', parte: 'fechamento', onVoltar: noop }} />,
   'rel-manutencao': <FrotaManutencaoPreview relatorio={{ nome: 'Manutenção do dia', parte: 'manutencao-dia', onVoltar: noop }} />,
-  'rel-diesel': (
-    <LancamentosTab
-      empresas={fx.empresas}
-      comboios={fx.comboios}
-      combustiveis={fx.combustiveis}
-      lubrificantes={fx.lubrificantes}
-      abastecimentos={fx.abastecimentosConsumo}
-      lubrificacoes={fx.lubrificacoes}
-      equipamentos={fx.equipamentosQuadro}
-      registrosFrota={fx.controlesQuadro}
-      usuario="Deivid"
-      onOpenControle={noop}
-      onSaveAbastecimento={noop}
-      onImportAbastecimentos={noopImportAbastecimentos}
-      onSaveLubrificacao={noop}
-      relatorio={{ nome: 'Fornecimento de diesel', parte: 'resumo', onVoltar: noop }}
-    />
-  ),
+  'rel-diesel': <DieselPreview relatorio={{ nome: 'Fornecimento de diesel', parte: 'resumo', onVoltar: noop }} />,
   contratacao: <ContratacaoTab />,
   // Link individual: ?screen=contratacao-link&link=5&papel=gerente_2
   'contratacao-link': <div className="min-h-dvh bg-[#f7f8f6] p-[var(--renea-respiro)]"><ContratacaoPeloLink token={new URLSearchParams(location.search).get('link') || '6'} /></div>,

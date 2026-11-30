@@ -61,7 +61,7 @@ import DailyRecordForm from './fleet/DailyRecordForm';
 import FleetReportLayout from './fleet/FleetReportLayout';
 import FleetImportPreviewModal, { type FleetImportPreviewRow } from './fleet/FleetImportPreviewModal';
 import ImportacaoSge from './fleet/ImportacaoSge';
-import { ConfirmDialog, CountUp, Modal, PageHeader } from '../shared/ui';
+import { ConfirmDialog, CountUp, Modal, PageHeader, SoParaGerar, SoParaVer } from '../shared/ui';
 import { TelaCheia } from '../shared/ui/TelaCheia';
 import { TabelaPadrao, type ColunaTabela } from '../shared/ui/TabelaPadrao';
 import { useEntradaDeLista } from '../shared/hooks/useEntradaDeLista';
@@ -761,7 +761,7 @@ export default function ControleEquipamentosDiarioTab({
           {/* Redesign de 24/11/2026: tudo o que se imprime da frota fica aqui,
               em três cartões com nome claro. O dia é o do topo; tocar num dia
               da lista troca o dia dos cartões. */}
-          <h2 id="frota-historico-titulo" className="text-base font-bold text-slate-900">Imprimir ou baixar</h2>
+          <SoParaGerar><h2 id="frota-historico-titulo" className="text-base font-bold text-slate-900">Imprimir ou baixar</h2>
           <div className="grid shrink-0 gap-3 md:grid-cols-3" data-testid="frota-imprimir">
             <article className={`${CARTAO} flex flex-col gap-3 p-4`}>
               <div>
@@ -791,8 +791,8 @@ export default function ControleEquipamentosDiarioTab({
                 <button type="button" disabled={Boolean(exporting) || !weeklyReport.records.length} onClick={() => void handleWeeklyExcel()} className={BOTAO_SECUNDARIO} data-testid="frota-semana-excel"><FileSpreadsheet className="size-4" aria-hidden="true"/>{exporting === 'weekly-excel' ? 'Gerando…' : 'Excel'}</button>
               </div>
             </article>
-          </div>
-          <div ref={escopoHistorico} className="flex min-h-[16rem] flex-1 flex-col">
+          </div></SoParaGerar>
+          <SoParaVer><div ref={escopoHistorico} className="flex min-h-[16rem] flex-1 flex-col">
             <TabelaPadrao
               titulo="Dias lançados: toque num dia para imprimir ele"
               testId="frota-historico"
@@ -804,7 +804,7 @@ export default function ControleEquipamentosDiarioTab({
               onAbrirLinha={item => updateFilter('date', item.date)}
               vazio="Nenhum dia lançado ainda."
             />
-          </div>
+          </div></SoParaVer>
         </section>
       )}
       {activeView === 'registry' && <section data-fleet-view className="flex min-h-0 flex-1 flex-col gap-3 xl:grid xl:grid-cols-[minmax(260px,0.6fr)_minmax(0,1.4fr)] xl:grid-rows-[minmax(0,1fr)]">

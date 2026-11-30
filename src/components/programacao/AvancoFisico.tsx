@@ -23,6 +23,7 @@ import {
 import { DiagramaEstacas } from './DiagramaEstacas';
 import { GraficoLinha, Rosca, type FatiaRosca } from './graficos';
 import { BarraAvanco, diaDaSemana, diaMes, numeroObra } from './visual';
+import { SoParaGerar } from '../../shared/ui/RelatorioNaAba';
 
 interface Props {
   resumos: readonly ResumoAtividade[];
@@ -295,14 +296,14 @@ export function AvancoFisico({ resumos, producao, hoje, exportando, onExportar, 
             <h2 className={titulo}>Controle de produção por atividade</h2>
             <p className={legenda}>Média = executado ÷ dias trabalhados. Desempenho = média ÷ meta. Toque na atividade para abrir.</p>
           </div>
-          <div className="flex gap-2">
+          <SoParaGerar><div className="flex gap-2">
             <button type="button" onClick={() => onExportar('pdf')} disabled={exportando} className={BOTAO_SECUNDARIO} data-testid="avanco-pdf">
               <FileText className="size-4 text-rose-700" aria-hidden="true" /> Relatório PDF
             </button>
             <button type="button" onClick={() => onExportar('excel')} disabled={exportando} className={BOTAO_SECUNDARIO}>
               <FileSpreadsheet className="size-4 text-[#176b4d]" aria-hidden="true" /> Excel
             </button>
-          </div>
+          </div></SoParaGerar>
         </div>
         <TabelaPadrao
           titulo="Controle de produção por atividade"
