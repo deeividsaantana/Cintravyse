@@ -104,7 +104,6 @@ export function DetalheSolicitacao({ solicitacao: sol, todas, ator, hoje, onSalv
   const executar = async (acao: Acao, descricao: (s: Solicitacao) => string) => {
     setAcaoEmAndamento(acao.tipo);
     setConfirmacao('');
-    if (acao.tipo === 'aprovar') await new Promise(resolve => window.setTimeout(resolve, 650));
     const resultado = aplicarAcao(sol, acao, ator, new Date().toISOString(), todas);
     if ('erro' in resultado) {
       setErro(resultado.erro);
