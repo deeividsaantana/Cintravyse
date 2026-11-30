@@ -146,8 +146,8 @@ export function DetalheSolicitacao({ solicitacao: sol, todas, ator, hoje, onSalv
   return (
     // Na aba inteira: o pedido (itens, compra, entrega e ações) à esquerda e a
     // linha do tempo à direita. Em tela estreita fica tudo um embaixo do outro.
-    <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] lg:gap-6">
-    <section className={`${CARTAO} grid min-w-0 gap-4 p-4 lg:col-span-2 lg:p-5`} aria-label="Onde o pedido está">
+    <div className="@container"><div className="grid grid-cols-1 items-start gap-5 @5xl:grid-cols-[minmax(0,1fr)_minmax(20rem,26rem)] @5xl:gap-6">
+    <section className={`${CARTAO} grid min-w-0 gap-4 p-4 @5xl:col-span-2 @5xl:p-5`} aria-label="Onde o pedido está">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className={`text-base font-black ${rastreio.tom === 'atraso' ? 'text-rose-700' : rastreio.tom === 'falta' ? 'text-[#c2410c]' : 'text-slate-900'}`}>{rastreio.frase}</p>
         <div className="flex flex-wrap items-center gap-2"><SeloSituacao situacao={situacao} /><button type="button" onClick={() => void imprimirFicha()} disabled={imprimindo} className={BOTAO_SECUNDARIO} data-testid="pedido-imprimir-pdf"><FileDown className="size-4" aria-hidden="true" /> {imprimindo ? 'Gerando PDF…' : 'Imprimir ficha PDF'}</button></div>
@@ -170,7 +170,7 @@ export function DetalheSolicitacao({ solicitacao: sol, todas, ator, hoje, onSalv
           })}
         </ol>
       )}
-      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-slate-100 pt-4 text-sm sm:grid-cols-3 xl:grid-cols-6">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-3 border-t border-slate-100 pt-4 text-sm @lg:grid-cols-3 @4xl:grid-cols-6">
         {([
           ['Solicitante', sol.solicitante],
           ['Frente', sol.origem === 'planilha-controle' ? '' : [sol.frente, sol.estacamento].filter(Boolean).join(' · ')],
@@ -195,7 +195,7 @@ export function DetalheSolicitacao({ solicitacao: sol, todas, ator, hoje, onSalv
 
     <div className="grid min-w-0 content-start gap-5">
       <Bloco titulo="Itens e conferência">
-        <ul className="grid grid-cols-1 gap-2 xl:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-2 @3xl:grid-cols-2">
           {sol.itens.map(item => (
             <li key={item.itemId} className={`${CARTAO} grid gap-1 p-3 text-sm`}>
               <span className="flex items-start justify-between gap-2">
@@ -311,7 +311,7 @@ export function DetalheSolicitacao({ solicitacao: sol, todas, ator, hoje, onSalv
 
       {acoes.includes('enviarParaAprovacao') && (
         <Bloco titulo="Montar o pedido de compra">
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 @md:grid-cols-2">
             <Campo rotulo="Fornecedor escolhido (razão social / CNPJ)" para="pc-fornecedor" className="sm:col-span-2">
               <input id="pc-fornecedor" value={fornecedor} onChange={event => setFornecedor(event.target.value)} className={CAMPO} />
             </Campo>
@@ -359,7 +359,7 @@ export function DetalheSolicitacao({ solicitacao: sol, todas, ator, hoje, onSalv
           <Campo rotulo="Parecer (obrigatório para rejeitar ou aprovar com condição)" para="ap-parecer">
             <textarea id="ap-parecer" rows={3} value={parecer} onChange={event => setParecer(event.target.value)} className={`${CAMPO} py-2`} />
           </Campo>
-          <div className="grid gap-2 sm:grid-cols-3">
+          <div className="grid gap-2 @lg:grid-cols-3">
             <button type="button" disabled={acaoEmAndamento !== null} onClick={() => void executar({ tipo: 'aprovar', parecer }, s => `Pedido ${s.numeroPedido} aprovado.`)} className={BOTAO_PRIMARIO}>
               {acaoEmAndamento === 'aprovar' ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : confirmacao ? <CheckCircle2 className="size-4" aria-hidden="true" /> : <ShieldCheck className="size-4" aria-hidden="true" />}
               {acaoEmAndamento === 'aprovar' ? 'Validando aprovação…' : confirmacao || 'Aprovar'}
@@ -390,7 +390,7 @@ export function DetalheSolicitacao({ solicitacao: sol, todas, ator, hoje, onSalv
               </button>
             ))}
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-3 @md:grid-cols-2">
             <Campo rotulo="Local" para="rc-local">
               <input id="rc-local" list="rc-locais" value={local} onChange={event => setLocal(event.target.value)} className={CAMPO} />
               <datalist id="rc-locais">{DESTINOS_SUGERIDOS.map(item => <option key={item} value={item} />)}</datalist>
@@ -416,7 +416,7 @@ export function DetalheSolicitacao({ solicitacao: sol, todas, ator, hoje, onSalv
       {prazoPodeMudar && (
         acoes.includes('reagendar') ? (
           <Bloco titulo="Reagendar entrega">
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 @md:grid-cols-2">
               <Campo rotulo="Nova data prometida" para="rg-data">
                 <input id="rg-data" type="date" value={novaData} onChange={event => setNovaData(event.target.value)} className={CAMPO} />
               </Campo>
@@ -474,7 +474,7 @@ export function DetalheSolicitacao({ solicitacao: sol, todas, ator, hoje, onSalv
 
     </div>
 
-    <aside className={`${CARTAO} grid min-w-0 gap-3 p-4 lg:sticky lg:top-0`}>
+    <aside className={`${CARTAO} grid min-w-0 gap-3 p-4 @5xl:sticky @5xl:top-0`}>
       <Bloco titulo="Linha do tempo do pedido (histórico oficial)">
         <ol id="linha-do-tempo" className="grid gap-3 text-sm">
           {[...sol.eventos].reverse().map((evento, indice) => (
@@ -493,6 +493,7 @@ export function DetalheSolicitacao({ solicitacao: sol, todas, ator, hoje, onSalv
         </ol>
       </Bloco>
     </aside>
+    </div>
     </div>
   );
 }
