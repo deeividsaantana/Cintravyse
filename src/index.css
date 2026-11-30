@@ -1699,3 +1699,18 @@ h1, h2, h3 { letter-spacing: -.01em; }
 /* Presença: listas de efetivo como linhas de tabela compactas. */
 #main-tab-viewport [data-cartao-painel] .divide-y > button, #main-tab-viewport [data-cartao-painel] .divide-y > li > button { min-height: 2.25rem; }
 
+
+/* Guia Relatórios (30/11/2026, "pra que um espaço vazio?"): o relatório é um
+   cartão só, do tamanho do conteúdo. Some o topo vazio da tela do módulo e os
+   cartões de dentro perdem a borda (nada de cartão dentro de cartão). */
+[data-testid="relatorio-painel"] .renea-tela-cheia__topo:not(:has(button, input, select)) { display: none; }
+[data-testid="relatorio-painel"] .renea-tela-cheia,
+[data-testid="relatorio-painel"] .renea-tela-cheia__dados { gap: 0.75rem; }
+#main-tab-viewport [data-testid="relatorio-painel"] .renea-tela-cheia :is(section, article, header, div)[class*="border"]:is([class*="bg-white"], [class*="rounded-"]) {
+  border-color: transparent;
+  box-shadow: none;
+  background: transparent;
+  padding: 0;
+}
+[data-testid="relatorio-painel"] .xl\:flex-nowrap { flex-wrap: wrap; }
+#main-tab-viewport [data-testid="relatorio-painel"] #mapa-de-chuvas > header { padding: 0; border: 0; }

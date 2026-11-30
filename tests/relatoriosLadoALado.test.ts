@@ -66,3 +66,13 @@ test('cada relatório esconde números e gráficos ao gerar e esconde os botões
   assert.match(base, /useContext\(ContextoDoPainel\) === 'gerar' \? null/);
   assert.match(base, /useContext\(ContextoDoPainel\) === 'ver' \? null/);
 });
+
+// 30/11/2026: "pra que um espaço vazio?" — na guia Relatórios o relatório é um
+// cartão só, do tamanho do conteúdo, sem a faixa vazia do topo do módulo.
+test('guia Relatórios: um cartão só, sem faixa vazia nem cartão dentro de cartão', () => {
+  const guia = ler('src/components/RelatoriosTab.tsx');
+  assert.match(guia, /gerar \? 'flex min-w-0 flex-col gap-4 self-start rounded-2xl border border-slate-200 bg-white/);
+  const css = ler('src/index.css');
+  assert.match(css, /\[data-testid="relatorio-painel"\] \.renea-tela-cheia__topo:not\(:has\(button, input, select\)\) \{ display: none; \}/);
+  assert.match(css, /\[data-testid="relatorio-painel"\] \.renea-tela-cheia :is\(section, article, header, div\)\[class\*="border"\]/);
+});
