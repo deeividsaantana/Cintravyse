@@ -25,6 +25,7 @@ import HistoricoCombustivel, { type FiltrosExportacao, type PedidoFiltro } from 
 import LancamentoCombustivel from './combustivel/LancamentoCombustivel';
 import RelatorioDiesel, { type ParteRelatorio } from './combustivel/RelatorioDiesel';
 import TrocarDataLote from './combustivel/TrocarDataLote';
+import { useTelaLarga } from '../shared/hooks/useTelaLarga';
 import { buildFuelReport, type FuelReportExcelRow } from '../modules/frota/fuelReport';
 import { ligarPeloPrefixo } from '../modules/frota/vinculoPrefixo';
 import { trocarData } from '../modules/frota/repetidosDiesel';
@@ -94,6 +95,8 @@ export default function CombustivelOperacionalTab({
   const [datasAntigas, setDatasAntigas] = useState<Abastecimento[]>([]);
   const avisoRef = useRef<HTMLParagraphElement>(null);
   /** Lançamento aberto: a chave remonta o formulário a cada novo pedido. */
+  // 30/11/2026 (Pedra & Floresta): no computador largo o lançamento fica fixo ao lado da lista.
+  const painelFixo = useTelaLarga('(min-width: 1280px)') && !listaSomente && !relatorio;
   const [lancamento, setLancamento] = useState<{ chave: number; emEdicao?: Abastecimento; prefixo?: string; comboioId?: string }>({ chave: 0 });
 
   useEffect(() => {
@@ -197,7 +200,7 @@ export default function CombustivelOperacionalTab({
   const abrirNovo = (pedido: { emEdicao?: Abastecimento; prefixo?: string; comboioId?: string } = {}) => {
     setLancamento({ chave: Date.now(), ...pedido });
     setErro('');
-    setView('novo');
+    setView(painelFixo ? 'historico' : 'novo');
   };
 
   const fecharLancamento = () => {
@@ -309,6 +312,28 @@ export default function CombustivelOperacionalTab({
     { titulo: 'A conferir', valor: numeros.aConferir.toLocaleString('pt-BR'), detalhe: numeros.aConferir ? 'Abra e corrija' : 'Tudo certo', alerta: numeros.aConferir > 0, mostrar: numeros.aConferir > 0 },
   ];
 
+  const historico = (
+    <HistoricoCombustivel
+      abastecimentos={ativos}
+      equipamentos={equipamentos}
+      empresas={empresas}
+      comboios={comboios}
+      combustiveis={combustiveis}
+      buscaRef={buscaRef}
+      exportando={exportandoHistorico}
+      isParsingSpreadsheet={isParsingSpreadsheet}
+      compacto={listaSomente}
+      onImportar={onOpenSpreadsheetImport}
+      onExportarExcel={dados => void exportarHistoricoExcel(dados)}
+      onExportarPdf={dados => void exportarHistoricoPdf(dados)}
+      onEditar={item => abrirNovo({ emEdicao: item })}
+      onRepetir={item => abrirNovo({ prefixo: porId.get(item.equipamentoId)?.prefixo || item.prefixoInformado || '', comboioId: item.comboioId })}
+      onExcluir={onDeleteAbastecimento || onDeleteAbastecimentos ? setExcluindo : undefined}
+      onTrocarData={onSaveAbastecimentos ? setTrocandoData : undefined}
+      pedidoFiltro={pedidoFiltro}
+    />
+  );
+
   return (
     <TelaCheia ref={escopo} id="combustivel-tab" testId="combustivel-tab" rotulo="Combustível"
       idAbaAtiva={listaSomente || relatorio ? undefined : idDaAba('combustivel', abaAtiva)} idDados="combustivel-dados" chaveRolagem={abaAtiva}
@@ -342,7 +367,7 @@ export default function CombustivelOperacionalTab({
         </p>
         {view !== 'novo' && erro && <p role="alert" className="mt-2 rounded-xl bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-800 ring-1 ring-inset ring-rose-200" data-testid="combustivel-erro">{erro}</p>}
       </>}>
-      {view === 'novo' && <div data-comb-reveal data-lancamento="" className="flex min-h-0 flex-1 flex-col overflow-hidden bg-white" data-testid="combustivel-lancar">
+      {view === 'novo' && !painelFixo && <div data-comb-reveal data-lancamento="" className="flex min-h-0 flex-1 flex-col overflow-hidden bg-white" data-testid="combustivel-lancar">
         <LancamentoCombustivel
           key={lancamento.chave}
           abastecimentos={ativos}
@@ -377,27 +402,38 @@ export default function CombustivelOperacionalTab({
         />
       )}
 
-      {view === 'historico' && (
-        <HistoricoCombustivel
-          abastecimentos={ativos}
-          equipamentos={equipamentos}
-          empresas={empresas}
-          comboios={comboios}
-          combustiveis={combustiveis}
-          buscaRef={buscaRef}
-          exportando={exportandoHistorico}
-          isParsingSpreadsheet={isParsingSpreadsheet}
-          compacto={listaSomente}
-          onImportar={onOpenSpreadsheetImport}
-          onExportarExcel={dados => void exportarHistoricoExcel(dados)}
-          onExportarPdf={dados => void exportarHistoricoPdf(dados)}
-          onEditar={item => abrirNovo({ emEdicao: item })}
-          onRepetir={item => abrirNovo({ prefixo: porId.get(item.equipamentoId)?.prefixo || item.prefixoInformado || '', comboioId: item.comboioId })}
-          onExcluir={onDeleteAbastecimento || onDeleteAbastecimentos ? setExcluindo : undefined}
-          onTrocarData={onSaveAbastecimentos ? setTrocandoData : undefined}
-          pedidoFiltro={pedidoFiltro}
-        />
-      )}
+      {view === 'historico' && (painelFixo ? (
+        <div className="grid h-full min-h-0 gap-4 xl:grid-cols-[minmax(0,1fr)_27rem]" data-testid="combustivel-lado-a-lado">
+          <div className="flex min-h-0 min-w-0 flex-col">
+            {historico}
+          </div>
+          <section aria-label={lancamento.emEdicao ? 'Corrigir abastecimento' : 'Lançar abastecimento'} className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white" data-testid="combustivel-painel-lancar">
+            <h2 className="shrink-0 border-b border-slate-200 px-4 py-3 text-sm font-semibold text-slate-900">{lancamento.emEdicao ? 'Corrigir abastecimento' : 'Lançar abastecimento'}</h2>
+            <LancamentoCombustivel
+              key={lancamento.chave}
+              abastecimentos={ativos}
+              equipamentos={equipamentos}
+              empresas={empresas}
+              comboios={comboios}
+              combustiveis={combustiveis}
+              registros={registros}
+              gruposEquipe={gruposEquipe}
+              usuario={usuario}
+              emEdicao={lancamento.emEdicao}
+              prefixoInicial={lancamento.prefixo}
+              comboioInicial={lancamento.comboioId}
+              onSalvar={onSaveAbastecimento}
+              onAbrirExistente={item => abrirNovo({ emEdicao: item })}
+              onFechar={fecharLancamento}
+              painel
+              focarAoAbrir={lancamento.chave > 0}
+              onAviso={setAviso}
+            />
+          </section>
+        </div>
+      ) : (
+        historico
+      ))}
 
       <TrocarDataLote
         aberto={trocandoData.length > 0}
