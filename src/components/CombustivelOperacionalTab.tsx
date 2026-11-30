@@ -281,21 +281,8 @@ export default function CombustivelOperacionalTab({
     gsap.fromTo(raiz.querySelectorAll('[data-comb-reveal]'), { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.5, stagger: 0.05, ease: 'power3.out', clearProps: 'transform,opacity' });
   }, { scope: escopo, dependencies: [view] });
 
-  /** Números do topo da lista: o que a pessoa quer saber de relance. */
-  const numeros = useMemo(() => {
-    const dia = hoje();
-    const mes = dia.slice(0, 7);
-    const soma = (lista: Abastecimento[]) => lista.reduce((total, item) => total + Number(item.quantidadeLitros || 0), 0);
-    const doDia = ativos.filter(item => item.data === dia);
-    const doMes = ativos.filter(item => String(item.data || '').startsWith(mes));
-    return {
-      litrosHoje: soma(doDia),
-      lancamentosHoje: doDia.length,
-      litrosMes: soma(doMes),
-      maquinasMes: new Set(doMes.map(item => item.equipamentoId || item.prefixoInformado).filter(Boolean)).size,
-      aConferir: ativos.filter(item => item.status === 'Conferência necessária').length,
-    };
-  }, [ativos]);
+  /** Só o que pede ação (30/11/2026, Deivid: "detalhe demais"): quantos abastecimentos estão a conferir. */
+  const aConferir = useMemo(() => ativos.filter(item => item.status === 'Conferência necessária').length, [ativos]);
 
   const vistas = [
     { id: 'historico' as const, rotulo: 'Lançamentos', icone: History, testId: 'combustivel-vista-historico' },
@@ -306,11 +293,6 @@ export default function CombustivelOperacionalTab({
     if (id === 'historico') setPedidoFiltro(undefined);
     setView(id);
   };
-  const cartoes = [
-    { titulo: 'Hoje', valor: litrosTexto(numeros.litrosHoje), detalhe: `${numeros.lancamentosHoje} lançamento(s)`, mostrar: numeros.lancamentosHoje > 0 },
-    { titulo: 'Mês', valor: litrosTexto(numeros.litrosMes), detalhe: `${numeros.maquinasMes} máquina(s)`, mostrar: numeros.litrosMes > 0 },
-    { titulo: 'A conferir', valor: numeros.aConferir.toLocaleString('pt-BR'), detalhe: numeros.aConferir ? 'Abra e corrija' : 'Tudo certo', alerta: numeros.aConferir > 0, mostrar: numeros.aConferir > 0 },
-  ];
 
   const historico = (
     <HistoricoCombustivel
@@ -341,13 +323,9 @@ export default function CombustivelOperacionalTab({
       cabecalho={listaSomente || view === 'novo' ? undefined : <div data-comb-reveal>
         <PageHeader compact eyebrow="Frota" title="Combustível"
           abas={relatorio ? <VoltarAosRelatorios relatorio={relatorio} /> : <><AbasDaTela id="combustivel" rotulo="Área de combustível" abas={vistas} ativa={abaAtiva} onTrocar={trocarVista} idPainel="combustivel-dados" />
-            {/* Números de relance no lugar da subaba única (padrão Pedra & Floresta, 30/11/2026). */}
-            {view === 'historico' && <ul className="hidden min-w-0 items-stretch divide-x divide-slate-200 rounded-xl border border-slate-200 bg-white md:flex" data-testid="combustivel-numeros">
-              {cartoes.filter(cartao => cartao.mostrar).map(cartao => <li key={cartao.titulo} className={`flex min-w-0 flex-col justify-center px-3.5 py-1 first:rounded-l-xl last:rounded-r-xl ${cartao.alerta ? 'bg-amber-50' : ''}`}>
-                <span className="text-xs font-semibold text-[#5b6870]">{cartao.titulo}</span>
-                <span className="whitespace-nowrap text-xs text-[#5b6870]"><strong className={`text-[15px] font-semibold tabular-nums ${cartao.alerta ? 'text-amber-900' : 'text-slate-950'}`}>{cartao.valor}</strong> · {cartao.detalhe}</span>
-              </li>)}
-            </ul>}
+            {view === 'historico' && aConferir > 0 && <p className="rounded-lg bg-amber-50 px-3 py-1.5 text-sm font-semibold text-amber-900 ring-1 ring-inset ring-amber-200" data-testid="combustivel-numeros">
+              {aConferir.toLocaleString('pt-BR')} a conferir
+            </p>}
           </>}
           actions={relatorio ? undefined : <>
             
