@@ -234,3 +234,4 @@ import './segurancaFase1Baixos.test';
 import './presencaLadoALado.test';
 import './pluviometroLadoALado.test';
 import './solicitacoesLadoALado.test';
+import './combustivelLadoALado.test';
