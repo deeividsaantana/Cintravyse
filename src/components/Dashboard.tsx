@@ -26,7 +26,6 @@ import { situacaoDe, type Solicitacao } from '../utils/solicitacoes';
 import { PageHeader, buildPeriod } from '../shared/ui';
 import { TelaCheia } from '../shared/ui/TelaCheia';
 import { buildDashboardGeneralViewModel } from '../utils/dashboardGeneral';
-import { FleetDonut } from './dashboard/OperationalVisuals';
 import { TeamActivity } from './dashboard/TeamActivity';
 import { useClimaDaObra } from '../hooks/useClimaDaObra';
 
@@ -288,9 +287,6 @@ export default function Dashboard(props: DashboardProps) {
             )}
           </section>
 
-          <div data-painel-bloco>
-            <FleetDonut fleet={view.fleet} onNavigate={() => props.onNavigate('controle-equipamentos')} />
-          </div>
         </aside>
       </div>
     </TelaCheia>
