@@ -1,5 +1,5 @@
 import type { RefObject } from 'react';
-import { CheckCircle2, CloudRain, RotateCcw, Sun } from 'lucide-react';
+import { CheckCircle2, RotateCcw, Sun } from 'lucide-react';
 import type { CondicaoClimatica, DiarioObra } from '../../types';
 import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CAMPO, FOCO, ROTULO } from '../cadastros/estilos';
 
@@ -71,11 +71,9 @@ export function PainelLeituraPluviometro({
                   {diario ? 'Registrado' : 'Sem leitura'}
                 </span>
               </div>
-              <p className="mt-0.5 truncate text-xs text-[#5b6870]">
-                {diario
-                  ? `Registrado por ${diario.responsavel || responsavel} · altere abaixo para corrigir`
-                  : 'Registre os milímetros medidos no pluviômetro ou marque dia sem chuva (0 mm)'}
-              </p>
+              {diario && (
+                <p className="mt-0.5 truncate text-xs text-[#5b6870]">Registrado por {diario.responsavel || responsavel}</p>
+              )}
             </div>
 
             {podeEditar && (
@@ -214,10 +212,6 @@ export function PainelLeituraPluviometro({
               </label>
             </div>
 
-            <p className="flex items-center gap-2 rounded-xl border border-slate-200 bg-[#f7f8f6] px-3 py-2 text-xs text-[#5b6870]">
-              <CloudRain className="size-4 shrink-0 text-[#176b4d]" aria-hidden="true" />
-              O Mapa de chuvas oficial em A4 para justificativa contratual fica pronto na guia Relatórios.
-            </p>
           </fieldset>
         </>
       )}
