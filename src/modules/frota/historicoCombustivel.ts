@@ -31,19 +31,20 @@ export const intervaloDaAba = (aba: AbaHistorico): { dataInicio: string; dataFim
   return { dataInicio, dataFim };
 };
 
-/** As colunas da planilha FORNECIMENTO DIESEL, na ordem dela, e duas a mais que o app guarda. */
+/** As colunas da planilha FORNECIMENTO DIESEL, na ordem dela, e duas a mais que o app guarda.
+ *  Na tela os nomes são curtos para o cabeçalho caber numa linha; o Excel usa os nomes da planilha (planilhaDiesel.ts). */
 export type ColunaHistorico = 'data' | 'prefixo' | 'descricao' | 'km' | 'horimetro' | 'litros' | 'hora' | 'comboio' | 'combustivel' | 'empresa' | 'bombaInicial' | 'bombaFinal' | 'responsavel' | 'observacao';
 
 export const COLUNAS_HISTORICO: ReadonlyArray<{ id: ColunaHistorico; rotulo: string; padrao: boolean; ordenavel?: boolean }> = [
   { id: 'data', rotulo: 'Data', padrao: true, ordenavel: true },
   { id: 'prefixo', rotulo: 'Prefixo', padrao: true, ordenavel: true },
-  { id: 'descricao', rotulo: 'Descrição do equipamento', padrao: true },
-  { id: 'km', rotulo: 'KM inicial', padrao: true, ordenavel: true },
+  { id: 'descricao', rotulo: 'Equipamento', padrao: true },
+  { id: 'km', rotulo: 'KM', padrao: true, ordenavel: true },
   { id: 'horimetro', rotulo: 'Horímetro', padrao: true, ordenavel: true },
   { id: 'litros', rotulo: 'Litros', padrao: true, ordenavel: true },
   { id: 'hora', rotulo: 'Hora', padrao: false },
   { id: 'comboio', rotulo: 'Comboio', padrao: false, ordenavel: true },
-  { id: 'combustivel', rotulo: 'Tipo de combustível', padrao: true },
+  { id: 'combustivel', rotulo: 'Combustível', padrao: true },
   { id: 'empresa', rotulo: 'Empresa', padrao: true, ordenavel: true },
   { id: 'bombaInicial', rotulo: 'Bomba inicial', padrao: false },
   { id: 'bombaFinal', rotulo: 'Bomba final', padrao: false },

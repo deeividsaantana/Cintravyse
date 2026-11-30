@@ -11,7 +11,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { useGSAP } from '@gsap/react';
-import { CheckCircle2, Droplets, History, Plus, Undo2 } from 'lucide-react';
+import { CheckCircle2, Droplets, Fuel, History, Plus, Undo2 } from 'lucide-react';
 import type { Abastecimento, Comboio, ControleEquipamentoDiario, Empresa, Equipamento, GrupoEquipe, TipoCombustivel } from '../types';
 import type { FuelImportedMasterData } from '../utils/fuelMasterDataImport';
 import { ConfirmDialog, isoDay } from '../shared/ui';
@@ -281,21 +281,8 @@ export default function CombustivelOperacionalTab({
     gsap.fromTo(raiz.querySelectorAll('[data-comb-reveal]'), { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.5, stagger: 0.05, ease: 'power3.out', clearProps: 'transform,opacity' });
   }, { scope: escopo, dependencies: [view] });
 
-  /** Números do topo da lista: o que a pessoa quer saber de relance. */
-  const numeros = useMemo(() => {
-    const dia = hoje();
-    const mes = dia.slice(0, 7);
-    const soma = (lista: Abastecimento[]) => lista.reduce((total, item) => total + Number(item.quantidadeLitros || 0), 0);
-    const doDia = ativos.filter(item => item.data === dia);
-    const doMes = ativos.filter(item => String(item.data || '').startsWith(mes));
-    return {
-      litrosHoje: soma(doDia),
-      lancamentosHoje: doDia.length,
-      litrosMes: soma(doMes),
-      maquinasMes: new Set(doMes.map(item => item.equipamentoId || item.prefixoInformado).filter(Boolean)).size,
-      aConferir: ativos.filter(item => item.status === 'Conferência necessária').length,
-    };
-  }, [ativos]);
+  /** Só o que pede ação (30/11/2026, Deivid: "detalhe demais"): quantos abastecimentos estão a conferir. */
+  const aConferir = useMemo(() => ativos.filter(item => item.status === 'Conferência necessária').length, [ativos]);
 
   const vistas = [
     { id: 'historico' as const, rotulo: 'Lançamentos', icone: History, testId: 'combustivel-vista-historico' },
@@ -306,11 +293,6 @@ export default function CombustivelOperacionalTab({
     if (id === 'historico') setPedidoFiltro(undefined);
     setView(id);
   };
-  const cartoes = [
-    { titulo: 'Hoje', valor: litrosTexto(numeros.litrosHoje), detalhe: `${numeros.lancamentosHoje} lançamento(s)`, mostrar: numeros.lancamentosHoje > 0 },
-    { titulo: 'Mês', valor: litrosTexto(numeros.litrosMes), detalhe: `${numeros.maquinasMes} máquina(s)`, mostrar: numeros.litrosMes > 0 },
-    { titulo: 'A conferir', valor: numeros.aConferir.toLocaleString('pt-BR'), detalhe: numeros.aConferir ? 'Abra e corrija' : 'Tudo certo', alerta: numeros.aConferir > 0, mostrar: numeros.aConferir > 0 },
-  ];
 
   const historico = (
     <HistoricoCombustivel
@@ -340,13 +322,13 @@ export default function CombustivelOperacionalTab({
       classeDados={view === 'novo' ? 'h-full' : undefined}
       cabecalho={listaSomente || view === 'novo' ? undefined : <div data-comb-reveal>
         <PageHeader compact eyebrow="Frota" title="Combustível"
-          abas={relatorio ? <VoltarAosRelatorios relatorio={relatorio} /> : <AbasDaTela id="combustivel" rotulo="Área de combustível" abas={vistas} ativa={abaAtiva} onTrocar={trocarVista} idPainel="combustivel-dados" />}
+          abas={relatorio ? <VoltarAosRelatorios relatorio={relatorio} /> : <><AbasDaTela id="combustivel" rotulo="Área de combustível" abas={vistas} ativa={abaAtiva} onTrocar={trocarVista} idPainel="combustivel-dados" />
+            {view === 'historico' && aConferir > 0 && <p className="rounded-lg bg-amber-50 px-3 py-1.5 text-sm font-semibold text-amber-900 ring-1 ring-inset ring-amber-200" data-testid="combustivel-numeros">
+              {aConferir.toLocaleString('pt-BR')} a conferir
+            </p>}
+          </>}
           actions={relatorio ? undefined : <>
-            {view === 'historico' && <ul className="hidden min-w-0 flex-wrap items-center gap-1.5 md:flex" data-testid="combustivel-numeros">
-              {cartoes.filter(cartao => cartao.mostrar).map(cartao => <li key={cartao.titulo} title={cartao.detalhe} className={`whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold ring-1 ring-inset ${cartao.alerta ? 'bg-amber-50 text-amber-900 ring-amber-200' : 'bg-white text-slate-600 ring-slate-200'}`}>
-                {cartao.titulo} <strong className="tabular-nums text-slate-950">{cartao.valor}</strong>
-              </li>)}
-            </ul>}
+            
             {/* Coisa rara mora no Mais ações (padrão do site, seção 2). */}
             <MaisAcoes testId="combustivel-mais-acoes" acoes={[{ rotulo: 'Lubrificação', icone: Droplets, onClick: onOpenLubrificacao, testId: 'combustivel-lubrificacao' }]} />
             <button type="button" onClick={() => abrirNovo()} data-testid="combustivel-vista-novo" className={`${BOTAO_PRIMARIO} max-sm:order-first shrink-0 px-5`}>
@@ -407,8 +389,11 @@ export default function CombustivelOperacionalTab({
           <div className="flex min-h-0 min-w-0 flex-col">
             {historico}
           </div>
-          <section aria-label={lancamento.emEdicao ? 'Corrigir abastecimento' : 'Lançar abastecimento'} className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white" data-testid="combustivel-painel-lancar">
-            <h2 className="shrink-0 border-b border-slate-200 px-4 py-3 text-sm font-semibold text-slate-900">{lancamento.emEdicao ? 'Corrigir abastecimento' : 'Lançar abastecimento'}</h2>
+          <section aria-label={lancamento.emEdicao ? 'Corrigir abastecimento' : 'Lançar abastecimento'} className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(11,27,22,0.06)]" data-testid="combustivel-painel-lancar">
+            <h2 className="flex shrink-0 items-center gap-2.5 border-b border-slate-200 px-4 py-3 text-[15px] font-semibold text-slate-900">
+              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-emerald-50 text-[#176b4d]" aria-hidden="true"><Fuel className="size-4" /></span>
+              {lancamento.emEdicao ? 'Corrigir abastecimento' : 'Lançar abastecimento'}
+            </h2>
             <LancamentoCombustivel
               key={lancamento.chave}
               abastecimentos={ativos}

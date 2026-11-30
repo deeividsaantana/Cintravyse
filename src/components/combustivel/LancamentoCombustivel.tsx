@@ -316,7 +316,7 @@ export default function LancamentoCombustivel({
       <div ref={corpoRef} className="min-h-0 flex-1 overflow-y-auto px-3 py-3 sm:px-6 sm:py-4">
         <div className="grid items-start gap-4 @4xl:grid-cols-[minmax(0,1fr)_21rem]">
           <div className="grid min-w-0 gap-4">
-            <Etapa numero={1} titulo="Qual máquina?" ajuda="Digite o prefixo; a lista mostra as parecidas." feita={Boolean(equipamento)}>
+            <Etapa numero={1} titulo="Qual máquina?" feita={Boolean(equipamento)}>
               <span className="relative block max-w-xl">
                 <label htmlFor="lanc-prefixo" className="sr-only">Prefixo</label>
                 <Search className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-slate-500" aria-hidden="true" />
@@ -339,7 +339,7 @@ export default function LancamentoCombustivel({
                   </ul>
                 )}
               </span>
-              <dl className={`mt-3 grid gap-x-6 gap-y-1 rounded-xl px-3 py-2.5 ring-1 ring-inset @md:grid-cols-2 ${naoCadastrado ? 'bg-amber-50 ring-amber-200' : 'bg-[#f7f8f6] ring-slate-200'}`}>
+              {(equipamento || naoCadastrado) && <dl className={`mt-3 grid gap-x-6 gap-y-1 rounded-xl px-3 py-2.5 ring-1 ring-inset @md:grid-cols-2 ${naoCadastrado ? 'bg-amber-50 ring-amber-200' : 'bg-[#f7f8f6] ring-slate-200'}`}>
                 <div className="min-w-0">
                   <dt className="text-sm font-semibold text-slate-600">Descrição</dt>
                   <dd className={`truncate text-base font-bold ${naoCadastrado ? 'text-[#c2410c]' : 'text-slate-900'}`} data-testid="combustivel-descricao">{equipamento?.nome || (naoCadastrado ? 'NÃO CADASTRADO' : '—')}</dd>
@@ -351,10 +351,10 @@ export default function LancamentoCombustivel({
                 {consumo?.consumoHabitual ? (
                   <p className="text-sm text-slate-600 @md:col-span-2">Costuma gastar {textoConsumo(consumo.consumoHabitual, consumo.unidade)}.</p>
                 ) : null}
-              </dl>
+              </dl>}
             </Etapa>
 
-            <Etapa numero={2} titulo="Quanto abasteceu?" ajuda="Litros é obrigatório. Horímetro e KM, se a máquina tiver." feita={quantoOk}>
+            <Etapa numero={2} titulo="Quanto abasteceu?" feita={quantoOk}>
               <div className="grid grid-cols-2 gap-3 sm:gap-4 @2xl:grid-cols-3">
                 <Campo rotulo="Litros" para="lanc-litros" className="col-span-2 @2xl:col-span-1"
                   dica={gastoAlto && consumo ? <span className="font-semibold text-[#c2410c]">Dá {numeroTexto(consumoAgora ?? 0)} L/h; ela costuma gastar {textoConsumo(consumo.consumoHabitual, 'L/h')}.</span> : undefined}>
@@ -383,7 +383,7 @@ export default function LancamentoCombustivel({
               </div>
             </Etapa>
 
-            <Etapa numero={3} titulo="De onde saiu o diesel?" ajuda="A bomba inicial vem da última bomba final do comboio." feita={origemOk}>
+            <Etapa numero={3} titulo="De onde saiu o diesel?" feita={origemOk}>
               <div className="grid grid-cols-2 gap-3 sm:gap-4">
                 <Campo rotulo="Comboio" para="lanc-comboio">
                   <select id="lanc-comboio" value={form.comboioId} onChange={event => mudar('comboioId', event.target.value)} className={CAMPO} data-testid="combustivel-comboio">
