@@ -82,7 +82,7 @@ function ExecutiveKpiCard({
           {value}
         </strong>
       </div>
-      <span className="mt-1 block truncate text-xs text-[#5b6870]">{detail}</span>
+      <span className="mt-1 block text-xs leading-snug text-[#5b6870]">{detail}</span>
     </button>
   );
 }
