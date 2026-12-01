@@ -160,3 +160,11 @@ test('banco: dev conferido nas funções, histórico só cresce e desfaz uma vez
   assert.doesNotMatch(sql, /grant (insert|update|delete)[^;]*to authenticated/);
   assert.doesNotMatch(sql, /grant execute[^;]*to authenticated/);
 });
+
+test('aba Dev mostra o link de presença com botão de copiar', () => {
+  const devTab = fs.readFileSync('src/components/DevTab.tsx', 'utf8');
+  const app = fs.readFileSync('src/App.tsx', 'utf8');
+  assert.match(devTab, /\{ id: 'link', rotulo: 'Link de presença'/);
+  assert.match(devTab, /<LinkPresenca gruposEquipe=\{gruposEquipe\} onSalvarLink=\{onSalvarLinkDaEquipe\} \/>/);
+  assert.match(app, /<DevTab [^>]*gruposEquipe=\{gruposEquipe\}[^>]*onSalvarLinkDaEquipe=/);
+});
