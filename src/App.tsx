@@ -4387,7 +4387,7 @@ export default function App() {
             )}
 
             {(activeTab === 'contratacao' || relAberto?.aba === 'contratacao') && <ContratacaoTab relatorio={modoRelatorio('contratacao')} />}
-            {activeTab === 'dev' && allowedTabs.includes('dev') && <DevTab pessoasCompras={pessoasSuprimentos} onSalvarPessoasCompras={handleSavePessoasSuprimentos} />}
+            {activeTab === 'dev' && allowedTabs.includes('dev') && <DevTab pessoasCompras={pessoasSuprimentos} onSalvarPessoasCompras={handleSavePessoasSuprimentos} gruposEquipe={gruposEquipe} onSalvarLinkDaEquipe={grupo => handleSaveGrupoEquipe(grupo, false)} />}
 
             {(activeTab === 'pluviometro' || relAberto?.aba === 'pluviometro') && (
               <PluviometroTab

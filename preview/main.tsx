@@ -28,7 +28,15 @@ import { PESSOAS_INICIAIS } from '../src/utils/solicitacoes';
 /** Dev no preview com os papéis de Compras em memória (como no app). */
 function DevComCompras() {
   const [pessoas, setPessoas] = React.useState(PESSOAS_INICIAIS);
-  return <DevTab pessoasCompras={pessoas} onSalvarPessoasCompras={setPessoas} />;
+  const [grupos, setGrupos] = React.useState<GrupoEquipe[]>(() => [{ ...fx.grupo, tokenGeral: 'geral-exemplo' }]);
+  return (
+    <DevTab
+      pessoasCompras={pessoas}
+      onSalvarPessoasCompras={setPessoas}
+      gruposEquipe={grupos}
+      onSalvarLinkDaEquipe={grupo => setGrupos(atual => atual.map(item => (item.id === grupo.id ? grupo : item)))}
+    />
+  );
 }
 import ProgramacaoTab from '../src/components/ProgramacaoTab';
 import { INITIAL_PROGRAMACAO } from '../src/utils/initialProgramacaoData';
