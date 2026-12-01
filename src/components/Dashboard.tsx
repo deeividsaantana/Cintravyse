@@ -113,13 +113,10 @@ export default function Dashboard(props: DashboardProps) {
   const diarioDeHoje = (props.diariosObra ?? []).find(d => d.ativo !== false && d.data === hoje);
   const pedidosAtrasados = (props.solicitacoes ?? []).filter(sol => situacaoDe(sol, hoje) === 'Em Atraso').length;
   const pedidosParaAprovar = (props.solicitacoes ?? []).filter(sol => sol.etapa === 'Aguardando Aprovação').length;
-  const equipesSemEnvio = view.teams.total - view.teams.withRecords;
 
   const pendencias = [
-    { id: 'os', quantos: view.maintenance.value ?? 0, texto: 'ordens de serviço abertas', tela: 'manutencao', critico: true },
     { id: 'atrasados', quantos: pedidosAtrasados, texto: 'pedidos de compra em atraso', tela: 'solicitacoes', critico: true },
     { id: 'frota', quantos: view.fleet.pending, texto: 'máquinas sem lançamento hoje', tela: 'controle-equipamentos', critico: false },
-    { id: 'equipes', quantos: equipesSemEnvio, texto: 'equipes ainda sem presença hoje', tela: 'presenca', critico: false },
     { id: 'aprovar', quantos: pedidosParaAprovar, texto: 'pedidos esperando aprovação', tela: 'solicitacoes', critico: false },
   ].filter(item => item.quantos > 0);
 
