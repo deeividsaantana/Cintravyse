@@ -191,10 +191,12 @@ export default function Dashboard(props: DashboardProps) {
         </div>
       </section>
 
-      {/* Layout executivo 2 colunas: cada bloco aparece uma única vez, sem repetir o menu lateral */}
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="min-w-0 space-y-4">
-          <section data-painel-bloco className="grid grid-cols-2 gap-2.5 lg:grid-cols-4" aria-label="Indicadores principais">
+      {/* Layout do Painel (refeito em 01/12/2026): no computador, a lista de
+          equipes ocupa a esquerda e um resumo fica na direita. No celular, o
+          resumo aparece primeiro, em duas colunas, e a lista logo abaixo. */}
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
+        <aside className="order-first flex min-w-0 flex-col gap-4 xl:order-last" aria-label="Resumo do dia">
+          <section data-painel-bloco className="grid grid-cols-2 gap-2.5 xl:grid-cols-1" aria-label="Indicadores principais">
             <ExecutiveKpiCard
               label="Frota em operação"
               value={view.fleet.confirmed ? view.fleet.operating : 'Sem posição'}
@@ -225,14 +227,7 @@ export default function Dashboard(props: DashboardProps) {
             />
           </section>
 
-          <div data-painel-bloco>
-            <TeamActivity view={view} onNavigate={props.onNavigate} />
-          </div>
-        </div>
-
-        {/* Trilho direito persistente: triagem de pendências + situação da frota (sem atalhos repetidos do menu) */}
-        <aside className="min-w-0 space-y-4" aria-label="Triagem do turno">
-          <section data-painel-bloco className="cv-bloco" aria-labelledby="painel-atencao">
+          <section data-painel-bloco className={`cv-bloco ${pendencias.length ? '' : 'hidden xl:block'}`} aria-labelledby="painel-atencao">
             <header className="cv-bloco__topo">
               <div className="flex items-center gap-1.5">
                 <AlertTriangle className="size-4 text-[#c2410c]" aria-hidden="true" />
@@ -259,7 +254,7 @@ export default function Dashboard(props: DashboardProps) {
                         }`}>
                           {item.quantos}
                         </b>
-                        <span className="truncate text-[12.5px] font-medium text-slate-900">{item.texto}</span>
+                        <span className="text-[12.5px] font-medium leading-snug text-slate-900">{item.texto}</span>
                       </span>
                       <ChevronRight className="size-4 shrink-0 text-slate-500" aria-hidden="true" />
                     </button>
@@ -270,8 +265,13 @@ export default function Dashboard(props: DashboardProps) {
               <p className="cv-bloco__vazio">Nada pendente agora.</p>
             )}
           </section>
-
         </aside>
+
+        <div className="min-w-0 space-y-4">
+          <div data-painel-bloco>
+            <TeamActivity view={view} onNavigate={props.onNavigate} />
+          </div>
+        </div>
       </div>
     </TelaCheia>
   );
