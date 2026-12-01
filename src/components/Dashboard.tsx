@@ -90,7 +90,7 @@ function ExecutiveKpiCard({
 export default function Dashboard(props: DashboardProps) {
   const periodo = useMemo(() => buildPeriod('hoje'), []);
   const dashboardRef = useRef<HTMLElement>(null);
-  const { clima, carregando: carregandoClima, atualizarGps } = useClimaDaObra();
+  const { clima, carregando: carregandoClima } = useClimaDaObra();
 
   useGSAP(() => {
     if (!dashboardRef.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -168,16 +168,6 @@ export default function Dashboard(props: DashboardProps) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={atualizarGps}
-            disabled={carregandoClima}
-            title="Atualizar clima pela localização GPS"
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 text-xs font-medium text-white transition-colors hover:bg-white/20 disabled:opacity-50"
-          >
-            <RefreshCw className={`size-3.5 ${carregandoClima ? 'animate-spin' : ''}`} aria-hidden="true" />
-            GPS
-          </button>
           <button
             type="button"
             onClick={() => props.onNavigate('pluviometro')}
