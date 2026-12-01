@@ -3,7 +3,6 @@ import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import {
   AlertTriangle,
-  ArrowUpRight,
   ChevronRight,
   CloudRain,
   CloudSun,
@@ -61,14 +60,12 @@ function ExecutiveKpiCard({
   value,
   detail,
   tom,
-  icon: Icon,
   onClick,
 }: {
   label: string;
   value: string | number;
   detail: string;
   tom: TomKpi;
-  icon: typeof Truck;
   onClick?: () => void;
 }) {
   const temDado = typeof value === 'number' || /\d/.test(value);
@@ -79,19 +76,13 @@ function ExecutiveKpiCard({
       onClick={onClick}
       className={`group flex min-w-0 flex-col justify-between rounded-2xl border border-slate-200 border-l-[3px] ${estilo.borda} bg-white px-3.5 py-3 text-left shadow-[0_1px_2px_rgba(11,27,22,0.05)] transition-colors hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--renea-focus)`}
     >
-      <div className="flex items-center justify-between gap-2">
-        <span className="truncate text-xs font-medium text-[#5b6870]">{label}</span>
-        <span className={`grid size-7 shrink-0 place-items-center rounded-lg ${estilo.iconeBg}`}>
-          <Icon className="size-3.5" aria-hidden="true" />
-        </span>
-      </div>
-      <div className="mt-2 flex items-baseline justify-between gap-2">
-        <strong className={`block leading-none tracking-[-0.025em] tabular-nums ${temDado ? `text-[1.45rem] font-semibold ${estilo.valor}` : 'text-[14px] font-medium text-slate-500'}`}>
+      <span className="truncate text-xs font-medium text-[#5b6870]">{label}</span>
+      <div className="mt-1.5 flex items-baseline justify-between gap-2">
+        <strong className={`block leading-none tracking-[-0.025em] tabular-nums ${temDado ? `text-xl font-semibold ${estilo.valor}` : 'text-[13px] font-medium text-slate-500'}`}>
           {value}
         </strong>
-        <ArrowUpRight className="size-3.5 shrink-0 text-slate-500 opacity-0 transition-opacity group-hover:opacity-100" aria-hidden="true" />
       </div>
-      <span className="mt-1.5 block truncate text-xs text-[#5b6870]">{detail}</span>
+      <span className="mt-1 block text-xs leading-snug text-[#5b6870]">{detail}</span>
     </button>
   );
 }
@@ -122,13 +113,10 @@ export default function Dashboard(props: DashboardProps) {
   const diarioDeHoje = (props.diariosObra ?? []).find(d => d.ativo !== false && d.data === hoje);
   const pedidosAtrasados = (props.solicitacoes ?? []).filter(sol => situacaoDe(sol, hoje) === 'Em Atraso').length;
   const pedidosParaAprovar = (props.solicitacoes ?? []).filter(sol => sol.etapa === 'Aguardando Aprovação').length;
-  const equipesSemEnvio = view.teams.total - view.teams.withRecords;
 
   const pendencias = [
-    { id: 'os', quantos: view.maintenance.value ?? 0, texto: 'ordens de serviço abertas', tela: 'manutencao', critico: true },
     { id: 'atrasados', quantos: pedidosAtrasados, texto: 'pedidos de compra em atraso', tela: 'solicitacoes', critico: true },
     { id: 'frota', quantos: view.fleet.pending, texto: 'máquinas sem lançamento hoje', tela: 'controle-equipamentos', critico: false },
-    { id: 'equipes', quantos: equipesSemEnvio, texto: 'equipes ainda sem presença hoje', tela: 'presenca', critico: false },
     { id: 'aprovar', quantos: pedidosParaAprovar, texto: 'pedidos esperando aprovação', tela: 'solicitacoes', critico: false },
   ].filter(item => item.quantos > 0);
 
@@ -206,13 +194,12 @@ export default function Dashboard(props: DashboardProps) {
       {/* Layout executivo 2 colunas: cada bloco aparece uma única vez, sem repetir o menu lateral */}
       <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
         <div className="min-w-0 space-y-4">
-          <section data-painel-bloco className="grid grid-cols-2 gap-3 lg:grid-cols-4" aria-label="Indicadores principais">
+          <section data-painel-bloco className="grid grid-cols-2 gap-2.5 lg:grid-cols-4" aria-label="Indicadores principais">
             <ExecutiveKpiCard
               label="Frota em operação"
               value={view.fleet.confirmed ? view.fleet.operating : 'Sem posição'}
               detail={view.fleet.availability === null ? `${view.fleet.confirmed} posições confirmadas` : `${display(view.fleet.availability)}% disponível`}
               tom="verde"
-              icon={Truck}
               onClick={() => props.onNavigate('controle-equipamentos')}
             />
             <ExecutiveKpiCard
@@ -220,7 +207,6 @@ export default function Dashboard(props: DashboardProps) {
               value={display(view.presence.value)}
               detail={`${view.teams.withRecords} de ${view.teams.total} equipes`}
               tom="verde"
-              icon={Users}
               onClick={() => props.onNavigate('presenca')}
             />
             <ExecutiveKpiCard
@@ -228,7 +214,6 @@ export default function Dashboard(props: DashboardProps) {
               value={display(view.fuel.value, view.fuel.unit)}
               detail="abastecimentos do dia"
               tom="azul"
-              icon={Fuel}
               onClick={() => props.onNavigate('lancamentos')}
             />
             <ExecutiveKpiCard
@@ -236,7 +221,6 @@ export default function Dashboard(props: DashboardProps) {
               value={display(view.maintenance.value)}
               detail="ordens da frota"
               tom={(view.maintenance.value ?? 0) > 0 ? 'laranja' : 'verde'}
-              icon={Wrench}
               onClick={() => props.onNavigate('manutencao')}
             />
           </section>
