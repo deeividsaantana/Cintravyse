@@ -8,12 +8,15 @@ import { COORDENADA_PADRAO_OBRA, descreverCodigoWmo, interpretarOpenMeteo, nomea
 // exibindo o clima e a previsão de chuva pelo GPS (fallback Suzano / Itaquaquecetuba / Mogi).
 const ler = (arquivo: string) => readFileSync(arquivo, 'utf8');
 
-test('painel tem faixa verde de clima por GPS, sem saudação e sem atalhos repetidos do menu', () => {
+// 01/12/2026: o Deivid tirou a faixa de clima por GPS (a localização não era
+// real). No lugar ficou a faixa "Hoje", com a chuva registrada no pluviômetro
+// e o botão Registrar pluviômetro. Sem saudação e sem GPS.
+test('painel sem GPS nem nomes de cidade, com a faixa Hoje e o pluviômetro', () => {
   const painel = ler('src/components/Dashboard.tsx');
   assert.doesNotMatch(painel, /Bom dia|Boa tarde|Boa noite|saudacao|Atalhos do turno/);
-  assert.match(painel, /cv-hero-floresta/);
-  assert.match(painel, /data-testid="painel-clima-gps"/);
-  assert.match(painel, /useClimaDaObra/);
+  assert.doesNotMatch(painel, /GPS|useClimaDaObra|Eixo Suzano|painel-clima-gps/);
+  assert.match(painel, /aria-label="Hoje"/);
+  assert.match(painel, /Registrar pluviômetro/);
 });
 
 test('clima da obra interpreta Open-Meteo sem inventar zero quando falta dado e nomeia Suzano/Itaquá/Mogi', () => {
