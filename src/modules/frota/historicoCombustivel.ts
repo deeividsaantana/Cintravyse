@@ -1,6 +1,7 @@
 import type { Abastecimento } from '../../types';
 import { getFuelRecordCompetence } from './fuelReport';
 import { periodoDaCompetencia } from './consumoPorEquipamento';
+import { compararComNumeros } from '../../utils/compararTexto';
 
 /**
  * Histórico do diesel no modelo da planilha: abas por mês, ordem por coluna,
@@ -82,7 +83,7 @@ export const ordenarHistorico = (itens: readonly Abastecimento[], ordem: OrdemHi
   return [...itens].sort((a, b) => {
     const va = valor(a);
     const vb = valor(b);
-    const comparacao = typeof va === 'number' && typeof vb === 'number' ? va - vb : String(va).localeCompare(String(vb), 'pt-BR', { numeric: true });
+    const comparacao = typeof va === 'number' && typeof vb === 'number' ? va - vb : compararComNumeros(String(va), String(vb));
     // Empate fica do mais recente para o mais antigo.
     return comparacao * sinal || momento(b).localeCompare(momento(a));
   });

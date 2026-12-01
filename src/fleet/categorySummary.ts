@@ -1,6 +1,7 @@
 import type { FleetCurrentState } from './domain';
 import { FLEET_OPERATIONAL_STATUS } from './domain';
 import { normalizeComparable } from '../utils/canonicalIdentity';
+import { compararComNumeros } from '../utils/compararTexto';
 
 export type FleetCategoryKey = 'dumpTruck' | 'waterTruck' | 'tractor' | 'fuelTruck' | 'flatbed' | 'other';
 
@@ -60,7 +61,7 @@ export const summarizeFleetCategories = (rows: FleetCurrentState[]): FleetCatego
       available,
       pending,
       prefixes: categoryRows.map(row => row.equipment.prefix).filter(Boolean)
-        .sort((left, right) => left.localeCompare(right, 'pt-BR', { numeric: true })),
+        .sort((left, right) => compararComNumeros(left, right)),
     };
   }).filter(category => category.total > 0);
 };

@@ -2,6 +2,7 @@ import type ExcelJS from 'exceljs';
 import type { FuelReportExcelRow } from './fuelReport';
 import { nomeNoRelatorio, paraRelatorio } from '../../utils/outroContrato';
 import { COLUNAS_PLANILHA, diaDaSemana, montarResumoGeral, separarPorMes } from './planilhaDiesel';
+import { compararComNumeros } from '../../utils/compararTexto';
 
 /**
  * Monta o Excel no mesmo modelo da planilha "FORNECIMENTO DIESEL - 2026":
@@ -184,7 +185,7 @@ const adicionarEquipamentos = (pasta: ExcelJS.Workbook, equipamentos: readonly E
   cabecalho.values = ['Frota', 'Equipamento', 'Família', 'Empresa', 'Status'];
   estilizarCabecalho(cabecalho, 1, 5);
   [...equipamentos]
-    .sort((a, b) => a.prefixo.localeCompare(b.prefixo, 'pt-BR', { numeric: true }))
+    .sort((a, b) => compararComNumeros(a.prefixo, b.prefixo))
     .forEach((item, indice) => {
       const linha = aba.addRow([item.prefixo, nomeNoRelatorio(item.nome), paraRelatorio(item.familia), paraRelatorio(item.empresa), item.status]);
       estilizarLinha(linha, 1, 5, indice % 2 === 0);

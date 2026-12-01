@@ -6,6 +6,7 @@ import {
   type FleetOperationalStatus,
 } from './domain';
 import { normalizeComparable } from '../utils/canonicalIdentity';
+import { compararComNumeros } from '../utils/compararTexto';
 
 export interface FleetStatusDefinition {
   value: FleetOperationalStatus;
@@ -239,7 +240,7 @@ export const sortFleetStatesByStatus = (
   const leftPriority = getFleetStatusDefinition(left.operationalStatus).priority;
   const rightPriority = getFleetStatusDefinition(right.operationalStatus).priority;
   return leftPriority - rightPriority
-    || left.equipment.prefix.localeCompare(right.equipment.prefix, 'pt-BR', { numeric: true });
+    || compararComNumeros(left.equipment.prefix, right.equipment.prefix);
 };
 
 export const deriveCurrentStatusFromEvents = (

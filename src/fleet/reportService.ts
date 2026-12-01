@@ -11,6 +11,7 @@ import {
   normalizePlate,
   normalizePrefix,
 } from '../utils/canonicalIdentity';
+import { compararComNumeros } from '../utils/compararTexto';
 
 const includesNormalized = (value: unknown, search: string): boolean =>
   normalizeComparable(String(value ?? '')).includes(normalizeComparable(search));
@@ -158,17 +159,17 @@ export const createFleetReportViewModel = (
   const metrics = calculateFleetMetrics(filtered);
   const operating = selectOperatingCBs(filtered)
     .sort((left, right) =>
-      left.equipment.prefix.localeCompare(right.equipment.prefix, 'pt-BR', { numeric: true }));
+      compararComNumeros(left.equipment.prefix, right.equipment.prefix));
   const maintenance = selectMaintenanceCBs(filtered)
     .sort((left, right) => (right.stoppedMinutes ?? -1) - (left.stoppedMinutes ?? -1));
   const available = selectAvailableCBs(filtered)
     .sort((left, right) => (right.stoppedMinutes ?? -1) - (left.stoppedMinutes ?? -1));
   const pending = selectPendingCBs(filtered)
     .sort((left, right) =>
-      left.equipment.prefix.localeCompare(right.equipment.prefix, 'pt-BR', { numeric: true }));
+      compararComNumeros(left.equipment.prefix, right.equipment.prefix));
   const waitingDriver = selectWaitingDriverCBs(filtered)
     .sort((left, right) =>
-      left.equipment.prefix.localeCompare(right.equipment.prefix, 'pt-BR', { numeric: true }));
+      compararComNumeros(left.equipment.prefix, right.equipment.prefix));
   const other = selectOtherCBs(filtered).sort(sortFleetStatesByStatus);
   const companyNames = [...new Set(filtered.map(state => state.equipment.companyName))];
   const companyLabel = filters.companyId !== 'Todos'

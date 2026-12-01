@@ -8,6 +8,7 @@ import { gerarEmUmaFolha } from '../utils/pdfUmaFolha';
 import type { ControleEquipamentoDiario } from '../types';
 import { OBRA } from '../config/obra';
 import { disponibilidadeDaFrota } from '../modules/frota/disponibilidade';
+import { compararComNumeros } from '../utils/compararTexto';
 const reneaLogoUrl = new URL('../assets/images/renea_logo_new.png', import.meta.url).href;
 const spmarLogoUrl = new URL('../assets/images/spmar_logo.png', import.meta.url).href;
 
@@ -63,7 +64,7 @@ export const buildWeeklyFleetReport = (
   const startDate = toIsoDate(start);
   const weeklyRecords = records
     .filter(record => record.data >= startDate && record.data <= endDate)
-    .sort((left, right) => `${left.data}-${left.prefixo}`.localeCompare(`${right.data}-${right.prefixo}`, 'pt-BR', { numeric: true }));
+    .sort((left, right) => compararComNumeros(`${left.data}-${left.prefixo}`, `${right.data}-${right.prefixo}`));
   const days = Array.from({ length: 7 }, (_, index) => {
     const date = new Date(start);
     date.setDate(start.getDate() + index);

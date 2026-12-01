@@ -1,5 +1,6 @@
 import type { ControleEquipamentoDiario } from '../types';
 import { normalizePrefix } from '../utils/canonicalIdentity';
+import { compararComNumeros } from '../utils/compararTexto';
 
 /** Um operador que a obra espera ver lançado todo dia no Controle de Frotas. */
 export interface OperationalDriverReferenceItem {
@@ -148,7 +149,7 @@ export const reconcileOperationalDriversDay = (
     const ultimo = [...doOperador].sort((left, right) =>
       String(right.atualizadoEm || right.criadoEm).localeCompare(String(left.atualizadoEm || left.criadoEm)))[0];
     const prefixes = [...new Set(doOperador.map(record => normalizePrefix(record.prefixo)).filter(Boolean))]
-      .sort((left, right) => left.localeCompare(right, 'pt-BR', { numeric: true }));
+      .sort((left, right) => compararComNumeros(left, right));
     return {
       ...item,
       informed: doOperador.length > 0,
