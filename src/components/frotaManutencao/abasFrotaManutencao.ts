@@ -74,7 +74,7 @@ export const abasFrotaManutencao = (
   const grupo = (item: GrupoDeAbas<VistaFrotaManutencao>): GrupoDeAbas<VistaFrotaManutencao> => ({ ...item, abas: item.abas.filter(pode) });
   const itens: ItemDasAbas<VistaFrotaManutencao>[] = [
     { id: 'quadro', rotulo: 'Quadro', icone: LayoutGrid },
-    { id: 'dia', rotulo: 'Lançamentos', icone: ClipboardList, contador: contadores.faltando, contadorRotulo: 'máquinas faltando' },
+    { id: 'dia', rotulo: 'Lançamentos', icone: ClipboardList },
     grupo({ grupo: 'manutencao', rotulo: 'Manutenção', icone: Wrench, abas: [
       // Parados agora é informação, não pendência: não soma no selo do grupo.
       { id: 'parados', rotulo: 'Paradas de hoje', contador: contadores.paradosAgora, contadorRotulo: 'parados agora', tom: 'neutro' },
