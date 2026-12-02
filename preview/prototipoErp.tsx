@@ -10,7 +10,6 @@ import {
   Download,
   Fuel,
   Gauge,
-  HardHat,
   Menu,
   Plus,
   Search,
@@ -21,6 +20,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { Button } from '../src/components/ui/button';
+import { MarcaProduto } from '../src/shared/ui/MarcaProduto';
 import { Input } from '../src/components/ui/input';
 
 // Protótipo do ERP de obras (direção A, clara), no stack do projeto.
@@ -561,18 +561,13 @@ export default function PrototipoErp() {
         <button type="button" className="grid size-9 place-items-center rounded-lg text-slate-700 hover:bg-slate-100 md:hidden" aria-label="Abrir menu" onClick={() => setMenuAberto(true)}>
           <Menu className="size-5" aria-hidden="true" />
         </button>
-        <div className="flex items-center gap-2.5">
-          <span className="grid size-7 place-items-center rounded-lg bg-green-600 text-white"><HardHat className="size-4" aria-hidden="true" /></span>
-          <span className="text-[15px] font-semibold tracking-tight">Cintravyse</span>
+        <div className="md:hidden">
+          <MarcaProduto />
         </div>
         <button type="button" className="ml-2 hidden h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 hover:bg-slate-50 md:flex">
           Rodovia Eixo Norte · Lote 2 <ChevronDown className="size-4 text-slate-400" aria-hidden="true" />
         </button>
         <div className="ml-auto flex items-center gap-2">
-          <div className="relative hidden sm:block">
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" aria-hidden="true" />
-            <Input type="search" placeholder="Buscar no sistema" aria-label="Buscar no sistema" className="h-9 w-56 bg-slate-50 pl-9" />
-          </div>
           <span className="grid size-9 place-items-center rounded-full bg-green-100 text-xs font-semibold text-green-800" aria-label="Usuário de exemplo">DS</span>
         </div>
       </header>
@@ -590,7 +585,7 @@ export default function PrototipoErp() {
       )}
 
       <div className="grid md:grid-cols-[232px_minmax(0,1fr)]">
-        <aside className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] border-r border-slate-200 bg-white md:block">{Navegacao}</aside>
+        <aside className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] border-r border-slate-200 bg-white md:block"><div className="border-b border-slate-200 px-4 py-3.5"><MarcaProduto /></div>{Navegacao}</aside>
 
         <main className="min-w-0 px-4 pt-5 pb-28 md:px-8 md:pt-7 md:pb-12">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-4" data-bloco>
