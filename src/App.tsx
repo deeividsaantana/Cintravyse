@@ -246,7 +246,6 @@ import {
 import {
   X,
   LogOut,
-  Search,
 } from 'lucide-react';
 
 
@@ -4140,16 +4139,6 @@ export default function App() {
               {pendingCount}
             </span>
           )}
-          {/* No celular não há atalho de teclado: a lupa abre a mesma pesquisa (M8). */}
-          <button
-            type="button"
-            onClick={() => setPesquisaAberta(true)}
-            title="Pesquisar em todo o sistema"
-            aria-label="Pesquisar em todo o sistema"
-            className="grid size-11 cursor-pointer place-items-center rounded-lg text-slate-600 hover:bg-slate-100"
-          >
-            <Search className="w-5 h-5" />
-          </button>
         </div>
       </header>
 
@@ -4388,6 +4377,12 @@ export default function App() {
 
             {(activeTab === 'contratacao' || relAberto?.aba === 'contratacao') && <ContratacaoTab relatorio={modoRelatorio('contratacao')} />}
             {activeTab === 'dev' && allowedTabs.includes('dev') && <DevTab pessoasCompras={pessoasSuprimentos} onSalvarPessoasCompras={handleSavePessoasSuprimentos} />}
+            {activeTab === 'dev' && !allowedTabs.includes('dev') && (
+              <section role="status" className="mx-auto mt-10 grid max-w-md gap-2 rounded-xl border border-slate-200 bg-white p-6 text-center">
+                <h2 className="text-base font-semibold text-slate-900">Acesso restrito</h2>
+                <p className="text-sm text-slate-600">A aba Dev é só para o dono do sistema. Se você precisa dela, fale com o administrador.</p>
+              </section>
+            )}
 
             {(activeTab === 'pluviometro' || relAberto?.aba === 'pluviometro') && (
               <PluviometroTab
