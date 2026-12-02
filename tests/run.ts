@@ -239,3 +239,4 @@ import './programacaoLadoALado.test';
 import './estacasLadoALado.test';
 import './quadroFrotaArrastarLeve.test';
 import './ordemRapida.test';
+import './downloadSemRedesenhar.test';
