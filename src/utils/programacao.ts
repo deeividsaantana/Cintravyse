@@ -6,6 +6,7 @@
  * Domingo não é dia de trabalho (mesma regra da planilha original).
  */
 import type { PlanejamentoItem, RegistroProducao } from '../types';
+import { compararComNumeros } from './compararTexto';
 
 export type SituacaoAtividade = 'programada' | 'em-dia' | 'atencao' | 'atrasada' | 'concluida' | 'cancelada';
 
@@ -263,7 +264,7 @@ export const avancoPorFrente = (resumos: readonly ResumoAtividade[]): AvancoDaFr
       previsto: previstoGeral(lista),
       realizado: avancoGeral(lista),
     }))
-    .sort((a, b) => a.frente.localeCompare(b.frente, 'pt-BR', { numeric: true }));
+    .sort((a, b) => compararComNumeros(a.frente, b.frente));
 };
 
 /** Produção lançada por dia, em uma unidade (metros por padrão), nos últimos `dias` dias até hoje. */

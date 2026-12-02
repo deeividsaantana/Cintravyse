@@ -238,3 +238,4 @@ import './combustivelLadoALado.test';
 import './programacaoLadoALado.test';
 import './estacasLadoALado.test';
 import './quadroFrotaArrastarLeve.test';
+import './ordemRapida.test';

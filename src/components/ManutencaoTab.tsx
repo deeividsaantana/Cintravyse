@@ -50,6 +50,7 @@ import { Campo, Conferencia, Conferido, Etapa } from '../shared/ui/Lancamento';
 import { ManutencaoHoje } from './manutencao/ManutencaoHoje';
 import { ConferenciaManutencao } from './manutencao/ConferenciaManutencao';
 import { RelatorioManutencaoDia } from './manutencao/RelatorioManutencaoDia';
+import { compararComNumeros } from '../utils/compararTexto';
 
 export interface ManutencaoTabProps {
   ordensServico: OrdemServico[];
@@ -631,7 +632,7 @@ export default function ManutencaoTab({
                   <select id="os-equipamento" ref={equipamentoFieldRef} value={form.equipamentoId} onChange={event => setForm({ ...form, equipamentoId: event.target.value })} className={CAMPO}>
                     <option value="">Escolha</option>
                     {[...equipamentos]
-                      .sort((a, b) => a.prefixo.localeCompare(b.prefixo, 'pt-BR', { numeric: true }))
+                      .sort((a, b) => compararComNumeros(a.prefixo, b.prefixo))
                       .map(item => <option key={item.id} value={item.id}>{item.prefixo} · {item.nome}</option>)}
                   </select>
                 </Campo>

@@ -1,5 +1,6 @@
 import type { ControleEquipamentoDiario } from '../types';
 import { normalizePrefix } from '../utils/canonicalIdentity';
+import { compararComNumeros } from '../utils/compararTexto';
 
 export type OperationalFleetReferenceGroup = 'Basculantes' | 'Apoio';
 
@@ -115,10 +116,10 @@ export const reconcileOperationalFleetDay = (
     missingItems,
     unexpectedPrefixes: [...dailyRecords.keys()]
       .filter(prefix => !expectedPrefixes.has(prefix))
-      .sort((left, right) => left.localeCompare(right, 'pt-BR', { numeric: true })),
+      .sort((left, right) => compararComNumeros(left, right)),
     duplicatePrefixes: [...dailyRecords.entries()]
       .filter(([, matchingRecords]) => matchingRecords.length > 1)
       .map(([prefix]) => prefix)
-      .sort((left, right) => left.localeCompare(right, 'pt-BR', { numeric: true })),
+      .sort((left, right) => compararComNumeros(left, right)),
   };
 };

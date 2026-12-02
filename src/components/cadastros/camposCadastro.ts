@@ -9,13 +9,13 @@
  * (vínculos, datas de criação, classes da planilha mestre) continua igual.
  */
 import type { Canteiro, Cargo, Comboio, GrupoEquipe, NivelCargo, Empresa, Equipamento, EtapaServico, TipoLocalObra, FrenteServico, Funcionario, ObraLocal, ProdutoLubrificacao, ServicoObra, TipoCombustivel } from '../../types';
-import { normalizarBusca } from '../../utils/cadastrosLista';
 import { EMPRESA_CLASSES, isSubSupplier, isSupplier, nextMasterId, type EmpresaTipo } from '../../masterData/centralRegistry';
 import { validateEquipmentMasterRecord } from '../../utils/equipmentOperations';
 import { TIPOS_POR_CATEGORIA_EMPRESA, isCategoriaEmpresa, type CadastroCategoriaId } from '../../utils/cadastrosCategorias';
-import { TABELA_DA_CATEGORIA, type DadosCadastros, type RegistroCadastro } from '../../utils/cadastrosLista';
+import { TABELA_DA_CATEGORIA, normalizarBusca, type DadosCadastros, type RegistroCadastro } from '../../utils/cadastrosLista';
 import { NIVEIS, chaveDoCargo, nivelSugerido } from '../../utils/hierarquia';
 import { generateSecurePublicToken } from '../../utils/publicLinkSecurity';
+import { compararComNumeros } from '../../utils/compararTexto';
 
 const TIPOS_LOCAL: readonly TipoLocalObra[] = ['Ramo', 'Frente', 'Origem', 'Bota-fora', 'Bota-espera', 'Estoque', 'Canteiro', 'Serviço'];
 
@@ -85,7 +85,7 @@ const opcoesCargos = (dados: DadosCadastros) => {
 };
 
 const nomesUnicos = (nomes: string[]) => Array.from(new Set(nomes.filter(Boolean)))
-  .sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true }))
+  .sort((a, b) => compararComNumeros(a, b))
   .map(valor => ({ valor, label: valor }));
 
 const CAMPOS_EMPRESA: CampoCadastro[] = [

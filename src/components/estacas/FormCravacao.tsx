@@ -12,6 +12,7 @@ import { suggestStakeLot } from '../../utils/stakeOperations';
 import { numero } from '../../utils/formato';
 import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CAMPO } from '../cadastros/estilos';
 import { Campo, Conferencia, Conferido, Etapa } from '../../shared/ui/Lancamento';
+import { compararComNumeros } from '../../utils/compararTexto';
 
 export interface PedidoDeCravacao {
   /** Estaca a cravar (prevista) ou já cravada para corrigir. */
@@ -48,7 +49,7 @@ const paraCampo = (valor: number | undefined) => (Number(valor) > 0 ? String(val
  */
 export default function FormCravacao({ hoje, controle, obras, responsavel, pedido, onSalvar, onCancelar, painel = false }: Props) {
   const estacas = controle.cravacoes;
-  const frentes = useMemo(() => Array.from(new Set(estacas.map(frenteDaEstaca))).sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true })), [estacas]);
+  const frentes = useMemo(() => Array.from(new Set(estacas.map(frenteDaEstaca))).sort((a, b) => compararComNumeros(a, b)), [estacas]);
   const editando = pedido.estacaId ? estacas.find(item => item.id === pedido.estacaId && estaCravada(item)) : undefined;
 
   const [frente, setFrente] = useState('');

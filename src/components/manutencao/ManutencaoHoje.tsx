@@ -15,6 +15,7 @@ import { continuarAlemDoLimite, vemParadoDeOntem, voltarARegraDasDezHoras } from
 import type { RelatorioManutencaoDia } from '../../utils/relatorioManutencaoDia';
 import { EmptyState } from '../../shared/ui';
 import { CartaoParada } from './CartaoParada';
+import { compararComNumeros } from '../../utils/compararTexto';
 
 const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -37,7 +38,7 @@ export function ManutencaoHoje({ relatorio, registros, equipamentos, motoristas,
   const registroPorId = useMemo(() => new Map(registros.map(registro => [registro.id, registro])), [registros]);
   const linhas = useMemo(() => [...relatorio.linhas].sort((a, b) => {
     const peso = (linha: typeof a) => (linha.parada.periodos.some(periodo => periodo.fim === null) ? 0 : linha.grupo === 'OK' ? 2 : 1);
-    return peso(a) - peso(b) || a.prefixo.localeCompare(b.prefixo, 'pt-BR', { numeric: true });
+    return peso(a) - peso(b) || compararComNumeros(a.prefixo, b.prefixo);
   }), [relatorio.linhas]);
 
   const paradosAgora = relatorio.linhas.filter(linha => linha.parada.periodos.some(periodo => periodo.fim === null)).length;

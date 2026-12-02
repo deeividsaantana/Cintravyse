@@ -1,6 +1,7 @@
 import type { Abastecimento, Comboio, Empresa, Equipamento } from '../../types';
 import { chaveMaquina, idsRepetidos } from './repetidosDiesel';
 import { nomeNoRelatorio } from '../../utils/outroContrato';
+import { compararComNumeros } from '../../utils/compararTexto';
 
 /**
  * Números do relatório do diesel para um período: total, ritmo por dia,
@@ -68,7 +69,7 @@ const agrupar = (
     atual.lancamentos += 1;
     grupos.set(id, atual);
   });
-  return [...grupos.values()].sort((a, b) => b.litros - a.litros || a.rotulo.localeCompare(b.rotulo, 'pt-BR', { numeric: true }));
+  return [...grupos.values()].sort((a, b) => b.litros - a.litros || compararComNumeros(a.rotulo, b.rotulo));
 };
 
 export const montarRelatorioDiesel = ({
@@ -244,6 +245,6 @@ export const montarFornecimento = ({
     litros: linhas.reduce((soma, linha) => soma + linha.litros, 0),
     lancamentos: linhas.length,
     linhas,
-    porEquipamento: [...grupos.values()].sort((a, b) => b.litros - a.litros || a.prefixo.localeCompare(b.prefixo, 'pt-BR', { numeric: true })),
+    porEquipamento: [...grupos.values()].sort((a, b) => b.litros - a.litros || compararComNumeros(a.prefixo, b.prefixo)),
   };
 };

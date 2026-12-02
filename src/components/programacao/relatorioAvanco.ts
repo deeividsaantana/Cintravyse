@@ -32,6 +32,7 @@ import {
 } from '../../utils/avancoObra';
 import { OBRA } from '../../config/obra';
 import { imagemAvancoPorFrente, imagemCurvaS } from './graficosImagem';
+import { compararComNumeros } from '../../utils/compararTexto';
 
 const num = (valor: number) => valor.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
 const pct = (valor: number) => `${Math.round(valor)}%`;
@@ -41,7 +42,7 @@ const data = (dia?: string) => (dia ? formatarData(dia) : '—');
 const folgaTexto = (folga?: number) =>
   folga === undefined ? 'sem ritmo' : folga === 0 ? 'no prazo' : `${folga > 0 ? '+' : '-'}${Math.abs(folga)} ${Math.abs(folga) === 1 ? 'dia' : 'dias'}`;
 const estacas = (a: AtividadeComRitmo) => (a.item.estacaInicial ? `${a.item.estacaInicial} a ${a.item.estacaFinal || '?'}` : '—');
-const ordem = (a: string, b: string) => a.localeCompare(b, 'pt-BR', { numeric: true });
+const ordem = (a: string, b: string) => compararComNumeros(a, b);
 
 /** Fora do prazo: já começou, não terminou e, no ritmo de hoje, passa do término (ou está parada). */
 const foraDoPrazo = (a: AtividadeComRitmo) =>

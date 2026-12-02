@@ -31,6 +31,7 @@ import { BarraAvanco, COR_SITUACAO, SeloSituacao, diaMes, numeroObra } from './p
 import { useAtalhoNovo } from '../shared/hooks/useAtalhoNovo';
 import { useTelaLarga } from '../shared/hooks/useTelaLarga';
 import { AtividadesLadoALado } from './programacao/AtividadesLadoALado';
+import { compararComNumeros } from '../utils/compararTexto';
 
 interface Props {
   planejamento: PlanejamentoItem[];
@@ -50,7 +51,7 @@ interface Props {
 
 type Aba = 'hoje' | 'quadro' | 'lista' | 'avanco' | 'producao';
 const DIAS_NO_QUADRO = 14;
-const ordenarTexto = (lista: Iterable<string>) => [...new Set(lista)].filter(Boolean).sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true }));
+const ordenarTexto = (lista: Iterable<string>) => [...new Set(lista)].filter(Boolean).sort((a, b) => compararComNumeros(a, b));
 const abaInicial = (): Aba => (typeof window !== 'undefined' && window.innerWidth < 768 ? 'hoje' : 'quadro');
 
 export default function ProgramacaoTab({ planejamento: planejamentoSalvo, producao, servicos, responsavel, podeEditar, onSavePlanejamento, onSaveProducao, podeApagar = false, onApagarProducao, relatorio }: Props) {
@@ -100,7 +101,7 @@ export default function ProgramacaoTab({ planejamento: planejamentoSalvo, produc
   const contagem = SITUACOES.map(opcao => ({ ...opcao, total: semSituacao.filter(resumo => resumo.situacao === opcao.id).length }));
   const filtrados = semSituacao
     .filter(resumo => (situacao ? resumo.situacao === situacao : resumo.situacao !== 'cancelada'))
-    .sort((a, b) => (a.item.frente || '').localeCompare(b.item.frente || '', 'pt-BR', { numeric: true }) || a.item.dataInicio.localeCompare(b.item.dataInicio));
+    .sort((a, b) => compararComNumeros((a.item.frente || ''), b.item.frente || '') || a.item.dataInicio.localeCompare(b.item.dataInicio));
   const avanco = avancoGeral(semSituacao);
 
   const idsFiltrados = new Set(semSituacao.map(resumo => resumo.item.id));
