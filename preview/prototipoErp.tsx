@@ -41,7 +41,7 @@ import { Input } from '../src/components/ui/input';
 type Aba = string;
 
 // Menu real do Cintravyse (print enviado pelo Deivid em 02/12/2026). Só as telas com protótipo abrem conteúdo.
-const IMPLEMENTADAS = ['painel', 'equipamentos', 'cronograma', 'presenca', 'combustivel', 'compras'];
+const IMPLEMENTADAS = ['painel', 'equipamentos', 'cronograma', 'presenca', 'combustivel', 'compras', 'pluviometro'];
 const NAV: { id: string; rotulo: string; icone: LucideIcon; grupo: string }[] = [
   { id: 'painel', rotulo: 'Painel', icone: LayoutGrid, grupo: 'Operação' },
   { id: 'presenca', rotulo: 'Presença', icone: Users, grupo: 'Operação' },
@@ -156,9 +156,85 @@ function Dica({ children }: { children: React.ReactNode }) {
 
 type Selecao = { tipo: Aba; id: string } | null;
 
+
+const CLIMAS = ['Bom', 'Chuvoso', 'Nublado', 'Ruim'];
+
+// Pluviômetro: campos reais do lançamento (chuva em mm, clima manhã e tarde, horas paradas por clima).
+function PluviometroTela() {
+  const [dias, setDias] = useState([
+    { data: '02/12', mm: null as number | null, manha: 'Bom', tarde: 'Bom', horas: 0 },
+    { data: '01/12', mm: 12.4, manha: 'Chuvoso', tarde: 'Nublado', horas: 3 },
+    { data: '30/11', mm: 0, manha: 'Bom', tarde: 'Bom', horas: 0 },
+    { data: '29/11', mm: 4.2, manha: 'Nublado', tarde: 'Bom', horas: 1 },
+  ]);
+  const [mmTexto, setMmTexto] = useState('');
+  const [manha, setManha] = useState('Bom');
+  const [tarde, setTarde] = useState('Bom');
+  const [horas, setHoras] = useState('0');
+  const [aviso, setAvisoLocal] = useState<string | null>(null);
+  const mm = Number(mmTexto.replace(',', '.'));
+  const mmValido = mmTexto.trim() !== '' && !Number.isNaN(mm) && mm >= 0 && mm <= 500;
+  const lancar = () => {
+    if (!mmValido) return;
+    setDias((l) => [{ data: '02/12', mm, manha, tarde, horas: Number(horas) || 0 }, ...l.slice(1)]);
+    setAvisoLocal('Chuva de hoje lançada.');
+    window.setTimeout(() => setAvisoLocal(null), 2400);
+  };
+  return (
+    <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+      <Cartao blocoAnimado>
+        <header className="border-b border-slate-200 px-5 py-3.5">
+          <h2 className="text-sm font-semibold text-slate-900">Últimos dias</h2>
+          <p className="text-xs text-slate-500">Toque em um dia para ver os detalhes</p>
+        </header>
+        <ul className="divide-y divide-slate-100">
+          {dias.map((d) => (
+            <li key={d.data} className="grid grid-cols-[64px_minmax(0,1fr)_auto] items-center gap-3 px-5 py-3.5">
+              <span className="text-sm font-medium text-slate-900">{d.data}</span>
+              <span className="min-w-0 truncate text-sm text-slate-600">Manhã {d.manha.toLowerCase()} · tarde {d.tarde.toLowerCase()} · {d.horas} h paradas</span>
+              <span className="text-sm font-semibold tabular-nums text-slate-900">{d.mm === null ? 'Sem leitura' : `${nf(d.mm, 1)} mm`}</span>
+            </li>
+          ))}
+        </ul>
+      </Cartao>
+      <Cartao blocoAnimado>
+        <div className="grid gap-4 p-5">
+          <div>
+            <h2 className="text-sm font-semibold text-slate-900">Lançar chuva de hoje</h2>
+            <p className="text-xs text-slate-500">Preencha só o que aconteceu. Campos com * são obrigatórios.</p>
+          </div>
+          <label className="grid gap-1.5 text-sm font-medium text-slate-700">
+            Chuva em mm *
+            <Input inputMode="decimal" value={mmTexto} onChange={(e) => setMmTexto(e.target.value)} placeholder="Ex.: 3,5" aria-invalid={mmTexto !== '' && !mmValido} />
+            {mmTexto !== '' && !mmValido && <span className="text-xs font-normal text-rose-700">Digite um número entre 0 e 500.</span>}
+          </label>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="grid gap-1.5 text-sm font-medium text-slate-700">
+              Clima de manhã
+              <select className="h-9 rounded-md border border-slate-200 bg-white px-2 text-sm font-normal" value={manha} onChange={(e) => setManha(e.target.value)}>{CLIMAS.map((c) => <option key={c}>{c}</option>)}</select>
+            </label>
+            <label className="grid gap-1.5 text-sm font-medium text-slate-700">
+              Clima à tarde
+              <select className="h-9 rounded-md border border-slate-200 bg-white px-2 text-sm font-normal" value={tarde} onChange={(e) => setTarde(e.target.value)}>{CLIMAS.map((c) => <option key={c}>{c}</option>)}</select>
+            </label>
+          </div>
+          <label className="grid gap-1.5 text-sm font-medium text-slate-700">
+            Horas paradas por clima
+            <Input inputMode="decimal" value={horas} onChange={(e) => setHoras(e.target.value)} />
+          </label>
+          <Button className="h-11 bg-green-600 text-white hover:bg-green-700" disabled={!mmValido} onClick={lancar}>
+            <Check className="size-4" aria-hidden="true" /> Lançar chuva de hoje
+          </Button>
+          {aviso && <p role="status" className="text-sm text-green-800">{aviso}</p>}
+        </div>
+      </Cartao>
+    </div>
+  );
+}
+
 export default function PrototipoErp() {
   const inicial = (window.location.hash.slice(1) as Aba) || 'painel';
-  const [aba, setAba] = useState<Aba>(ABAS.some((a) => a.id === inicial) ? inicial : 'painel');
+  const [aba, setAba] = useState<Aba>(NAV.some((n) => n.id === inicial) ? inicial : "painel");
   const [selecao, setSelecao] = useState<Selecao>(null);
   const [menuAberto, setMenuAberto] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -335,6 +411,7 @@ export default function PrototipoErp() {
         </Cartao>
       );
     }
+    if (aba === 'pluviometro') return <PluviometroTela />;
     if (aba === 'painel') {
       return (
         <div className="grid gap-5">
