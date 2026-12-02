@@ -1196,6 +1196,10 @@ h1, h2, h3 { letter-spacing: -.01em; }
 .renea-page-header__abas { display: flex; min-width: 0; max-width: 100%; margin-bottom: -1px; overflow-x: auto; scrollbar-width: none; }
 .renea-page-header__abas::-webkit-scrollbar { display: none; }
 .renea-page-header .renea-abas-da-tela { flex-wrap: nowrap; gap: 1rem; }
+/* Celular: a linha das abas e a caixinha Ver ficam em linhas separadas, sem esmagar a lista. */
+@media (max-width: 767px) {
+  .renea-page-header .renea-abas-da-tela { flex-wrap: wrap; }
+}
 
 /* Subtelas sublinhadas (AbasDaTela). */
 .renea-abas.renea-abas { gap: 1.25rem; width: auto; padding: 0; border-radius: 0; background: transparent; box-shadow: none; overflow-x: auto; flex-wrap: nowrap; }

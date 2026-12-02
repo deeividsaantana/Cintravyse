@@ -26,3 +26,8 @@
   .dashboard-team b { grid-row: 1 / span 2; grid-column: 2; }
   .cv-bloco__resumo { display: none; }
 }
+
+/* Celular: o nome da equipe quebra em linhas, sem "…" no meio do nome. */
+@media (max-width: 640px) {
+  .dashboard-team__name strong { white-space: normal; overflow-wrap: anywhere; }
+}

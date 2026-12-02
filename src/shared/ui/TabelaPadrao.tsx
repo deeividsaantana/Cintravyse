@@ -538,7 +538,7 @@ export function TabelaPadrao<T>({
         <div className={cn('min-w-0 flex-1 py-3 pr-4', !selecao && 'pl-4')}>
           {principal && <div className="text-base font-semibold leading-snug text-slate-900 [overflow-wrap:anywhere]">{principal.render(linha) ?? '—'}</div>}
           {resto.length > 0 && (
-            <dl className="mt-1.5 grid grid-cols-2 gap-x-4 gap-y-1.5">
+            <dl className="mt-1.5 grid grid-cols-1 gap-x-4 gap-y-1.5 min-[400px]:grid-cols-2">
               {resto.map(coluna => (
                 <div key={coluna.chave} className={cn('min-w-0', coluna.cartaoInteiro && 'col-span-2')}>
                   <dt className="text-xs font-semibold text-slate-500">{coluna.titulo}</dt>

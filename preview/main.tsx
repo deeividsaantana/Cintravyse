@@ -43,6 +43,7 @@ import { INITIAL_PROGRAMACAO } from '../src/utils/initialProgramacaoData';
 import { cargosQueFaltam, novosCargos } from '../src/utils/hierarquia';
 import type { Funcionario, GrupoEquipe } from '../src/types';
 import { DesktopSidebar } from '../src/app/shell/DesktopSidebar';
+import PrototipoErp from './prototipoErp';
 import { DesktopTopBar } from '../src/app/shell/DesktopTopBar';
 import { MobileBottomNav } from '../src/app/shell/MobileBottomNav';
 import { MeuPerfilModal } from '../src/components/perfil/MeuPerfilModal';
@@ -635,6 +636,7 @@ function ProgramacaoPreview() {
 }
 
 const screens: Record<string, React.ReactNode> = {
+  'prototipo-erp': <PrototipoErp />,
   molde: <MoldePreview />,
   programacao: <ProgramacaoPreview />,
   sidebar: (
@@ -843,7 +845,7 @@ const previewQueryClient = new QueryClient();
 // fora dele no App.
 // O link de presença também: no app ele tem a página só para ele, com uma
 // <main> só (auditoria de 21/10/2026, M2).
-const isPublicScreen = ['login', 'pesquisa', 'presenca', 'presenca-fluxo', 'presenca-enviada'].includes(key);
+const isPublicScreen = ['login', 'pesquisa', 'presenca', 'presenca-fluxo', 'presenca-enviada', 'prototipo-erp'].includes(key);
 
 createRoot(document.getElementById('app-root')!).render(
   <QueryClientProvider client={previewQueryClient}>

@@ -247,7 +247,6 @@ import {
 import {
   X,
   LogOut,
-  Search,
 } from 'lucide-react';
 
 
@@ -2003,8 +2002,8 @@ export default function App() {
     travados: Array<{ id: string; rotulo: string; usos: UsoRegistro[] }>;
     mensagem?: string;
   } => {
-    if (!pode(currentUserRole, 'cadastros', 'excluir')) {
-      return { excluidos: [], travados: [], mensagem: 'Só o administrador pode excluir cadastros.' };
+    if (!meuAcesso.ehDev) {
+      return { excluidos: [], travados: [], mensagem: 'Só o dono do sistema pode excluir cadastros.' };
     }
     const alvo = tabelasCadastro()[tabela];
     if (!alvo) return { excluidos: [], travados: [], mensagem: 'Este tipo de cadastro não pode ser excluído por aqui.' };
@@ -2025,7 +2024,7 @@ export default function App() {
 
   const handleExcluirCadastro = (tabela: string, id: string, rotulo: string): { ok: true; exclusaoId: string } | { ok: false; usos: UsoRegistro[]; mensagem?: string } => {
     const alvo = tabelasCadastro()[tabela];
-    if (pode(currentUserRole, 'cadastros', 'excluir') && !alvo?.lista.some(x => x.id === id)) {
+    if (meuAcesso.ehDev && !alvo?.lista.some(x => x.id === id)) {
       return { ok: false, usos: [], mensagem: 'Este cadastro não existe mais neste aparelho.' };
     }
     const resultado = handleExcluirCadastros(tabela, [{ id, rotulo }]);
@@ -2100,8 +2099,8 @@ export default function App() {
    * para nenhum aparelho publicar o cadastro de volta. Não tem desfazer.
    */
   const handleApagarDeVez = (exclusaoIds: string[]): { ok: boolean; mensagem: string } => {
-    if (!pode(currentUserRole, 'cadastros', 'excluir')) {
-      return { ok: false, mensagem: 'Só o administrador pode excluir de vez.' };
+    if (!meuAcesso.ehDev) {
+      return { ok: false, mensagem: 'Só o dono do sistema pode excluir de vez.' };
     }
     const pedidos = new Set(exclusaoIds);
     const alvos = exclusoes.filter(item => pedidos.has(item.id) && !marcaRestaurada(item) && !item.apagadoEm);
@@ -2714,7 +2713,7 @@ export default function App() {
    * quem não pode; a recusa aqui vale para qualquer outro caminho até a ação.
    */
   const podeExcluirLancamento = pode(currentUserRole, 'lancamentos', 'excluir');
-  const podeExcluirCadastro = pode(currentUserRole, 'cadastros', 'excluir');
+  const podeExcluirCadastro = meuAcesso.ehDev;
   const exclusaoRecusada = (permitido: boolean) => {
     if (permitido) return false;
     registrarFalha('Exclusão não permitida', 'Só o administrador pode excluir. Peça a ele.');
@@ -4129,7 +4128,7 @@ export default function App() {
             title={`${salvamento.detalhe} ${lastCloudSync ? `Última sincronização: ${lastCloudSync}` : 'Ainda sem sincronização nesta sessão.'}`}
           >
             <span aria-hidden="true" className={`size-2.5 rounded-full ${salvamento.ponto === 'verde' ? 'bg-emerald-500' : 'bg-amber-500'}`} />
-            <span className="sr-only">{salvamento.rotulo}</span>
+            <span className="px-1 text-xs font-semibold text-amber-800">{salvamento.curto}</span>
           </div>}
           {salvamento.tentarNovamente && (
             <button type="button" onClick={tentarNovamenteEnvio} className="min-h-11 rounded-full border border-slate-300 bg-white px-3 text-xs font-bold text-slate-800">
@@ -4141,16 +4140,6 @@ export default function App() {
               {pendingCount}
             </span>
           )}
-          {/* No celular não há atalho de teclado: a lupa abre a mesma pesquisa (M8). */}
-          <button
-            type="button"
-            onClick={() => setPesquisaAberta(true)}
-            title="Pesquisar em todo o sistema"
-            aria-label="Pesquisar em todo o sistema"
-            className="grid size-11 cursor-pointer place-items-center rounded-lg text-slate-600 hover:bg-slate-100"
-          >
-            <Search className="w-5 h-5" />
-          </button>
         </div>
       </header>
 
@@ -4304,7 +4293,7 @@ export default function App() {
                 historyLogs={historyLogs}
                 exclusoes={exclusoes}
                 podeEditar={pode(currentUserRole, 'cadastros', 'editar')}
-                podeExcluir={pode(currentUserRole, 'cadastros', 'excluir')}
+                podeExcluir={meuAcesso.ehDev}
                 pedidoNovoColaborador={pedidoNovoColaborador}
                 pedidoEquipes={pedidoEquipes}
                 gruposEquipe={gruposEquipe}
@@ -4389,6 +4378,12 @@ export default function App() {
 
             {(activeTab === 'contratacao' || relAberto?.aba === 'contratacao') && <ContratacaoTab relatorio={modoRelatorio('contratacao')} />}
             {activeTab === 'dev' && allowedTabs.includes('dev') && <DevTab pessoasCompras={pessoasSuprimentos} onSalvarPessoasCompras={handleSavePessoasSuprimentos} gruposEquipe={gruposEquipe} onSalvarLinkDaEquipe={grupo => handleSaveGrupoEquipe(grupo, false)} />}
+            {activeTab === 'dev' && !allowedTabs.includes('dev') && (
+              <section role="status" className="mx-auto mt-10 grid max-w-md gap-2 rounded-xl border border-slate-200 bg-white p-6 text-center">
+                <h2 className="text-base font-semibold text-slate-900">Acesso restrito</h2>
+                <p className="text-sm text-slate-600">A aba Dev é só para o dono do sistema. Se você precisa dela, fale com o administrador.</p>
+              </section>
+            )}
 
             {(activeTab === 'pluviometro' || relAberto?.aba === 'pluviometro') && (
               <PluviometroTab
@@ -4486,7 +4481,7 @@ export default function App() {
                     onSave={handleSaveControleEquipamentoDiario}
                     onSaveMany={handleSaveControleEquipamentosEmLote}
                     onDeleteMany={podeExcluirLancamento ? ids => handleDeleteControleEquipamentosDiario(ids, true) : undefined}
-                    podeRemover={pode(currentUserRole, 'cadastros', 'excluir')}
+                    podeRemover={meuAcesso.ehDev}
                     onRemoverEquipamentos={handleRemoverEquipamentosDoQuadro}
                     onNavigate={navigateTo}
                     podeAbrir={podeAbrir}
