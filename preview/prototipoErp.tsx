@@ -41,7 +41,8 @@ import { Input } from '../src/components/ui/input';
 type Aba = string;
 
 // Menu real do Cintravyse (print enviado pelo Deivid em 02/12/2026). Só as telas com protótipo abrem conteúdo.
-const IMPLEMENTADAS = ['painel', 'equipamentos', 'cronograma', 'presenca', 'combustivel', 'compras', 'pluviometro'];
+const IMPLEMENTADAS = ['painel', 'equipamentos', 'cronograma', 'presenca', 'combustivel', 'compras', 'pluviometro', 'estacas', 'contratacao', 'cadastros', 'relatorios', 'dashboards', 'dev'];
+const TELAS_EXTRA = ['estacas', 'contratacao', 'cadastros', 'relatorios', 'dashboards', 'dev'];
 const NAV: { id: string; rotulo: string; icone: LucideIcon; grupo: string }[] = [
   { id: 'painel', rotulo: 'Painel', icone: LayoutGrid, grupo: 'Operação' },
   { id: 'presenca', rotulo: 'Presença', icone: Users, grupo: 'Operação' },
@@ -59,6 +60,13 @@ const NAV: { id: string; rotulo: string; icone: LucideIcon; grupo: string }[] = 
 ];
 
 const ABAS: { id: Aba; rotulo: string; icone: LucideIcon; grupo: string; resumo: string; oQueFazer: string }[] = [
+  { id: 'pluviometro', rotulo: 'Pluviômetro', icone: CloudRain, grupo: 'Operação', resumo: 'Chuva, clima e horas paradas, dia a dia', oQueFazer: 'Lance a chuva de hoje em quatro perguntas. Para consultar, toque em um dia do calendário.' },
+  { id: 'estacas', rotulo: 'Estacas', icone: Hammer, grupo: 'Operação', resumo: 'Estacas cravadas por trecho, em relação ao planejado', oQueFazer: 'Marque a estaca quando ela estiver concluída.' },
+  { id: 'contratacao', rotulo: 'Contratação', icone: FilePen, grupo: 'Pessoas', resumo: 'Quem está entrando na obra, etapa por etapa', oQueFazer: 'Avance cada pessoa pelas etapas até ela estar no canteiro.' },
+  { id: 'cadastros', rotulo: 'Cadastros', icone: FolderPlus, grupo: 'Pessoas', resumo: 'Pessoas, equipamentos, fornecedores e acessos', oQueFazer: 'Escolha o tipo de cadastro e toque em um item para editar.' },
+  { id: 'relatorios', rotulo: 'Relatórios', icone: FileText, grupo: 'Gestão', resumo: 'Relatórios prontos para gerar e exportar', oQueFazer: 'Escolha um relatório e toque em Gerar relatório.' },
+  { id: 'dashboards', rotulo: 'Dashboards', icone: ChartPie, grupo: 'Gestão', resumo: 'Números da obra em gráficos', oQueFazer: 'Passe o toque nas barras para ver o valor de cada semana.' },
+  { id: 'dev', rotulo: 'Dev', icone: ShieldCheck, grupo: 'Desenvolvimento', resumo: 'Estado dos serviços do sistema', oQueFazer: 'Veja se algum serviço precisa de atenção.' },
   { id: 'painel', rotulo: 'Painel da obra', icone: Gauge, grupo: 'Obra', resumo: 'Rodovia Eixo Norte · Lote 2 · quarta-feira, 2 de dezembro', oQueFazer: 'Veja o que aconteceu hoje e toque em uma equipe pendente para lançar.' },
   { id: 'equipamentos', rotulo: 'Equipamentos', icone: Truck, grupo: 'Obra', resumo: '44 equipamentos cadastrados', oQueFazer: 'Escolha um equipamento para ver o horímetro e a situação.' },
   { id: 'cronograma', rotulo: 'Cronograma e frentes', icone: ClipboardList, grupo: 'Obra', resumo: 'Metas do mês por frente, em metros', oQueFazer: 'Toque em uma frente para registrar os metros feitos hoje.' },
@@ -159,74 +167,514 @@ type Selecao = { tipo: Aba; id: string } | null;
 
 const CLIMAS = ['Bom', 'Chuvoso', 'Nublado', 'Ruim'];
 
-// Pluviômetro: campos reais do lançamento (chuva em mm, clima manhã e tarde, horas paradas por clima).
+// Pluviômetro, refeito do zero. Lançar a chuva de hoje é um passo a passo de uma pergunta por vez;
+// consultar é um calendário do mês com o total de chuva, os dias com chuva e as horas paradas.
+type DiaChuva = { mm: number | null; manha: string; tarde: string; horas: number };
+
+const DIAS_SEMANA_CURTO = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+const ATALHOS_MM = ['0', '2', '5', '10', '20'];
+const DIA_HOJE = 2;
+const MES_DIAS = 31;
+
+function corDiaChuva(mm: number | null): string {
+  if (mm === null) return 'bg-white';
+  if (mm === 0) return 'bg-slate-50';
+  if (mm < 5) return 'bg-green-100';
+  if (mm < 15) return 'bg-green-300';
+  return 'bg-green-600 text-white';
+}
+
+function EscolhaClima({ rotulo, valor, onChange }: { rotulo: string; valor: string; onChange: (v: string) => void }) {
+  return (
+    <div className="grid gap-2">
+      <p className="text-sm font-medium text-slate-700">{rotulo}</p>
+      <div className="grid grid-cols-2 gap-2" role="group" aria-label={`Clima ${rotulo.toLowerCase()}`}>
+        {CLIMAS.map((c) => (
+          <button key={c} type="button" aria-pressed={valor === c} onClick={() => onChange(c)} className={`h-11 rounded-lg text-sm font-medium ring-1 ring-inset transition-colors ${valor === c ? 'bg-green-600 text-white ring-green-600' : 'bg-white text-slate-700 ring-slate-200 hover:bg-slate-50'}`}>{c}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function PluviometroTela() {
-  const [dias, setDias] = useState([
-    { data: '02/12', mm: null as number | null, manha: 'Bom', tarde: 'Bom', horas: 0 },
-    { data: '01/12', mm: 12.4, manha: 'Chuvoso', tarde: 'Nublado', horas: 3 },
-    { data: '30/11', mm: 0, manha: 'Bom', tarde: 'Bom', horas: 0 },
-    { data: '29/11', mm: 4.2, manha: 'Nublado', tarde: 'Bom', horas: 1 },
-  ]);
+  const [dias, setDias] = useState<Record<number, DiaChuva>>({
+    1: { mm: 12.4, manha: 'Chuvoso', tarde: 'Nublado', horas: 3 },
+  });
+  const [passo, setPasso] = useState(0);
   const [mmTexto, setMmTexto] = useState('');
   const [manha, setManha] = useState('Bom');
   const [tarde, setTarde] = useState('Bom');
-  const [horas, setHoras] = useState('0');
-  const [aviso, setAvisoLocal] = useState<string | null>(null);
+  const [horas, setHoras] = useState(0);
+  const [diaSel, setDiaSel] = useState(DIA_HOJE);
+  const [aviso, setAviso] = useState<string | null>(null);
+
   const mm = Number(mmTexto.replace(',', '.'));
   const mmValido = mmTexto.trim() !== '' && !Number.isNaN(mm) && mm >= 0 && mm <= 500;
-  const lancar = () => {
+  const lancadoHoje = dias[DIA_HOJE] !== undefined;
+  const lancados = Object.values(dias);
+  const totalMm = lancados.reduce((s, d) => s + (d.mm ?? 0), 0);
+  const diasComChuva = lancados.filter((d) => (d.mm ?? 0) > 0).length;
+  const horasParadas = lancados.reduce((s, d) => s + d.horas, 0);
+  const deslocamento = (new Date(2026, 11, 1).getDay() + 6) % 7;
+  const detalhe = dias[diaSel];
+
+  const comecar = () => {
+    const d = dias[DIA_HOJE];
+    setMmTexto(d && d.mm !== null ? String(d.mm).replace('.', ',') : '');
+    setManha(d?.manha ?? 'Bom');
+    setTarde(d?.tarde ?? 'Bom');
+    setHoras(d?.horas ?? 0);
+    setPasso(1);
+  };
+
+  const salvar = () => {
     if (!mmValido) return;
-    setDias((l) => [{ data: '02/12', mm, manha, tarde, horas: Number(horas) || 0 }, ...l.slice(1)]);
-    setAvisoLocal('Chuva de hoje lançada.');
+    setDias((l) => ({ ...l, [DIA_HOJE]: { mm, manha, tarde, horas } }));
+    setPasso(0);
+    setAviso('Chuva de hoje salva.');
+    window.setTimeout(() => setAviso(null), 2400);
+  };
+
+  const cabecalhoPasso = (n: number, titulo: string) => (
+    <div className="grid gap-1">
+      <p className="text-xs font-medium text-slate-500">Passo {n} de 4</p>
+      <h3 className="text-base font-semibold text-slate-900">{titulo}</h3>
+    </div>
+  );
+
+  const navegacao = (podeAvancar: boolean, proximo: () => void, textoProximo: string) => (
+    <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 pt-1">
+      <Button variant="outline" className="h-12 px-5" onClick={() => setPasso(passo > 1 ? passo - 1 : 0)}>Voltar</Button>
+      <Button className="h-12 bg-green-600 text-white hover:bg-green-700" disabled={!podeAvancar} onClick={proximo}>{textoProximo}</Button>
+    </div>
+  );
+
+  const linhasConferencia = [
+    { rotulo: 'Chuva', valor: mmValido ? `${nf(mm, 1)} mm` : '—' },
+    { rotulo: 'Clima de manhã', valor: manha },
+    { rotulo: 'Clima à tarde', valor: tarde },
+    { rotulo: 'Horas paradas', valor: `${nf(horas, 1)} h` },
+  ];
+
+  return (
+    <div className="grid gap-5 xl:grid-cols-[360px_minmax(0,1fr)]">
+      <div className="grid content-start gap-4">
+        <Cartao blocoAnimado>
+          <div className="grid gap-4 p-5">
+            {passo === 0 && (
+              <>
+                <div className="grid gap-1">
+                  <p className="text-xs font-medium text-slate-500">Hoje · quarta-feira, 2 de dezembro</p>
+                  <h2 className="text-base font-semibold text-slate-900">{lancadoHoje ? 'Chuva de hoje lançada' : 'Falta lançar a chuva de hoje'}</h2>
+                </div>
+                {lancadoHoje ? (
+                  <p className="text-4xl font-semibold tracking-tight text-slate-900 tabular-nums">{nf(dias[DIA_HOJE].mm ?? 0, 1)} mm</p>
+                ) : (
+                  <p className="text-sm text-slate-600">São quatro perguntas simples. Leva menos de um minuto.</p>
+                )}
+                <Button className="h-12 bg-green-600 text-white hover:bg-green-700" onClick={comecar}>
+                  <CloudRain className="size-4" aria-hidden="true" />
+                  {lancadoHoje ? 'Corrigir lançamento' : 'Começar lançamento'}
+                </Button>
+              </>
+            )}
+
+            {passo === 1 && (
+              <>
+                {cabecalhoPasso(1, 'Quanto choveu hoje?')}
+                <div className="grid grid-cols-5 gap-2" role="group" aria-label="Atalhos de chuva em mm">
+                  {ATALHOS_MM.map((v) => (
+                    <button key={v} type="button" aria-pressed={mmTexto === v} onClick={() => setMmTexto(v)} className={`h-12 rounded-lg text-sm font-semibold tabular-nums ring-1 ring-inset transition-colors ${mmTexto === v ? 'bg-green-600 text-white ring-green-600' : 'bg-white text-slate-800 ring-slate-200 hover:bg-slate-50'}`}>{v}</button>
+                  ))}
+                </div>
+                <label className="grid gap-1.5 text-sm font-medium text-slate-700">
+                  Ou digite outro valor, em mm
+                  <Input inputMode="decimal" value={mmTexto} onChange={(e) => setMmTexto(e.target.value)} placeholder="Ex.: 3,5" aria-invalid={mmTexto !== '' && !mmValido} className="h-12 text-base" />
+                  {mmTexto !== '' && !mmValido && <span className="text-xs font-normal text-rose-700">Digite um número entre 0 e 500.</span>}
+                </label>
+                {navegacao(mmValido, () => setPasso(2), 'Próximo')}
+              </>
+            )}
+
+            {passo === 2 && (
+              <>
+                {cabecalhoPasso(2, 'Como foi o tempo?')}
+                <EscolhaClima rotulo="De manhã" valor={manha} onChange={setManha} />
+                <EscolhaClima rotulo="À tarde" valor={tarde} onChange={setTarde} />
+                {navegacao(true, () => setPasso(3), 'Próximo')}
+              </>
+            )}
+
+            {passo === 3 && (
+              <>
+                {cabecalhoPasso(3, 'Parou por causa do clima?')}
+                <div className="flex items-center justify-between gap-3 rounded-xl bg-slate-50 p-4">
+                  <Button variant="outline" className="h-12 w-12 p-0 text-lg" aria-label="Diminuir horas" disabled={horas <= 0} onClick={() => setHoras((h) => Math.max(0, h - 0.5))}>−</Button>
+                  <div className="text-center">
+                    <p className="text-3xl font-semibold tabular-nums text-slate-900">{nf(horas, 1)}</p>
+                    <p className="text-xs text-slate-500">horas paradas</p>
+                  </div>
+                  <Button variant="outline" className="h-12 w-12 p-0 text-lg" aria-label="Aumentar horas" disabled={horas >= 24} onClick={() => setHoras((h) => Math.min(24, h + 0.5))}>+</Button>
+                </div>
+                <p className="text-xs text-slate-500">Toque em + ou − de meia em meia hora. Se não parou, deixe em 0.</p>
+                {navegacao(true, () => setPasso(4), 'Próximo')}
+              </>
+            )}
+
+            {passo === 4 && (
+              <>
+                {cabecalhoPasso(4, 'Confira e salve')}
+                <dl className="grid gap-px overflow-hidden rounded-xl bg-slate-200 ring-1 ring-slate-200">
+                  {linhasConferencia.map((l) => (
+                    <div key={l.rotulo} className="flex items-center justify-between bg-white px-4 py-3 text-sm">
+                      <dt className="text-slate-500">{l.rotulo}</dt>
+                      <dd className="font-semibold text-slate-900 tabular-nums">{l.valor}</dd>
+                    </div>
+                  ))}
+                </dl>
+                <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-3 pt-1">
+                  <Button variant="outline" className="h-12 px-5" onClick={() => setPasso(3)}>Voltar</Button>
+                  <Button className="h-12 bg-green-600 text-white hover:bg-green-700" disabled={!mmValido} onClick={salvar}>
+                    <Check className="size-4" aria-hidden="true" />Salvar chuva de hoje
+                  </Button>
+                </div>
+              </>
+            )}
+          </div>
+        </Cartao>
+        {aviso && <p role="status" className="text-sm text-green-800">{aviso}</p>}
+      </div>
+
+      <div className="grid content-start gap-4">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Kpi rotulo="Chuva no mês" valor={`${nf(totalMm, 1)} mm`} detalhe="Dezembro até hoje" />
+          <Kpi rotulo="Dias com chuva" valor={String(diasComChuva)} detalhe="Desde o dia 1" />
+          <Kpi rotulo="Horas paradas" valor={`${nf(horasParadas, 1)} h`} detalhe="Por clima" />
+        </div>
+
+        <Cartao blocoAnimado>
+          <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 px-5 py-3.5">
+            <div>
+              <h2 className="text-sm font-semibold text-slate-900">Dezembro de 2026</h2>
+              <p className="text-xs text-slate-500">Toque em um dia para ver o detalhe</p>
+            </div>
+            <div className="flex items-center gap-2 text-xs text-slate-500" aria-label="Legenda">
+              <span className="size-3 rounded-sm bg-slate-50 ring-1 ring-slate-200" />0
+              <span className="size-3 rounded-sm bg-green-100" />menos de 5
+              <span className="size-3 rounded-sm bg-green-300" />5 a 15
+              <span className="size-3 rounded-sm bg-green-600" />mais de 15
+            </div>
+          </header>
+          <div className="grid gap-1.5 p-4">
+            <div className="grid grid-cols-7 gap-1.5">
+              {DIAS_SEMANA_CURTO.map((s) => (
+                <p key={s} className="text-center text-xs font-medium text-slate-500">{s}</p>
+              ))}
+            </div>
+            <div className="grid grid-cols-7 gap-1.5">
+              {Array.from({ length: deslocamento }).map((_, i) => (
+                <span key={`vazio-${i}`} aria-hidden="true" />
+              ))}
+              {Array.from({ length: MES_DIAS }).map((_, i) => {
+                const dia = i + 1;
+                const futuro = dia > DIA_HOJE;
+                const d = dias[dia];
+                const selecionado = diaSel === dia;
+                return (
+                  <button
+                    key={dia}
+                    type="button"
+                    disabled={futuro}
+                    aria-pressed={selecionado}
+                    aria-label={`Dia ${dia}${d ? `, ${d.mm === null ? 'sem leitura' : `${nf(d.mm, 1)} mm`}` : ''}`}
+                    onClick={() => setDiaSel(dia)}
+                    className={`grid h-14 content-between rounded-lg p-1.5 text-left transition-colors ${futuro ? 'bg-slate-50/60 text-slate-300' : corDiaChuva(d?.mm ?? null)} ${selecionado ? 'ring-2 ring-slate-900' : 'ring-1 ring-inset ring-slate-200'} ${dia === DIA_HOJE ? 'font-semibold' : ''}`}
+                  >
+                    <span className="text-xs tabular-nums">{dia}</span>
+                    <span className="text-xs font-medium tabular-nums">{futuro || !d ? '' : d.mm === null ? '—' : nf(d.mm, 1)}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </Cartao>
+
+        <Cartao>
+          <div className="grid gap-2 p-5">
+            <h2 className="text-sm font-semibold text-slate-900">Dia {diaSel} de dezembro</h2>
+            {detalhe ? (
+              <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
+                <div><dt className="text-xs text-slate-500">Chuva</dt><dd className="font-semibold tabular-nums">{detalhe.mm === null ? 'Sem leitura' : `${nf(detalhe.mm, 1)} mm`}</dd></div>
+                <div><dt className="text-xs text-slate-500">Manhã</dt><dd className="font-semibold">{detalhe.manha}</dd></div>
+                <div><dt className="text-xs text-slate-500">Tarde</dt><dd className="font-semibold">{detalhe.tarde}</dd></div>
+                <div><dt className="text-xs text-slate-500">Horas paradas</dt><dd className="font-semibold tabular-nums">{nf(detalhe.horas, 1)} h</dd></div>
+              </dl>
+            ) : (
+              <p className="text-sm text-slate-500">Nenhum lançamento neste dia.</p>
+            )}
+          </div>
+        </Cartao>
+      </div>
+    </div>
+  );
+}
+
+// Telas do menu que faltavam: Estacas, Contratação, Cadastros, Relatórios, Dashboards e Dev.
+// Os dados são de exemplo e aparecem assim escritos na tela.
+const ESTACAS_INICIAIS = [
+  { id: 'e1', numero: 'E-101', trecho: 'Ponte km 12+300', planejadas: 40, cravadas: 40, concluida: true },
+  { id: 'e2', numero: 'E-102', trecho: 'Ponte km 12+300', planejadas: 40, cravadas: 26, concluida: false },
+  { id: 'e3', numero: 'E-201', trecho: 'Viaduto km 18+050', planejadas: 36, cravadas: 0, concluida: false },
+  { id: 'e4', numero: 'E-202', trecho: 'Viaduto km 18+050', planejadas: 36, cravadas: 12, concluida: false },
+];
+const ETAPAS_CONTRATO = ['Documentos', 'Assinatura', 'No canteiro'];
+const CONTRATOS_INICIAIS = [
+  { id: 'k1', nome: 'Operador de escavadeira', setor: 'Terraplanagem', etapa: 0 },
+  { id: 'k2', nome: 'Armador', setor: 'Estruturas', etapa: 1 },
+  { id: 'k3', nome: 'Motorista de caminhão', setor: 'Frotas', etapa: 2 },
+];
+const CADASTROS_ABAS: { id: string; rotulo: string; itens: string[] }[] = [
+  { id: 'pessoas', rotulo: 'Pessoas', itens: ['Carlos Mendes · Encarregado', 'Ana Paula Souza · Topógrafa', 'Jorge Lima · Operador'] },
+  { id: 'equipamentos', rotulo: 'Equipamentos', itens: ['EQ-01 Escavadeira 320', 'EQ-02 Rolo compactador', 'EQ-03 Caminhão basculante'] },
+  { id: 'fornecedores', rotulo: 'Fornecedores', itens: ['Distribuidora Centro', 'Posto Estrada Norte'] },
+  { id: 'acessos', rotulo: 'Acessos', itens: ['Administrador · Deivid', 'Encarregado · Carlos'] },
+];
+const RELATORIOS_LISTA = [
+  { id: 'rp', nome: 'Produção por frente', periodo: 'Semana 48' },
+  { id: 'rf', nome: 'Horas e consumo de máquinas', periodo: 'Novembro' },
+  { id: 'rc', nome: 'Pedidos de compra em aberto', periodo: 'Hoje' },
+  { id: 'rpr', nome: 'Presença por equipe', periodo: 'Semana 48' },
+];
+const SEMANAS_METROS = [
+  { rotulo: 'S44', m: 120 },
+  { rotulo: 'S45', m: 138 },
+  { rotulo: 'S46', m: 95 },
+  { rotulo: 'S47', m: 150 },
+  { rotulo: 'S48', m: 132 },
+];
+const SERVICOS_DEV = [
+  { nome: 'Banco de dados', ok: true, detalhe: 'Respondendo normalmente' },
+  { nome: 'Sincronização do canteiro', ok: true, detalhe: 'Atualizado há 2 min' },
+  { nome: 'E-mail de situação de pedido', ok: false, detalhe: 'Falta a conta de envio' },
+  { nome: 'Planilha de compras', ok: false, detalhe: 'Falta ligar o script do Google' },
+];
+
+function TelaExtra({ aba }: { aba: string }) {
+  const [estacas, setEstacas] = useState(ESTACAS_INICIAIS);
+  const [filtroEst, setFiltroEst] = useState<'todas' | 'pendentes' | 'concluidas'>('todas');
+  const [contratos, setContratos] = useState(CONTRATOS_INICIAIS);
+  const [cadastro, setCadastro] = useState('pessoas');
+  const [gerados, setGerados] = useState<Record<string, boolean>>({});
+  const [avisoLocal, setAvisoLocal] = useState<string | null>(null);
+  const avisar = (texto: string) => {
+    setAvisoLocal(texto);
     window.setTimeout(() => setAvisoLocal(null), 2400);
   };
+  const exemplo = <Dica>Dados de exemplo, para revisar o layout antes de ligar ao banco.</Dica>;
+  const aviso = avisoLocal && <p role="status" className="text-sm text-green-800">{avisoLocal}</p>;
+
+  if (aba === 'estacas') {
+    const lista = estacas.filter((e) => filtroEst === 'todas' || (filtroEst === 'concluidas') === e.concluida);
+    const feitas = estacas.filter((e) => e.concluida).length;
+    const cravados = estacas.reduce((s, e) => s + e.cravadas, 0);
+    const opcoes: { id: typeof filtroEst; rotulo: string }[] = [
+      { id: 'todas', rotulo: 'Todas' },
+      { id: 'pendentes', rotulo: 'Pendentes' },
+      { id: 'concluidas', rotulo: 'Concluídas' },
+    ];
+    return (
+      <div className="grid gap-4" data-bloco>
+        {exemplo}
+        <div className="grid grid-cols-2 gap-3">
+          <Kpi rotulo="Estacas concluídas" valor={`${feitas} de ${estacas.length}`} detalhe="No lote atual" />
+          <Kpi rotulo="Metros cravados" valor={`${nf(cravados)} m`} detalhe="Soma de todas as estacas" />
+        </div>
+        <Cartao blocoAnimado>
+          <div className="flex flex-wrap gap-1.5 border-b border-slate-200 p-4" role="group" aria-label="Filtrar estacas">
+            {opcoes.map((o) => (
+              <button key={o.id} type="button" aria-pressed={filtroEst === o.id} onClick={() => setFiltroEst(o.id)} className={`inline-flex h-9 items-center rounded-full px-3.5 text-sm font-medium transition-colors ${filtroEst === o.id ? 'bg-green-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>{o.rotulo}</button>
+            ))}
+          </div>
+          {lista.length === 0 ? (
+            <p className="px-5 py-10 text-center text-sm text-slate-500">Nenhuma estaca neste filtro.</p>
+          ) : (
+            <ul className="divide-y divide-slate-100">
+              {lista.map((e) => {
+                const pct = Math.min(100, Math.round((e.cravadas / e.planejadas) * 100));
+                return (
+                  <li key={e.id} className="grid gap-2.5 px-5 py-4 md:grid-cols-[88px_minmax(0,1fr)_minmax(0,1.2fr)_auto] md:items-center md:gap-5">
+                    <span className="text-xs font-semibold tracking-wide text-slate-500">{e.numero}</span>
+                    <span className="text-sm text-slate-700">{e.trecho}</span>
+                    <div>
+                      <div className="h-2 overflow-hidden rounded-full bg-slate-100"><div data-barra className={`h-full origin-left rounded-full ${pct === 100 ? 'bg-emerald-600' : 'bg-green-600'}`} style={{ width: `${pct}%` }} /></div>
+                      <p className="mt-1.5 text-xs tabular-nums text-slate-600">{e.cravadas} de {e.planejadas} estacas · {pct}%</p>
+                    </div>
+                    <Button variant="outline" className="h-9 justify-self-start md:justify-self-end" onClick={() => {
+                      setEstacas((l) => l.map((x) => (x.id === e.id ? { ...x, concluida: !x.concluida, cravadas: x.concluida ? x.cravadas : x.planejadas } : x)));
+                      avisar(e.concluida ? `${e.numero} voltou para pendente.` : `${e.numero} marcada como concluída.`);
+                    }}>{e.concluida ? 'Reabrir' : 'Marcar concluída'}</Button>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Cartao>
+        {aviso}
+      </div>
+    );
+  }
+
+  if (aba === 'contratacao') {
+    return (
+      <div className="grid gap-4" data-bloco>
+        {exemplo}
+        <Cartao blocoAnimado>
+          <header className="border-b border-slate-200 px-5 py-3.5">
+            <h2 className="text-sm font-semibold text-slate-900">Contratações em andamento</h2>
+            <p className="text-xs text-slate-500">Cada pessoa passa pelas três etapas, da documentação até o canteiro</p>
+          </header>
+          <ul className="divide-y divide-slate-100">
+            {contratos.map((c) => (
+              <li key={c.id} className="grid gap-3 px-5 py-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)_auto] md:items-center md:gap-6">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-slate-900">{c.nome}</p>
+                  <p className="text-xs text-slate-500">{c.setor}</p>
+                </div>
+                <ol className="grid grid-cols-3 gap-2" aria-label={`Etapas de ${c.nome}`}>
+                  {ETAPAS_CONTRATO.map((t, i) => (
+                    <li key={t} className="grid gap-1.5">
+                      <span className={`h-1.5 rounded-full ${i <= c.etapa ? 'bg-green-600' : 'bg-slate-200'}`} />
+                      <span className={`text-xs ${i === c.etapa ? 'font-semibold text-slate-900' : 'text-slate-500'}`}>{t}</span>
+                    </li>
+                  ))}
+                </ol>
+                {c.etapa < ETAPAS_CONTRATO.length - 1 ? (
+                  <Button variant="outline" className="h-9 justify-self-start md:justify-self-end" onClick={() => {
+                    setContratos((l) => l.map((x) => (x.id === c.id ? { ...x, etapa: x.etapa + 1 } : x)));
+                    avisar(`${c.nome} avançou para ${ETAPAS_CONTRATO[c.etapa + 1].toLowerCase()}.`);
+                  }}>Avançar etapa</Button>
+                ) : (
+                  <Badge tom="ok">Ativo</Badge>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Cartao>
+        {aviso}
+      </div>
+    );
+  }
+
+  if (aba === 'cadastros') {
+    const grupo = CADASTROS_ABAS.find((g) => g.id === cadastro) ?? CADASTROS_ABAS[0];
+    return (
+      <div className="grid gap-4" data-bloco>
+        {exemplo}
+        <Cartao blocoAnimado>
+          <div className="flex flex-wrap gap-1.5 border-b border-slate-200 p-4" role="group" aria-label="Tipo de cadastro">
+            {CADASTROS_ABAS.map((g) => (
+              <button key={g.id} type="button" aria-pressed={cadastro === g.id} onClick={() => setCadastro(g.id)} className={`inline-flex h-9 items-center rounded-full px-3.5 text-sm font-medium transition-colors ${cadastro === g.id ? 'bg-green-600 text-white' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}`}>{g.rotulo}</button>
+            ))}
+          </div>
+          <div className="flex items-center justify-between gap-3 px-5 py-3.5">
+            <p className="text-sm text-slate-600">{grupo.itens.length} cadastrados</p>
+            <Button className="h-9 bg-green-600 text-white hover:bg-green-700" onClick={() => avisar(`Novo item em ${grupo.rotulo.toLowerCase()} (exemplo).`)}>Novo cadastro</Button>
+          </div>
+          <ul className="divide-y divide-slate-100 border-t border-slate-200">
+            {grupo.itens.map((item) => (
+              <li key={item} className="flex items-center justify-between gap-3 px-5 py-3.5 text-sm text-slate-900">{item}<span className="text-xs font-medium text-green-700">Editar</span></li>
+            ))}
+          </ul>
+        </Cartao>
+        {aviso}
+      </div>
+    );
+  }
+
+  if (aba === 'relatorios') {
+    return (
+      <div className="grid gap-4" data-bloco>
+        {exemplo}
+        <Cartao blocoAnimado>
+          <header className="border-b border-slate-200 px-5 py-3.5">
+            <h2 className="text-sm font-semibold text-slate-900">Relatórios disponíveis</h2>
+            <p className="text-xs text-slate-500">Gere o relatório aqui e exporte quando quiser</p>
+          </header>
+          <ul className="divide-y divide-slate-100">
+            {RELATORIOS_LISTA.map((r) => (
+              <li key={r.id} className="flex flex-col gap-3 px-5 py-4 md:flex-row md:items-center md:justify-between">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-slate-900">{r.nome}</p>
+                  <p className="text-xs text-slate-500">{r.periodo}</p>
+                </div>
+                {gerados[r.id] ? (
+                  <Button variant="outline" className="h-9 self-start md:self-auto" onClick={() => avisar(`${r.nome} exportado (exemplo).`)}><Download className="size-4" aria-hidden="true" />Exportar</Button>
+                ) : (
+                  <Button className="h-9 self-start bg-green-600 text-white hover:bg-green-700 md:self-auto" onClick={() => {
+                    setGerados((m) => ({ ...m, [r.id]: true }));
+                    avisar(`${r.nome} gerado.`);
+                  }}>Gerar relatório</Button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </Cartao>
+        {aviso}
+      </div>
+    );
+  }
+
+  if (aba === 'dashboards') {
+    const maior = Math.max(...SEMANAS_METROS.map((s) => s.m));
+    const total = SEMANAS_METROS.reduce((s, x) => s + x.m, 0);
+    return (
+      <div className="grid gap-4" data-bloco>
+        {exemplo}
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
+          <Kpi rotulo="Metros nas últimas 5 semanas" valor={`${nf(total)} m`} detalhe="Todas as frentes" />
+          <Kpi rotulo="Melhor semana" valor="S47" detalhe={`${nf(150)} m feitos`} />
+        </div>
+        <Cartao blocoAnimado>
+          <header className="border-b border-slate-200 px-5 py-3.5">
+            <h2 className="text-sm font-semibold text-slate-900">Metros por semana</h2>
+            <p className="text-xs text-slate-500">Passe o toque em uma barra para ver o número</p>
+          </header>
+          <div className="flex h-56 items-end gap-4 px-5 pt-6 pb-3" role="img" aria-label="Gráfico de barras com metros por semana">
+            {SEMANAS_METROS.map((s) => (
+              <div key={s.rotulo} className="grid h-full min-w-0 flex-1 grid-rows-[1fr_auto] gap-2 text-center">
+                <div className="flex items-end justify-center">
+                  <div data-barra title={`${s.m} m`} className="w-full max-w-14 origin-bottom rounded-t-md bg-green-600 transition-colors hover:bg-green-700" style={{ height: `${Math.round((s.m / maior) * 100)}%` }} />
+                </div>
+                <div><p className="text-xs font-medium text-slate-900 tabular-nums">{s.m}</p><p className="text-xs text-slate-500">{s.rotulo}</p></div>
+              </div>
+            ))}
+          </div>
+        </Cartao>
+      </div>
+    );
+  }
+
+  // Dev: estado dos serviços que só o administrador vê.
   return (
-    <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+    <div className="grid gap-4" data-bloco>
+      {exemplo}
       <Cartao blocoAnimado>
         <header className="border-b border-slate-200 px-5 py-3.5">
-          <h2 className="text-sm font-semibold text-slate-900">Últimos dias</h2>
-          <p className="text-xs text-slate-500">Toque em um dia para ver os detalhes</p>
+          <h2 className="text-sm font-semibold text-slate-900">Serviços do sistema</h2>
+          <p className="text-xs text-slate-500">Só o administrador vê esta tela</p>
         </header>
         <ul className="divide-y divide-slate-100">
-          {dias.map((d) => (
-            <li key={d.data} className="grid grid-cols-[64px_minmax(0,1fr)_auto] items-center gap-3 px-5 py-3.5">
-              <span className="text-sm font-medium text-slate-900">{d.data}</span>
-              <span className="min-w-0 truncate text-sm text-slate-600">Manhã {d.manha.toLowerCase()} · tarde {d.tarde.toLowerCase()} · {d.horas} h paradas</span>
-              <span className="text-sm font-semibold tabular-nums text-slate-900">{d.mm === null ? 'Sem leitura' : `${nf(d.mm, 1)} mm`}</span>
+          {SERVICOS_DEV.map((s) => (
+            <li key={s.nome} className="flex items-center justify-between gap-3 px-5 py-3.5">
+              <div className="min-w-0">
+                <p className="text-sm font-medium text-slate-900">{s.nome}</p>
+                <p className="text-xs text-slate-500">{s.detalhe}</p>
+              </div>
+              <Badge tom={s.ok ? 'ok' : 'alerta'}>{s.ok ? 'Ok' : 'Pendente'}</Badge>
             </li>
           ))}
         </ul>
-      </Cartao>
-      <Cartao blocoAnimado>
-        <div className="grid gap-4 p-5">
-          <div>
-            <h2 className="text-sm font-semibold text-slate-900">Lançar chuva de hoje</h2>
-            <p className="text-xs text-slate-500">Preencha só o que aconteceu. Campos com * são obrigatórios.</p>
-          </div>
-          <label className="grid gap-1.5 text-sm font-medium text-slate-700">
-            Chuva em mm *
-            <Input inputMode="decimal" value={mmTexto} onChange={(e) => setMmTexto(e.target.value)} placeholder="Ex.: 3,5" aria-invalid={mmTexto !== '' && !mmValido} />
-            {mmTexto !== '' && !mmValido && <span className="text-xs font-normal text-rose-700">Digite um número entre 0 e 500.</span>}
-          </label>
-          <div className="grid grid-cols-2 gap-3">
-            <label className="grid gap-1.5 text-sm font-medium text-slate-700">
-              Clima de manhã
-              <select className="h-9 rounded-md border border-slate-200 bg-white px-2 text-sm font-normal" value={manha} onChange={(e) => setManha(e.target.value)}>{CLIMAS.map((c) => <option key={c}>{c}</option>)}</select>
-            </label>
-            <label className="grid gap-1.5 text-sm font-medium text-slate-700">
-              Clima à tarde
-              <select className="h-9 rounded-md border border-slate-200 bg-white px-2 text-sm font-normal" value={tarde} onChange={(e) => setTarde(e.target.value)}>{CLIMAS.map((c) => <option key={c}>{c}</option>)}</select>
-            </label>
-          </div>
-          <label className="grid gap-1.5 text-sm font-medium text-slate-700">
-            Horas paradas por clima
-            <Input inputMode="decimal" value={horas} onChange={(e) => setHoras(e.target.value)} />
-          </label>
-          <Button className="h-11 bg-green-600 text-white hover:bg-green-700" disabled={!mmValido} onClick={lancar}>
-            <Check className="size-4" aria-hidden="true" /> Lançar chuva de hoje
-          </Button>
-          {aviso && <p role="status" className="text-sm text-green-800">{aviso}</p>}
-        </div>
       </Cartao>
     </div>
   );
@@ -412,6 +860,7 @@ export default function PrototipoErp() {
       );
     }
     if (aba === 'pluviometro') return <PluviometroTela />;
+    if (TELAS_EXTRA.includes(aba)) return <TelaExtra aba={aba} />;
     if (aba === 'painel') {
       return (
         <div className="grid gap-5">
