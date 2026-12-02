@@ -4,11 +4,7 @@ import { useGSAP } from '@gsap/react';
 import {
   AlertTriangle,
   ChevronRight,
-  CloudRain,
-  CloudSun,
   Fuel,
-  MapPin,
-  RefreshCw,
   Truck,
   Users,
   Wrench,
@@ -26,7 +22,6 @@ import { PageHeader, buildPeriod } from '../shared/ui';
 import { TelaCheia } from '../shared/ui/TelaCheia';
 import { buildDashboardGeneralViewModel } from '../utils/dashboardGeneral';
 import { TeamActivity } from './dashboard/TeamActivity';
-import { useClimaDaObra } from '../hooks/useClimaDaObra';
 
 interface DashboardProps {
   empresas: Empresa[]; obras: ObraLocal[]; equipamentos: Equipamento[];
@@ -90,7 +85,6 @@ function ExecutiveKpiCard({
 export default function Dashboard(props: DashboardProps) {
   const periodo = useMemo(() => buildPeriod('hoje'), []);
   const dashboardRef = useRef<HTMLElement>(null);
-  const { clima, carregando: carregandoClima, atualizarGps } = useClimaDaObra();
 
   useGSAP(() => {
     if (!dashboardRef.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -120,8 +114,6 @@ export default function Dashboard(props: DashboardProps) {
     { id: 'aprovar', quantos: pedidosParaAprovar, texto: 'pedidos esperando aprovação', tela: 'solicitacoes', critico: false },
   ].filter(item => item.quantos > 0);
 
-  const temRiscoChuva = Boolean(clima && (clima.chovendoAgora || (clima.probabilidadeChuvaPct ?? 0) >= 40 || (clima.chuvaPrevistaHojeMm ?? 0) >= 1));
-  const IconeClima = temRiscoChuva ? CloudRain : CloudSun;
 
   return (
     <TelaCheia
@@ -132,69 +124,35 @@ export default function Dashboard(props: DashboardProps) {
       rotuloDados="Indicadores da operação"
       cabecalho={<PageHeader title="Visão geral" />}
     >
-      {/* Faixa Floresta exclusiva de clima e previsão de chuva por GPS (sem saudação nem repetição dos cards) */}
+      {/* Faixa do dia: dado real do pluviômetro de hoje e a ação principal. */}
       <section
         data-painel-bloco
-        aria-label="Clima e previsão de chuva na obra"
-        data-testid="painel-clima-gps"
-        className="cv-hero-floresta flex flex-wrap items-center justify-between gap-4 rounded-2xl px-5 py-3.5 text-white"
+        aria-label="Hoje"
+        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3"
       >
-        <div className="flex min-w-0 items-center gap-3.5">
-          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/12 text-emerald-300 ring-1 ring-inset ring-white/15">
-            <IconeClima className="size-5" aria-hidden="true" />
-          </span>
-          <div className="min-w-0">
-            <p className="flex flex-wrap items-center gap-1.5 text-xs text-emerald-200">
-              <MapPin className="size-3.5 shrink-0 text-emerald-300" aria-hidden="true" />
-              <span>{clima?.local ?? 'Eixo Suzano · Itaquaquecetuba · Mogi'}</span>
-            </p>
-            <div className="mt-0.5 flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-              <strong className="text-lg font-semibold tracking-[-0.02em] tabular-nums text-white">
-                {clima?.temperaturaC != null ? `${clima.temperaturaC}°C` : '—'}
-              </strong>
-              <span className="text-sm font-medium text-white">
-                {carregandoClima && !clima ? 'Consultando clima da região…' : clima?.condicao ?? 'Sem leitura meteorológica'}
-              </span>
-              <span className="text-xs text-emerald-100">
-                ·{' '}
-                {clima?.probabilidadeChuvaPct != null
-                  ? (clima.probabilidadeChuvaPct > 0 || (clima.chuvaPrevistaHojeMm ?? 0) > 0
-                    ? `Chuva hoje: ${clima.probabilidadeChuvaPct}% (${display(clima.chuvaPrevistaHojeMm, 'mm')})`
-                    : 'Sem previsão de chuva hoje')
-                  : 'Previsão de chuva indisponível'}
-              </span>
-            </div>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={atualizarGps}
-            disabled={carregandoClima}
-            title="Atualizar clima pela localização GPS"
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-white/20 bg-white/10 px-3 text-xs font-medium text-white transition-colors hover:bg-white/20 disabled:opacity-50"
-          >
-            <RefreshCw className={`size-3.5 ${carregandoClima ? 'animate-spin' : ''}`} aria-hidden="true" />
-            GPS
-          </button>
-          <button
-            type="button"
-            onClick={() => props.onNavigate('pluviometro')}
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-white px-3.5 text-xs font-semibold text-emerald-950 transition-colors hover:bg-emerald-50"
-          >
-            <CloudRain className="size-3.5" aria-hidden="true" />
+        <div className="min-w-0">
+          <p className="text-xs text-[#5b6870]">Hoje</p>
+          <p className="text-sm font-semibold text-slate-900 tabular-nums">
             {diarioDeHoje?.precipitacaoMm != null
-              ? `Pluviômetro hoje: ${display(diarioDeHoje.precipitacaoMm, 'mm')}`
-              : 'Registrar pluviômetro'}
-          </button>
+              ? `Chuva registrada: ${display(diarioDeHoje.precipitacaoMm, 'mm')}`
+              : 'Pluviômetro de hoje ainda não lançado'}
+          </p>
         </div>
+        <button
+          type="button"
+          onClick={() => props.onNavigate('pluviometro')}
+          className="inline-flex h-10 items-center rounded-lg bg-[#176b4d] px-4 text-sm font-semibold text-white transition-colors hover:opacity-90"
+        >
+          Registrar pluviômetro
+        </button>
       </section>
 
-      {/* Layout executivo 2 colunas: cada bloco aparece uma única vez, sem repetir o menu lateral */}
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <div className="min-w-0 space-y-4">
-          <section data-painel-bloco className="grid grid-cols-2 gap-2.5 lg:grid-cols-4" aria-label="Indicadores principais">
+      {/* Layout do Painel (refeito em 01/12/2026): no computador, a lista de
+          equipes ocupa a esquerda e um resumo fica na direita. No celular, o
+          resumo aparece primeiro, em duas colunas, e a lista logo abaixo. */}
+      <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_300px]">
+        <aside className="order-first flex min-w-0 flex-col gap-4 xl:order-last" aria-label="Resumo do dia">
+          <section data-painel-bloco className="grid grid-cols-2 gap-2.5 xl:grid-cols-1" aria-label="Indicadores principais">
             <ExecutiveKpiCard
               label="Frota em operação"
               value={view.fleet.confirmed ? view.fleet.operating : 'Sem posição'}
@@ -225,14 +183,7 @@ export default function Dashboard(props: DashboardProps) {
             />
           </section>
 
-          <div data-painel-bloco>
-            <TeamActivity view={view} onNavigate={props.onNavigate} />
-          </div>
-        </div>
-
-        {/* Trilho direito persistente: triagem de pendências + situação da frota (sem atalhos repetidos do menu) */}
-        <aside className="min-w-0 space-y-4" aria-label="Triagem do turno">
-          <section data-painel-bloco className="cv-bloco" aria-labelledby="painel-atencao">
+          <section data-painel-bloco className={`cv-bloco ${pendencias.length ? '' : 'hidden xl:block'}`} aria-labelledby="painel-atencao">
             <header className="cv-bloco__topo">
               <div className="flex items-center gap-1.5">
                 <AlertTriangle className="size-4 text-[#c2410c]" aria-hidden="true" />
@@ -259,7 +210,7 @@ export default function Dashboard(props: DashboardProps) {
                         }`}>
                           {item.quantos}
                         </b>
-                        <span className="truncate text-[12.5px] font-medium text-slate-900">{item.texto}</span>
+                        <span className="text-[12.5px] font-medium leading-snug text-slate-900">{item.texto}</span>
                       </span>
                       <ChevronRight className="size-4 shrink-0 text-slate-500" aria-hidden="true" />
                     </button>
@@ -270,8 +221,13 @@ export default function Dashboard(props: DashboardProps) {
               <p className="cv-bloco__vazio">Nada pendente agora.</p>
             )}
           </section>
-
         </aside>
+
+        <div className="min-w-0 space-y-4">
+          <div data-painel-bloco>
+            <TeamActivity view={view} onNavigate={props.onNavigate} />
+          </div>
+        </div>
       </div>
     </TelaCheia>
   );

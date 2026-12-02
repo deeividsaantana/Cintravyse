@@ -9,6 +9,8 @@ import { Avatar } from '../shared/ui/Avatar';
 import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CAMPO, CAMPO_SELECT, CARTAO, FOCO, ROTULO, TOM_SITUACAO } from './cadastros/estilos';
 import type { Capacidade } from '../utils/permissoes';
 import { definirPapelDoLogin, pessoaDoUsuario, type PapelSuprimentos, type PessoaSuprimentos } from '../utils/solicitacoes';
+import LinkPresenca from './cadastros/LinkPresenca';
+import type { GrupoEquipe } from '../types';
 import { PERFIS_DE_ACESSO } from './perfil/perfisDeAcesso';
 import { AvisoDePrimeiroAcesso } from './perfil/AvisoDePrimeiroAcesso';
 import type { UserRole } from '../app/navigation/navigation';
@@ -50,7 +52,7 @@ import {
 
 export { descreverMudanca };
 
-type Subtela = 'pessoas' | 'quadro' | 'historico';
+type Subtela = 'pessoas' | 'quadro' | 'historico' | 'link';
 
 const ACOES: Capacidade[] = ['ver', 'editar', 'aprovar', 'excluir'];
 const tomDoResumo = (acoes: readonly Capacidade[]) => (
@@ -66,9 +68,12 @@ interface DevTabProps {
   /** Quem faz o quê em Solicitações e Compras (coleção pessoasSuprimentos). */
   pessoasCompras?: PessoaSuprimentos[];
   onSalvarPessoasCompras?: (pessoas: PessoaSuprimentos[]) => void;
+  /** Equipes, para mostrar e copiar o link geral de presença. */
+  gruposEquipe?: GrupoEquipe[];
+  onSalvarLinkDaEquipe?: (grupo: GrupoEquipe) => void;
 }
 
-export default function DevTab({ pessoasCompras, onSalvarPessoasCompras }: DevTabProps = {}) {
+export default function DevTab({ pessoasCompras, onSalvarPessoasCompras, gruposEquipe = [], onSalvarLinkDaEquipe }: DevTabProps = {}) {
   const escopo = useRef<HTMLElement>(null);
   const [subtela, setSubtela] = useState<Subtela>('pessoas');
   const { dados, carregando, erroConsulta, recarregar } = usePainelDevQuery();
@@ -139,6 +144,7 @@ export default function DevTab({ pessoasCompras, onSalvarPessoasCompras }: DevTa
     { id: 'pessoas', rotulo: 'Por pessoa', curto: 'Pessoas' },
     { id: 'quadro', rotulo: 'Quadro geral', curto: 'Quadro' },
     { id: 'historico', rotulo: 'Histórico', contador: mudancasHoje, contadorRotulo: 'mudanças hoje', tom: 'neutro' },
+    { id: 'link', rotulo: 'Link de presença', curto: 'Link' },
   ];
 
   const trocar = (proxima: Subtela) => { setSubtela(proxima); setErro(''); };
@@ -440,6 +446,8 @@ export default function DevTab({ pessoasCompras, onSalvarPessoasCompras }: DevTa
   ];
 
   const conteudo = () => {
+    // O link de presença não depende dos acessos: aparece mesmo se a lista não carregar.
+    if (subtela === 'link') return <div data-testid="dev-link-presenca"><LinkPresenca gruposEquipe={gruposEquipe} onSalvarLink={onSalvarLinkDaEquipe} /></div>;
     if (!dados) {
       return (
         <div className={`${CARTAO} grid place-items-center gap-3 p-8 text-center`}>

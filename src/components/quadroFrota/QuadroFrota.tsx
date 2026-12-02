@@ -316,16 +316,14 @@ export default function QuadroFrota({ equipamentos, registros, gruposEquipe, aba
       <section aria-label="Resumo do dia" data-quadro-reveal className={`${CARTAO} p-3 sm:p-4`}>
         {/* Cada número é também o filtro: tocar mostra só aquela situação. */}
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-        <div className="grid min-w-0 flex-1 grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" role="group" aria-label="Situação" data-testid="quadro-situacoes">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2" role="group" aria-label="Situação" data-testid="quadro-situacoes">
           {situacoes.map(([grupo, rotulo, total, ponto]) => {
             const ligado = filtros.grupo === grupo;
             return (
-              <button key={grupo || 'todas'} type="button" aria-pressed={ligado} onClick={() => mudar({ grupo: ligado ? '' : grupo as GrupoStatus | '' })} data-testid={`quadro-situacao-${grupo || 'todas'}`} className={`flex min-w-0 flex-col gap-1 rounded-xl px-3 py-2.5 text-left transition duration-200 active:scale-[0.98] ${grupo ? '' : 'max-sm:col-span-2'} ${ligado ? 'bg-emerald-50 ring-2 ring-[#176b4d]' : 'bg-white ring-1 ring-slate-200 hover:ring-emerald-300'} ${FOCO}`}>
-                <span className="inline-flex min-w-0 items-center gap-2 text-sm font-semibold leading-tight text-slate-600">
-                  <span className={`size-2.5 shrink-0 rounded-full ${ponto}`} aria-hidden="true" />
-                  <span className="truncate">{rotulo}</span>
-                </span>
-                <span className={`text-2xl font-extrabold leading-none tabular-nums ${total ? 'text-slate-900' : 'text-slate-500'}`}>{total}</span>
+              <button key={grupo || 'todas'} type="button" aria-pressed={ligado} onClick={() => mudar({ grupo: ligado ? '' : grupo as GrupoStatus | '' })} data-testid={`quadro-situacao-${grupo || 'todas'}`} className={`inline-flex min-h-9 items-center gap-2 rounded-full px-3 text-sm transition duration-200 ${ligado ? 'bg-[#176b4d] font-semibold text-white' : 'bg-white font-medium text-slate-700 ring-1 ring-slate-200 hover:ring-emerald-300'} ${FOCO}`}>
+                <span className={`size-2 shrink-0 rounded-full ${ligado ? 'bg-white' : ponto}`} aria-hidden="true" />
+                <span>{rotulo}</span>
+                <span className={`tabular-nums ${ligado ? 'text-white' : total ? 'text-slate-900' : 'text-slate-500'}`}>{total}</span>
               </button>
             );
           })}
