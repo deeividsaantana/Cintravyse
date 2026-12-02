@@ -316,11 +316,13 @@ export default function QuadroFrota({ equipamentos, registros, gruposEquipe, aba
       <section aria-label="Resumo do dia" data-quadro-reveal className={`${CARTAO} p-3 sm:p-4`}>
         {/* Cada número é também o filtro: tocar mostra só aquela situação. */}
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2" role="group" aria-label="Situação" data-testid="quadro-situacoes">
+        {/* No celular os chips ficam numa linha que rola de lado, em vez de
+            quebrar em três fileiras (plano de Frotas, 02/12/2026). */}
+        <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto pb-1 max-lg:snap-x lg:flex-wrap" role="group" aria-label="Situação" data-testid="quadro-situacoes">
           {situacoes.map(([grupo, rotulo, total, ponto]) => {
             const ligado = filtros.grupo === grupo;
             return (
-              <button key={grupo || 'todas'} type="button" aria-pressed={ligado} onClick={() => mudar({ grupo: ligado ? '' : grupo as GrupoStatus | '' })} data-testid={`quadro-situacao-${grupo || 'todas'}`} className={`inline-flex min-h-9 items-center gap-2 rounded-full px-3 text-sm transition duration-200 ${ligado ? 'bg-[#176b4d] font-semibold text-white' : 'bg-white font-medium text-slate-700 ring-1 ring-slate-200 hover:ring-emerald-300'} ${FOCO}`}>
+              <button key={grupo || 'todas'} type="button" aria-pressed={ligado} onClick={() => mudar({ grupo: ligado ? '' : grupo as GrupoStatus | '' })} data-testid={`quadro-situacao-${grupo || 'todas'}`} className={`inline-flex min-h-9 shrink-0 items-center gap-2 rounded-full px-3 text-sm max-lg:snap-start transition duration-200 ${ligado ? 'bg-[#176b4d] font-semibold text-white' : 'bg-white font-medium text-slate-700 ring-1 ring-slate-200 hover:ring-emerald-300'} ${FOCO}`}>
                 <span className={`size-2 shrink-0 rounded-full ${ligado ? 'bg-white' : ponto}`} aria-hidden="true" />
                 <span>{rotulo}</span>
                 <span className={`tabular-nums ${ligado ? 'text-white' : total ? 'text-slate-900' : 'text-slate-500'}`}>{total}</span>
@@ -358,7 +360,7 @@ export default function QuadroFrota({ equipamentos, registros, gruposEquipe, aba
           <div className="flex gap-2 lg:shrink-0">
             {podeEditar && (
               <div className="flex flex-1 rounded-xl bg-slate-100 p-1 lg:flex-none" role="group" aria-label="Forma de ver">
-                {([['quadro', 'Quadro', LayoutGrid], ['lancar', 'Lista', ListChecks]] as const).map(([id, rotulo, Icone]) => (
+                {([['quadro', 'Cartões', LayoutGrid], ['lancar', 'Lista', ListChecks]] as const).map(([id, rotulo, Icone]) => (
                   <button key={id} type="button" aria-pressed={vista === id} onClick={() => trocarVista(id)} data-testid={`quadro-vista-${id}`} className={`inline-flex min-h-9 flex-1 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-bold transition lg:flex-none ${vista === id ? 'bg-white text-[#176b4d] shadow-sm' : 'text-slate-600 hover:text-slate-900'} ${FOCO}`}>
                     <Icone className="size-4" aria-hidden="true" />
                     {rotulo}
