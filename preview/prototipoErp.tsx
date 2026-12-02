@@ -615,20 +615,7 @@ export default function PrototipoErp() {
 
   return (
     <div ref={raiz} className="min-h-dvh bg-slate-50 font-[Geist_Variable,ui-sans-serif,system-ui] text-slate-900 antialiased">
-      <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-slate-200 bg-white/90 px-3 backdrop-blur md:px-5">
-        <button type="button" className="grid size-9 place-items-center rounded-lg text-slate-700 hover:bg-slate-100 md:hidden" aria-label="Abrir menu" onClick={() => setMenuAberto(true)}>
-          <Menu className="size-5" aria-hidden="true" />
-        </button>
-        <div className="md:hidden">
-          <MarcaProduto />
-        </div>
-        <button type="button" className="ml-2 hidden h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 hover:bg-slate-50 md:flex">
-          Rodovia Eixo Norte · Lote 2 <ChevronDown className="size-4 text-slate-400" aria-hidden="true" />
-        </button>
-        <div className="ml-auto flex items-center gap-2">
-          <span className="grid size-9 place-items-center rounded-full bg-green-100 text-xs font-semibold text-green-800" aria-label="Usuário de exemplo">DS</span>
-        </div>
-      </header>
+
 
       {menuAberto && (
         <div className="fixed inset-0 z-30 bg-slate-900/30 md:hidden" onClick={() => setMenuAberto(false)}>
@@ -642,8 +629,22 @@ export default function PrototipoErp() {
         </div>
       )}
 
-      <div className="grid md:grid-cols-[232px_minmax(0,1fr)]">
-        <aside className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] md:block"><div className="flex h-full flex-col"><div className="bg-[#0c1812] px-4 pt-4 pb-3"><MarcaProduto claro /></div>{Navegacao}</div></aside>
+      <div className="md:flex">
+        <aside className="sticky top-0 hidden h-dvh w-[232px] shrink-0 md:block"><div className="flex h-full flex-col"><div className="bg-[#0c1812] px-4 pt-4 pb-3"><MarcaProduto claro /></div>{Navegacao}</div></aside>
+              <div className="flex min-w-0 flex-1 flex-col"><header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-slate-200 bg-white/90 px-3 backdrop-blur md:px-5">
+        <button type="button" className="grid size-9 place-items-center rounded-lg text-slate-700 hover:bg-slate-100 md:hidden" aria-label="Abrir menu" onClick={() => setMenuAberto(true)}>
+          <Menu className="size-5" aria-hidden="true" />
+        </button>
+        <div className="md:hidden">
+          <MarcaProduto />
+        </div>
+        <button type="button" className="ml-2 hidden h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-700 hover:bg-slate-50 md:flex">
+          Rodovia Eixo Norte · Lote 2 <ChevronDown className="size-4 text-slate-400" aria-hidden="true" />
+        </button>
+        <div className="ml-auto flex items-center gap-2">
+          <span className="grid size-9 place-items-center rounded-full bg-green-100 text-xs font-semibold text-green-800" aria-label="Usuário de exemplo">DS</span>
+        </div>
+      </header>
 
         <main className="min-w-0 px-4 pt-5 pb-28 md:px-8 md:pt-7 md:pb-12">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-4" data-bloco>
@@ -668,7 +669,7 @@ export default function PrototipoErp() {
               </>
             )}
           </div>
-        </main>
+        </main></div>
       </div>
 
       {aviso && (
