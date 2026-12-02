@@ -159,6 +159,7 @@ import { juntarPresencaBaixada, presenceBusinessKey, presencasFaltantes, resumoR
 import { captureCloudBaseline, mergeCloudTable, normalizeCloudBaseline, type CloudBaseline } from './cloudMerge';
 import { CHAVES_LOCAIS_REMOVIDAS, apagarDeVez, aplicarExclusoes, criarExclusao, marcaRestaurada, restaurarExclusao, semTabelasRemovidas, type ExclusaoRegistro } from './cloud/exclusoes';
 import { protegerContraEncolhimento } from './cloud/protecaoEncolhimento';
+import { manterSeIgual, prepararTrocaDeListas, reaproveitarIguais, type MemoriaDoDownload } from './cloud/reaproveitarIguais';
 import { MENSAGEM_NUVEM_OCUPADA, esperaDoReenvio } from './cloud/esperaReenvio';
 import { criarEnvioSerializado } from './cloud/envioSerializado';
 import { descreverSalvamento } from './cloud/estadoSalvamento';
@@ -550,6 +551,7 @@ export default function App() {
   // persistida: sem ela, recarregar a página apagava a memória da exclusão e a
   // mesclagem seguinte trazia o registro remoto de volta.
   const cloudBaselineRef = useRef<CloudBaseline | undefined>(readPersistedCloudBaseline());
+  const ultimoDownloadRef = useRef<MemoriaDoDownload>(new Map());
   const [isAutoSyncEnabled, setIsAutoSyncEnabled] = useState<boolean>(true);
   const [lastCloudSync, setLastCloudSync] = useState<string>('');
   currentUserRoleRef.current = currentUserRole;
@@ -1304,14 +1306,16 @@ export default function App() {
         // está nele é semente ou sobra de uma cópia que perdeu as marcas. Vale a
         // nuvem como está; manter "novidades" daqui repetia lançamentos na nuvem.
         const copiaLocalConfiavel = !localStorage.getItem(AGUARDANDO_PRIMEIRO_DOWNLOAD);
+        // Lida uma vez só para as duas regras abaixo (cada leitura decodificava ~17 MB).
+        const copiaLocalGuardada = copiaLocalConfiavel ? comMarcasLocaisDaNuvem(readStoredCloudTables(), remoteExclusoes, marcasSoDaNuvem(currentUserRoleRef.current)) : {};
         // O que este aparelho criou e ainda não subiu fica, e sobe logo depois (C5).
         const { retrato: comNovidades, mantidas: novidadesMantidas } = copiaLocalConfiavel
-          ? manterNovidadesLocais(data, comMarcasLocaisDaNuvem(readStoredCloudTables(), remoteExclusoes, marcasSoDaNuvem(currentUserRoleRef.current)), cloudBaselineRef.current)
+          ? manterNovidadesLocais(data, copiaLocalGuardada, cloudBaselineRef.current)
           : { retrato: data, mantidas: [] };
         Object.assign(data, comNovidades);
         // O que foi editado aqui e ainda não subiu fica com a versão daqui (A13).
         const { retrato: comEdicoes, editadas: edicoesMantidas } = copiaLocalConfiavel
-          ? manterEdicoesLocais(data, comMarcasLocaisDaNuvem(readStoredCloudTables(), remoteExclusoes, marcasSoDaNuvem(currentUserRoleRef.current)), assinaturasConhecidas)
+          ? manterEdicoesLocais(data, copiaLocalGuardada, assinaturasConhecidas)
           : { retrato: data, editadas: [] };
         Object.assign(data, comEdicoes);
         // O que volta para a versão da nuvem (gestão, no aparelho do operador) não é anunciado como mantido.
@@ -1339,15 +1343,12 @@ export default function App() {
           ? new Date().toLocaleString('pt-BR')
           : syncDate.toLocaleString('pt-BR');
         
+        const { textos: textosBaixados, trocar: trocarLista } = prepararTrocaDeListas(data, CLOUD_STORAGE_KEYS.map(([chave]) => chave), ultimoDownloadRef.current);
         // Grava primeiro como um único conjunto recuperável. Se o navegador
         // estiver sem espaço, nenhuma tabela é deixada pela metade.
         try {
           commitStorageBatch(localStorage, [
-            ...CLOUD_STORAGE_KEYS.flatMap(([dataKey, storageKey]) => (
-              Array.isArray(data[dataKey])
-                ? [{ key: storageKey, value: JSON.stringify(data[dataKey]) }]
-                : []
-            )),
+            ...CLOUD_STORAGE_KEYS.flatMap(([dataKey, key]) => (textosBaixados.has(dataKey) ? [{ key, value: textosBaixados.get(dataKey)! }] : [])),
             ...(Array.isArray(data.estacaLotes) || Array.isArray(data.estacaCravacoes)
               ? [{
                   key: 'renea_controle_estacas',
@@ -1369,145 +1370,145 @@ export default function App() {
 
         // Só atualiza o React depois de toda a persistência local concluir.
         if (Object.hasOwn(data, 'empresas')) {
-          setEmpresas(normalizeRuntimeCollection<Empresa>(data.empresas));
+          setEmpresas(atual => trocarLista('empresas', atual, normalizeRuntimeCollection<Empresa>(data.empresas)));
         }
         if (Object.hasOwn(data, 'obras')) {
-          setObras(normalizeRuntimeCollection<ObraLocal>(data.obras));
+          setObras(atual => trocarLista('obras', atual, normalizeRuntimeCollection<ObraLocal>(data.obras)));
         }
         if (Object.hasOwn(data, 'equipamentos')) {
-          setEquipamentos(normalizeRuntimeCollection<Equipamento>(data.equipamentos));
+          setEquipamentos(atual => trocarLista('equipamentos', atual, normalizeRuntimeCollection<Equipamento>(data.equipamentos)));
         }
         if (Object.hasOwn(data, 'funcionarios')) {
-          setFuncionarios(normalizeRuntimeCollection<Funcionario>(data.funcionarios));
+          setFuncionarios(atual => trocarLista('funcionarios', atual, normalizeRuntimeCollection<Funcionario>(data.funcionarios)));
         }
         if (Object.hasOwn(data, 'motoristasOperacionais')) {
-          setMotoristasOperacionais(normalizeRuntimeCollection<Funcionario>(data.motoristasOperacionais));
+          setMotoristasOperacionais(atual => trocarLista('motoristasOperacionais', atual, normalizeRuntimeCollection<Funcionario>(data.motoristasOperacionais)));
         }
         if (Object.hasOwn(data, 'comboios')) {
-          setComboios(normalizeRuntimeCollection<Comboio>(data.comboios));
+          setComboios(atual => trocarLista('comboios', atual, normalizeRuntimeCollection<Comboio>(data.comboios)));
         }
         if (Object.hasOwn(data, 'canteiros')) {
-          setCanteiros(normalizeRuntimeCollection<Canteiro>(data.canteiros));
+          setCanteiros(atual => trocarLista('canteiros', atual, normalizeRuntimeCollection<Canteiro>(data.canteiros)));
         }
         if (Object.hasOwn(data, 'combustiveis')) {
-          setCombustiveis(normalizeRuntimeCollection<TipoCombustivel>(data.combustiveis));
+          setCombustiveis(atual => trocarLista('combustiveis', atual, normalizeRuntimeCollection<TipoCombustivel>(data.combustiveis)));
         }
         if (Object.hasOwn(data, 'lubrificantes')) {
-          setLubrificantes(normalizeRuntimeCollection<ProdutoLubrificacao>(data.lubrificantes));
+          setLubrificantes(atual => trocarLista('lubrificantes', atual, normalizeRuntimeCollection<ProdutoLubrificacao>(data.lubrificantes)));
         }
         if (Object.hasOwn(data, 'etapas')) {
-          setEtapas(normalizeRuntimeCollection<EtapaServico>(data.etapas));
+          setEtapas(atual => trocarLista('etapas', atual, normalizeRuntimeCollection<EtapaServico>(data.etapas)));
         }
         if (Object.hasOwn(data, 'abastecimentos')) {
-          setAbastecimentos(normalizeRuntimeCollection<Abastecimento>(data.abastecimentos));
+          setAbastecimentos(atual => trocarLista('abastecimentos', atual, normalizeRuntimeCollection<Abastecimento>(data.abastecimentos)));
         }
         if (Object.hasOwn(data, 'lubrificacoes')) {
-          setLubrificacoes(normalizeRuntimeCollection<Lubrificacao>(data.lubrificacoes));
+          setLubrificacoes(atual => trocarLista('lubrificacoes', atual, normalizeRuntimeCollection<Lubrificacao>(data.lubrificacoes)));
         }
         if (Object.hasOwn(data, 'listasPresenca')) {
-          setListasPresenca(normalizePresenceLists(data.listasPresenca));
+          setListasPresenca(atual => trocarLista('listasPresenca', atual, normalizePresenceLists(data.listasPresenca)));
         }
         if (Object.hasOwn(data, 'ordensServico')) {
-          setOrdensServico(normalizeRuntimeCollection<OrdemServico>(data.ordensServico));
+          setOrdensServico(atual => trocarLista('ordensServico', atual, normalizeRuntimeCollection<OrdemServico>(data.ordensServico)));
         }
         if (Object.hasOwn(data, 'checklists')) {
-          setChecklists(normalizeRuntimeCollection<ChecklistEquipamento>(data.checklists));
+          setChecklists(atual => trocarLista('checklists', atual, normalizeRuntimeCollection<ChecklistEquipamento>(data.checklists)));
         }
         if (Object.hasOwn(data, 'apontamentosOperacionais')) {
-          setApontamentosOperacionais(normalizeRuntimeCollection<ApontamentoOperacional>(data.apontamentosOperacionais));
+          setApontamentosOperacionais(atual => trocarLista('apontamentosOperacionais', atual, normalizeRuntimeCollection<ApontamentoOperacional>(data.apontamentosOperacionais)));
         }
         if (Object.hasOwn(data, 'registrosDds')) {
-          setRegistrosDds(normalizeRuntimeCollection<RegistroDDS>(data.registrosDds));
+          setRegistrosDds(atual => trocarLista('registrosDds', atual, normalizeRuntimeCollection<RegistroDDS>(data.registrosDds)));
         }
         if (Object.hasOwn(data, 'treinamentos')) {
-          setTreinamentos(normalizeRuntimeCollection<Treinamento>(data.treinamentos));
+          setTreinamentos(atual => trocarLista('treinamentos', atual, normalizeRuntimeCollection<Treinamento>(data.treinamentos)));
         }
         if (Object.hasOwn(data, 'frentesServico')) {
-          setFrentesServico(normalizeRuntimeCollection<FrenteServico>(data.frentesServico));
+          setFrentesServico(atual => trocarLista('frentesServico', atual, normalizeRuntimeCollection<FrenteServico>(data.frentesServico)));
         }
         if (Object.hasOwn(data, 'cargos')) {
-          setCargos(normalizeRuntimeCollection<Cargo>(data.cargos));
+          setCargos(atual => trocarLista('cargos', atual, normalizeRuntimeCollection<Cargo>(data.cargos)));
         }
         if (Object.hasOwn(data, 'diariosObra')) {
-          setDiariosObra(normalizeRuntimeCollection<DiarioObra>(data.diariosObra));
+          setDiariosObra(atual => trocarLista('diariosObra', atual, normalizeRuntimeCollection<DiarioObra>(data.diariosObra)));
         }
         if (Object.hasOwn(data, 'solicitacoes')) {
-          setSolicitacoes(normalizeRuntimeCollection<Solicitacao>(data.solicitacoes));
+          setSolicitacoes(atual => trocarLista('solicitacoes', atual, normalizeRuntimeCollection<Solicitacao>(data.solicitacoes)));
         }
         if (Object.hasOwn(data, 'pessoasSuprimentos')) {
-          setPessoasSuprimentos(normalizeRuntimeCollection<PessoaSuprimentos>(data.pessoasSuprimentos));
+          setPessoasSuprimentos(atual => trocarLista('pessoasSuprimentos', atual, normalizeRuntimeCollection<PessoaSuprimentos>(data.pessoasSuprimentos)));
         }
         if (Object.hasOwn(data, 'servicosObra')) {
-          setServicosObra(normalizeRuntimeCollection<ServicoObra>(data.servicosObra));
+          setServicosObra(atual => trocarLista('servicosObra', atual, normalizeRuntimeCollection<ServicoObra>(data.servicosObra)));
         }
         if (Object.hasOwn(data, 'producaoRegistros')) {
-          setProducaoRegistros(normalizeRuntimeCollection<RegistroProducao>(data.producaoRegistros));
+          setProducaoRegistros(atual => trocarLista('producaoRegistros', atual, normalizeRuntimeCollection<RegistroProducao>(data.producaoRegistros)));
         }
         if (Object.hasOwn(data, 'planejamentoItens')) {
-          setPlanejamentoItens(normalizeRuntimeCollection<PlanejamentoItem>(data.planejamentoItens));
+          setPlanejamentoItens(atual => trocarLista('planejamentoItens', atual, normalizeRuntimeCollection<PlanejamentoItem>(data.planejamentoItens)));
         }
         if (Object.hasOwn(data, 'modelosFvs')) {
-          setModelosFvs(normalizeRuntimeCollection<ModeloFvs>(data.modelosFvs));
+          setModelosFvs(atual => trocarLista('modelosFvs', atual, normalizeRuntimeCollection<ModeloFvs>(data.modelosFvs)));
         }
         if (Object.hasOwn(data, 'fichasFvs')) {
-          setFichasFvs(normalizeRuntimeCollection<FichaVerificacaoServico>(data.fichasFvs));
+          setFichasFvs(atual => trocarLista('fichasFvs', atual, normalizeRuntimeCollection<FichaVerificacaoServico>(data.fichasFvs)));
         }
         if (Object.hasOwn(data, 'inspecoes')) {
-          setInspecoes(normalizeRuntimeCollection<Inspecao>(data.inspecoes));
+          setInspecoes(atual => trocarLista('inspecoes', atual, normalizeRuntimeCollection<Inspecao>(data.inspecoes)));
         }
         if (Object.hasOwn(data, 'naoConformidades')) {
-          setNaoConformidades(normalizeRuntimeCollection<NaoConformidade>(data.naoConformidades));
+          setNaoConformidades(atual => trocarLista('naoConformidades', atual, normalizeRuntimeCollection<NaoConformidade>(data.naoConformidades)));
         }
         if (Object.hasOwn(data, 'medicoes')) {
-          setMedicoes(normalizeRuntimeCollection<Medicao>(data.medicoes));
+          setMedicoes(atual => trocarLista('medicoes', atual, normalizeRuntimeCollection<Medicao>(data.medicoes)));
         }
         if (Object.hasOwn(data, 'documentos')) {
-          setDocumentos(normalizeRuntimeCollection<DocumentoArquivo>(data.documentos));
+          setDocumentos(atual => trocarLista('documentos', atual, normalizeRuntimeCollection<DocumentoArquivo>(data.documentos)));
         }
         if (Object.hasOwn(data, 'ocorrencias')) {
-          setOcorrencias(normalizeRuntimeCollection<Ocorrencia>(data.ocorrencias));
+          setOcorrencias(atual => trocarLista('ocorrencias', atual, normalizeRuntimeCollection<Ocorrencia>(data.ocorrencias)));
         }
         if (Object.hasOwn(data, 'lancamentosCusto')) {
-          setLancamentosCusto(normalizeRuntimeCollection<LancamentoCusto>(data.lancamentosCusto));
+          setLancamentosCusto(atual => trocarLista('lancamentosCusto', atual, normalizeRuntimeCollection<LancamentoCusto>(data.lancamentosCusto)));
         }
         if (Object.hasOwn(data, 'orcamentoItens')) {
-          setOrcamentoItens(normalizeRuntimeCollection<OrcamentoItem>(data.orcamentoItens));
+          setOrcamentoItens(atual => trocarLista('orcamentoItens', atual, normalizeRuntimeCollection<OrcamentoItem>(data.orcamentoItens)));
         }
         if (Object.hasOwn(data, 'modelosChecklist')) {
           const modelosNuvem = normalizeRuntimeCollection<ModeloChecklist>(data.modelosChecklist);
-          if (modelosNuvem[0]) setModeloChecklist(modelosNuvem[0]);
+          if (modelosNuvem[0]) setModeloChecklist(atual => manterSeIgual(atual, modelosNuvem[0]));
         }
         if (Object.hasOwn(data, 'gruposEquipe')) {
-          setGruposEquipe(normalizeTeamGroups(data.gruposEquipe));
+          setGruposEquipe(atual => trocarLista('gruposEquipe', atual, normalizeTeamGroups(data.gruposEquipe)));
         }
         if (Object.hasOwn(data, 'presencasLink')) {
-          setPresencasLink(normalizeRuntimeCollection<PresencaApontamento>(data.presencasLink));
+          setPresencasLink(atual => trocarLista('presencasLink', atual, normalizeRuntimeCollection<PresencaApontamento>(data.presencasLink)));
         }
         if (Object.hasOwn(data, 'historicoPresencas')) {
-          setHistoricoPresencas(normalizeRuntimeCollection<HistoricoPresenca>(data.historicoPresencas));
+          setHistoricoPresencas(atual => trocarLista('historicoPresencas', atual, normalizeRuntimeCollection<HistoricoPresenca>(data.historicoPresencas)));
         }
         if (Object.hasOwn(data, 'controleEquipamentosDiario')) {
-          setControleEquipamentosDiario(normalizeRuntimeCollection<ControleEquipamentoDiario>(data.controleEquipamentosDiario));
+          setControleEquipamentosDiario(atual => trocarLista('controleEquipamentosDiario', atual, normalizeRuntimeCollection<ControleEquipamentoDiario>(data.controleEquipamentosDiario)));
         }
         if (Object.hasOwn(data, 'periodosArquivados')) {
-          setPeriodosArquivados(normalizeRuntimeCollection<PeriodoArquivado>(data.periodosArquivados));
+          setPeriodosArquivados(atual => trocarLista('periodosArquivados', atual, normalizeRuntimeCollection<PeriodoArquivado>(data.periodosArquivados)));
         }
         if (Array.isArray(data.estacaLotes) || Array.isArray(data.estacaCravacoes)) {
-          setControleEstacas({
+          setControleEstacas(atual => manterSeIgual(atual, {
             lotes: Array.isArray(data.estacaLotes) ? data.estacaLotes : [],
             cravacoes: Array.isArray(data.estacaCravacoes) ? data.estacaCravacoes : [],
-          });
+          }));
         }
       if (Object.hasOwn(data, 'historyLogs')) {
         const restoredHistory = normalizeRuntimeCollection<HistoryLog>(data.historyLogs);
-        setHistoryLogs(restoredHistory);
+        setHistoryLogs(atual => trocarLista('historyLogs', atual, restoredHistory));
         writeStorageValue(localStorage, 'renea_history_logs', JSON.stringify(restoredHistory));
       }
       if (Array.isArray(data.exclusoes)) {
-        setExclusoes(data.exclusoes as ExclusaoRegistro[]);
+        setExclusoes(atual => trocarLista('exclusoes', atual, data.exclusoes as ExclusaoRegistro[]));
       }
       if (Array.isArray(data.vinculosOperadorEquipamento)) {
-        setVinculosOperadorEquipamento(data.vinculosOperadorEquipamento);
+        setVinculosOperadorEquipamento(atual => reaproveitarIguais(atual, data.vinculosOperadorEquipamento as VinculoOperadorEquipamento[]));
         writeStorageValue(localStorage, 'renea_vinculos_operador_equipamento', JSON.stringify(data.vinculosOperadorEquipamento));
       }
         
