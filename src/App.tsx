@@ -4127,7 +4127,7 @@ export default function App() {
             title={`${salvamento.detalhe} ${lastCloudSync ? `Última sincronização: ${lastCloudSync}` : 'Ainda sem sincronização nesta sessão.'}`}
           >
             <span aria-hidden="true" className={`size-2.5 rounded-full ${salvamento.ponto === 'verde' ? 'bg-emerald-500' : 'bg-amber-500'}`} />
-            <span className="sr-only">{salvamento.rotulo}</span>
+            <span className="px-1 text-xs font-semibold text-amber-800">{salvamento.curto}</span>
           </div>}
           {salvamento.tentarNovamente && (
             <button type="button" onClick={tentarNovamenteEnvio} className="min-h-11 rounded-full border border-slate-300 bg-white px-3 text-xs font-bold text-slate-800">
