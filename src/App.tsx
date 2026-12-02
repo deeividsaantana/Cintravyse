@@ -2002,8 +2002,8 @@ export default function App() {
     travados: Array<{ id: string; rotulo: string; usos: UsoRegistro[] }>;
     mensagem?: string;
   } => {
-    if (!pode(currentUserRole, 'cadastros', 'excluir')) {
-      return { excluidos: [], travados: [], mensagem: 'Só o administrador pode excluir cadastros.' };
+    if (!meuAcesso.ehDev) {
+      return { excluidos: [], travados: [], mensagem: 'Só o dono do sistema pode excluir cadastros.' };
     }
     const alvo = tabelasCadastro()[tabela];
     if (!alvo) return { excluidos: [], travados: [], mensagem: 'Este tipo de cadastro não pode ser excluído por aqui.' };
@@ -2024,7 +2024,7 @@ export default function App() {
 
   const handleExcluirCadastro = (tabela: string, id: string, rotulo: string): { ok: true; exclusaoId: string } | { ok: false; usos: UsoRegistro[]; mensagem?: string } => {
     const alvo = tabelasCadastro()[tabela];
-    if (pode(currentUserRole, 'cadastros', 'excluir') && !alvo?.lista.some(x => x.id === id)) {
+    if (meuAcesso.ehDev && !alvo?.lista.some(x => x.id === id)) {
       return { ok: false, usos: [], mensagem: 'Este cadastro não existe mais neste aparelho.' };
     }
     const resultado = handleExcluirCadastros(tabela, [{ id, rotulo }]);
@@ -2099,8 +2099,8 @@ export default function App() {
    * para nenhum aparelho publicar o cadastro de volta. Não tem desfazer.
    */
   const handleApagarDeVez = (exclusaoIds: string[]): { ok: boolean; mensagem: string } => {
-    if (!pode(currentUserRole, 'cadastros', 'excluir')) {
-      return { ok: false, mensagem: 'Só o administrador pode excluir de vez.' };
+    if (!meuAcesso.ehDev) {
+      return { ok: false, mensagem: 'Só o dono do sistema pode excluir de vez.' };
     }
     const pedidos = new Set(exclusaoIds);
     const alvos = exclusoes.filter(item => pedidos.has(item.id) && !marcaRestaurada(item) && !item.apagadoEm);
@@ -2713,7 +2713,7 @@ export default function App() {
    * quem não pode; a recusa aqui vale para qualquer outro caminho até a ação.
    */
   const podeExcluirLancamento = pode(currentUserRole, 'lancamentos', 'excluir');
-  const podeExcluirCadastro = pode(currentUserRole, 'cadastros', 'excluir');
+  const podeExcluirCadastro = meuAcesso.ehDev;
   const exclusaoRecusada = (permitido: boolean) => {
     if (permitido) return false;
     registrarFalha('Exclusão não permitida', 'Só o administrador pode excluir. Peça a ele.');
@@ -4303,7 +4303,7 @@ export default function App() {
                 historyLogs={historyLogs}
                 exclusoes={exclusoes}
                 podeEditar={pode(currentUserRole, 'cadastros', 'editar')}
-                podeExcluir={pode(currentUserRole, 'cadastros', 'excluir')}
+                podeExcluir={meuAcesso.ehDev}
                 pedidoNovoColaborador={pedidoNovoColaborador}
                 pedidoEquipes={pedidoEquipes}
                 gruposEquipe={gruposEquipe}
@@ -4485,7 +4485,7 @@ export default function App() {
                     onSave={handleSaveControleEquipamentoDiario}
                     onSaveMany={handleSaveControleEquipamentosEmLote}
                     onDeleteMany={podeExcluirLancamento ? ids => handleDeleteControleEquipamentosDiario(ids, true) : undefined}
-                    podeRemover={pode(currentUserRole, 'cadastros', 'excluir')}
+                    podeRemover={meuAcesso.ehDev}
                     onRemoverEquipamentos={handleRemoverEquipamentosDoQuadro}
                     onNavigate={navigateTo}
                     podeAbrir={podeAbrir}
