@@ -330,10 +330,16 @@ export default function QuadroFrota({ equipamentos, registros, gruposEquipe, aba
             );
           })}
         </div>
-          {podeEditar && (
-            <button type="button" onClick={atualizarPendentes} disabled={pendentes.length === 0} className={`${BOTAO_PRIMARIO} w-full px-4 lg:w-auto lg:shrink-0`} data-testid="quadro-acao-principal">
-              {pendentes.length === 0 ? <CheckCircle2 className="size-5" aria-hidden="true" /> : <Truck className="size-5" aria-hidden="true" />}
-              {pendentes.length === 0 ? 'Tudo lançado no dia' : `Lançar ${pendentes.length} sem lançamento`}
+          {podeEditar && pendentes.length === 0 && (
+            <p role="status" className="flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-800 ring-1 ring-emerald-600/20 ring-inset lg:w-auto lg:shrink-0" data-testid="quadro-tudo-lancado">
+              <CheckCircle2 className="size-5" aria-hidden="true" />
+              Tudo lançado no dia
+            </p>
+          )}
+          {podeEditar && pendentes.length > 0 && (
+            <button type="button" onClick={atualizarPendentes} className={`${BOTAO_PRIMARIO} w-full px-4 lg:w-auto lg:shrink-0`} data-testid="quadro-acao-principal">
+              <Truck className="size-5" aria-hidden="true" />
+              {`Lançar ${pendentes.length} sem lançamento`}
             </button>
           )}
         </div>
