@@ -8,6 +8,7 @@
  * No modo de seleção o arrastar fica desligado: tocar na ficha marca ou
  * desmarca, para mover/excluir várias máquinas de uma vez pela barra de ações.
  */
+import { memo } from 'react';
 import { useDraggable } from '@dnd-kit/core';
 import { Check, GripVertical } from 'lucide-react';
 import { CartaoEquipamento } from './CartaoEquipamento';
@@ -30,14 +31,18 @@ interface Props {
  */
 export const ARRASTANDO = 'scale-[1.04] rotate-[1.5deg] motion-reduce:rotate-0 cursor-grabbing shadow-[0_24px_40px_-18px_rgba(15,40,31,0.5)] ring-2 ring-emerald-400';
 
+/**
+ * Ícone da alça criado uma vez só. No arrastar o dnd-kit redesenha todas as
+ * fichas a cada passo do mouse; com a frota real (~316 máquinas) o ícone
+ * redesenhado em cada uma era o maior custo do arrastar (01/12/2026).
+ */
+const ICONE_ALCA = <GripVertical className="size-4" aria-hidden="true" />;
+
 export function CartaoArrastavel({ cartao, podeArrastar, onAbrir, modoSelecao, selecionado, onAlternarSelecao }: Props) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, isDragging } = useDraggable({
     id: cartao.equipamentoId,
     disabled: !podeArrastar || modoSelecao,
   });
-  const style = transform
-    ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`, zIndex: 30 }
-    : undefined;
   if (modoSelecao) {
     return (
       <div data-testid={`quadro-arrastar-${cartao.prefixo}`} className="relative">
@@ -51,6 +56,28 @@ export function CartaoArrastavel({ cartao, podeArrastar, onAbrir, modoSelecao, s
       </div>
     );
   }
+  return (
+    <FichaArrastavel
+      cartao={cartao} onAbrir={onAbrir} podeArrastar={podeArrastar} isDragging={isDragging}
+      x={transform?.x} y={transform?.y} setNodeRef={setNodeRef} setActivatorNodeRef={setActivatorNodeRef} attributes={attributes} listeners={listeners}
+    />
+  );
+}
+
+type Arraste = ReturnType<typeof useDraggable>;
+
+/**
+ * A ficha em si, em memo: a cada passo do mouse o dnd-kit redesenha todas as
+ * fichas, mas só a que está na mão muda (posição). Com a frota real (~316
+ * máquinas) as outras deixam de se redesenhar (01/12/2026).
+ */
+const FichaArrastavel = memo(function FichaArrastavel({ cartao, onAbrir, podeArrastar, isDragging, x, y, setNodeRef, setActivatorNodeRef, attributes, listeners }: {
+  cartao: CartaoFrota; onAbrir: () => void; podeArrastar: boolean; isDragging: boolean; x?: number; y?: number;
+  setNodeRef: Arraste['setNodeRef']; setActivatorNodeRef: Arraste['setActivatorNodeRef']; attributes: Arraste['attributes']; listeners: Arraste['listeners'];
+}) {
+  // will-change: a ficha na mão vira camada própria e só desliza; sem ele o
+  // navegador repintava e remontava as camadas do quadro inteiro a cada passo.
+  const style = x !== undefined && y !== undefined ? { transform: `translate3d(${x}px, ${y}px, 0)`, zIndex: 30, willChange: 'transform' } : undefined;
   return (
     <div
       ref={setNodeRef}
@@ -71,9 +98,9 @@ export function CartaoArrastavel({ cartao, podeArrastar, onAbrir, modoSelecao, s
           data-testid={`quadro-alca-${cartao.prefixo}`}
           className={`absolute inset-y-0 right-0 grid w-6 cursor-grab sm:w-7 touch-none place-items-center rounded-r-lg text-slate-500 transition hover:bg-emerald-50 hover:text-[#176b4d] active:cursor-grabbing ${FOCO}`}
         >
-          <GripVertical className="size-4" aria-hidden="true" />
+          {ICONE_ALCA}
         </button>
       )}
     </div>
   );
-}
+});
