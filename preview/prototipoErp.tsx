@@ -3,6 +3,17 @@ import { useMemo, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import {
+  CalendarRange,
+  ChartPie,
+  CloudRain,
+  FilePen,
+  FileText,
+  FolderPlus,
+  Hammer,
+  LayoutGrid,
+  LogOut,
+  ShieldCheck,
+  ShoppingCart,
   Check,
   CheckCircle2,
   ChevronDown,
@@ -27,7 +38,25 @@ import { Input } from '../src/components/ui/input';
 // Dados de exemplo de uma obra rodoviária. Nenhuma regra ou dado real muda.
 // Cada aba é clicável: linhas abrem a ficha ao lado (ou embaixo, no celular) com ações.
 
-type Aba = 'painel' | 'equipamentos' | 'cronograma' | 'presenca' | 'combustivel' | 'compras';
+type Aba = string;
+
+// Menu real do Cintravyse (print enviado pelo Deivid em 02/12/2026). Só as telas com protótipo abrem conteúdo.
+const IMPLEMENTADAS = ['painel', 'equipamentos', 'cronograma', 'presenca', 'combustivel', 'compras'];
+const NAV: { id: string; rotulo: string; icone: LucideIcon; grupo: string }[] = [
+  { id: 'painel', rotulo: 'Painel', icone: LayoutGrid, grupo: 'Operação' },
+  { id: 'presenca', rotulo: 'Presença', icone: Users, grupo: 'Operação' },
+  { id: 'cronograma', rotulo: 'Programação', icone: CalendarRange, grupo: 'Operação' },
+  { id: 'estacas', rotulo: 'Estacas', icone: Hammer, grupo: 'Operação' },
+  { id: 'pluviometro', rotulo: 'Pluviômetro', icone: CloudRain, grupo: 'Operação' },
+  { id: 'equipamentos', rotulo: 'Frotas e Manutenção', icone: Truck, grupo: 'Frotas' },
+  { id: 'combustivel', rotulo: 'Combustível', icone: Fuel, grupo: 'Frotas' },
+  { id: 'compras', rotulo: 'Solicitações e Compras', icone: ShoppingCart, grupo: 'Suprimentos' },
+  { id: 'contratacao', rotulo: 'Contratação', icone: FilePen, grupo: 'Pessoas' },
+  { id: 'cadastros', rotulo: 'Cadastros', icone: FolderPlus, grupo: 'Pessoas' },
+  { id: 'relatorios', rotulo: 'Relatórios', icone: FileText, grupo: 'Gestão' },
+  { id: 'dashboards', rotulo: 'Dashboards', icone: ChartPie, grupo: 'Gestão' },
+  { id: 'dev', rotulo: 'Dev', icone: ShieldCheck, grupo: 'Desenvolvimento' },
+];
 
 const ABAS: { id: Aba; rotulo: string; icone: LucideIcon; grupo: string; resumo: string; oQueFazer: string }[] = [
   { id: 'painel', rotulo: 'Painel da obra', icone: Gauge, grupo: 'Obra', resumo: 'Rodovia Eixo Norte · Lote 2 · quarta-feira, 2 de dezembro', oQueFazer: 'Veja o que aconteceu hoje e toque em uma equipe pendente para lançar.' },
@@ -144,7 +173,7 @@ export default function PrototipoErp() {
   const [compras, setCompras] = useState(COMPRAS_INICIAIS);
 
   const raiz = useRef<HTMLDivElement>(null);
-  const atual = ABAS.find((a) => a.id === aba)!;
+  const atual = ABAS.find((a) => a.id === aba) ?? { id: aba, rotulo: NAV.find((n) => n.id === aba)?.rotulo ?? 'Cintravyse', resumo: 'Tela do menu real', oQueFazer: 'Esta tela entra numa próxima etapa do redesenho, no mesmo padrão.', icone: LayoutGrid, grupo: '' };
 
   useGSAP(
     () => {
@@ -296,6 +325,16 @@ export default function PrototipoErp() {
 
   // ---------- Telas ----------
   const Conteudo = (() => {
+    if (!IMPLEMENTADAS.includes(aba)) {
+      return (
+        <Cartao blocoAnimado>
+          <div className="grid gap-2 p-6 text-center">
+            <p className="text-sm font-semibold text-slate-900">{atual.rotulo} entra na próxima etapa</p>
+            <p className="text-sm text-slate-500">Esta tela ainda não tem protótipo aprovado. Quando for redesenhada, ela segue o mesmo padrão das outras.</p>
+          </div>
+        </Cartao>
+      );
+    }
     if (aba === 'painel') {
       return (
         <div className="grid gap-5">
@@ -533,25 +572,44 @@ export default function PrototipoErp() {
   })();
 
   const Navegacao = (
-    <nav aria-label="Menu de módulos" className="flex h-full flex-col gap-5 overflow-y-auto px-3 py-4">
-      {['Obra', 'Equipes', 'Suprimentos'].map((grupo) => (
-        <div key={grupo}>
-          <p className="px-3 pb-1.5 text-[11px] font-semibold tracking-[0.08em] text-slate-400 uppercase">{grupo}</p>
-          <ul className="grid gap-0.5">
-            {ABAS.filter((a) => a.grupo === grupo).map((a) => {
-              const ativo = a.id === aba;
-              return (
-                <li key={a.id}>
-                  <button type="button" aria-current={ativo ? 'page' : undefined} onClick={() => irPara(a.id)} className={`flex h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-sm transition-colors ${ativo ? 'bg-green-50 font-semibold text-green-800' : 'text-slate-700 hover:bg-slate-100'}`}>
-                    <a.icone className={`size-4 shrink-0 ${ativo ? 'text-green-700' : 'text-slate-400'}`} aria-hidden="true" />
-                    <span className="min-w-0 flex-1 truncate">{a.rotulo}</span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+    <nav aria-label="Menu de módulos" className="flex min-h-0 flex-1 flex-col bg-[#0c1812] text-slate-200">
+      <div className="flex-1 overflow-y-auto px-3 py-4">
+        {Array.from(new Set(NAV.map((n) => n.grupo))).map((grupo) => (
+          <div key={grupo} className="mb-4">
+            <p className="px-3 pb-1.5 text-[11px] font-semibold tracking-[0.06em] text-[#7d9188] uppercase">{grupo}</p>
+            <ul className="grid gap-0.5">
+              {NAV.filter((n) => n.grupo === grupo).map((n) => {
+                const ativo = n.id === aba;
+                return (
+                  <li key={n.id}>
+                    <button
+                      type="button"
+                      aria-current={ativo ? 'page' : undefined}
+                      onClick={() => irPara(n.id)}
+                      className={`flex h-10 w-full items-center gap-3 rounded-lg px-3 text-left text-sm transition-colors ${
+                        ativo ? 'bg-[#173b2b] font-semibold text-white ring-1 ring-emerald-500/40' : 'text-slate-300 hover:bg-white/5'
+                      }`}
+                    >
+                      <n.icone className={`size-4 shrink-0 ${ativo ? 'text-emerald-400' : 'text-slate-400'}`} aria-hidden="true" />
+                      <span className="min-w-0 flex-1 truncate">{n.rotulo}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <div className="flex items-center gap-3 border-t border-white/10 px-4 py-3">
+        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-emerald-600 text-xs font-semibold text-white">DB</span>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-medium text-white">Deivid Brandão</p>
+          <p className="truncate text-xs text-slate-400">Administrador</p>
         </div>
-      ))}
+        <button type="button" aria-label="Sair" className="grid size-8 place-items-center rounded-md text-slate-400 hover:bg-white/10 hover:text-white">
+          <LogOut className="size-4" aria-hidden="true" />
+        </button>
+      </div>
     </nav>
   );
 
@@ -585,7 +643,7 @@ export default function PrototipoErp() {
       )}
 
       <div className="grid md:grid-cols-[232px_minmax(0,1fr)]">
-        <aside className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] border-r border-slate-200 bg-white md:block"><div className="border-b border-slate-200 px-4 py-3.5"><MarcaProduto /></div>{Navegacao}</aside>
+        <aside className="sticky top-14 hidden h-[calc(100dvh-3.5rem)] md:block"><div className="flex h-full flex-col"><div className="bg-[#0c1812] px-4 pt-4 pb-3"><MarcaProduto claro /></div>{Navegacao}</div></aside>
 
         <main className="min-w-0 px-4 pt-5 pb-28 md:px-8 md:pt-7 md:pb-12">
           <div className="mb-5 flex flex-wrap items-end justify-between gap-4" data-bloco>
