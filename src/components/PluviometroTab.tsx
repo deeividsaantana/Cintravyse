@@ -266,7 +266,7 @@ export default function PluviometroTab({ diarios, obras, responsavel, podeEditar
           <button type="button" onClick={() => setAviso('')} className={`rounded px-1.5 py-0.5 text-[#5b6870] hover:text-slate-900 ${FOCO}`}>Fechar</button>
         </div>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-[#f7f8f6] px-3.5 py-2" data-testid="pluviometro-faixa-mes">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-3.5 py-2" data-testid="pluviometro-faixa-mes">
         <div className="flex flex-wrap items-center gap-2">
           {obras.length > 1 && (
             <label className="flex items-center gap-1.5 text-xs font-semibold text-[#5b6870]">
