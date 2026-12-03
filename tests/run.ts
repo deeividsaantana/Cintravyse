@@ -225,3 +225,4 @@ import './primeiroAcesso.test';
 import './apagarSolicitacoes.test';
 import './pdfUmaFolha.test';
 import './hierarquia.test';
+import './backupBanco.test';
