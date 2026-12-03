@@ -982,7 +982,7 @@ export default function App() {
     };
   }, [isLoggedIn]);
 
-  // Check the real Firestore connection only after authentication.
+  // Confere a conexão real com o Supabase só depois do login.
   useEffect(() => {
     setIsAutoSyncEnabled(true);
     writeStoredFlag(localStorage, STORAGE_KEYS.autoSync, true);

@@ -10,8 +10,17 @@
 ## Stack e limites
 
 - Frontend: React 19, TypeScript, Vite 6 e Tailwind CSS 4.
-- Operação atual: cache local resiliente e sincronização Firebase.
-- Destino gradual: Supabase, conforme `docs/ARQUITETURA_MIGRACAO_SUPABASE.md`.
+- Dados: Supabase (PostgreSQL + Auth) é o banco oficial desde a migração. O
+  Firebase não é mais usado; não proponha voltar a ele nem migrar de novo.
+- O navegador guarda uma cópia de trabalho (localStorage) e envia ao Supabase
+  pelo gateway `src/cloud/cloudSyncGateway.ts`. A maior parte dos módulos mora
+  no bloco único `erp_snapshots`; lançamentos de volume (abastecimentos,
+  controle diário, presenças) já têm linha própria em `erp_registros`.
+- Hospedagem: Render, plano grátis (decisão do dono em 03/12/2026). Backup
+  diário cifrado em `.github/workflows/backup-banco.yml`
+  (`docs/BACKUP_DO_BANCO.md`).
+- Guia da visão do ERP e plano em fases: auditoria de 03/12/2026 na pasta do
+  projeto (`frontend-erp/auditoria-03-12/`).
 - Não migre framework nem reescreva o app inteiro.
 - Não importe SDKs de banco diretamente em componentes de tela.
 - Nunca exponha conta de serviço, `service_role`, token privado ou credencial em
@@ -27,15 +36,13 @@
 - Links públicos precisam manter token, idempotência, limite de requisições e
   caminho leve sem carregar o ERP administrativo.
 
-## Migração de dados
+## Mudanças no banco
 
-- `firebase`: estado de produção padrão.
-- `dual-write`: Firebase autoritativo e Supabase como espelho de homologação.
-- `supabase`: somente depois de provisionar Auth, RLS e reconciliar os dados.
-- Toda tabela normalizada nova precisa de `organization_id`, RLS, autoria,
-  migration versionada, tipo TypeScript e teste de reconciliação.
-- Não remova o caminho antigo na mesma mudança que inicia a primeira escrita de
-  um módulo no provedor novo.
+- Toda tabela nova precisa de `organization_id`, RLS, autoria, migration
+  versionada em `supabase/migrations`, tipo TypeScript e teste.
+- Tirar uma coleção do bloco único é incremental: um módulo por vez, mantendo
+  a leitura antiga funcionando até a nova estar conferida.
+- Nenhuma migration roda em produção sem o ok do dono.
 
 ## Organização do código
 
@@ -43,7 +50,8 @@
 - `src/utils`: regras de domínio puras e testáveis.
 - `src/cloud`: contratos e gateway independente de provedor.
 - `src/supabase`: implementação exclusiva do Supabase.
-- `src/firebase*.ts`: implementação Firebase ainda ativa.
+- `src/modules`: regras de cada módulo (frota, estacas, compras); módulos
+  novos ou refeitos entram aqui.
 - `supabase/migrations`: evolução versionada do banco PostgreSQL.
 - `tests`: contratos operacionais e redes de proteção.
 

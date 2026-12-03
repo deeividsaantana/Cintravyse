@@ -249,7 +249,7 @@ import PessoasPresenca from './components/PessoasPresenca';
 
 Antes de começar Fase 2 (TDD):
 
-- [x] Mapeamento completo (MAPEAMENTO.md) ✅
+- [x] Mapeamento completo (docs/historico/raiz-antiga/MAPEAMENTO.md) ✅
 - [x] Spikes validados (3 arquiteturas testadas) ✅
 - [x] Arquitetura escolhida (Spike 002) ✅
 - [ ] Dependências instaladas (Zustand + React Router)

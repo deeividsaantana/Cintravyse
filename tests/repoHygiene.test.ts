@@ -21,6 +21,15 @@ test('nenhum zip, log, backup ou saída local versionada', { skip: trackedFiles 
   assert.deepEqual(forbidden, []);
 });
 
+// Raiz limpa (auditoria de 03/12/2026): só os quatro guias ficam na raiz.
+// Relatório de fase, prompt ou rascunho vai para docs/.
+const MD_DA_RAIZ = new Set(['AGENTS.md', 'CLAUDE.md', 'CONTRIBUTING.md', 'README.md']);
+
+test('nenhum .md solto na raiz além dos guias', { skip: trackedFiles === null }, () => {
+  const soltos = (trackedFiles ?? []).filter(file => /^[^/]+\.md$/i.test(file) && !MD_DA_RAIZ.has(file));
+  assert.deepEqual(soltos, []);
+});
+
 // Pasta de outra cópia do repositório entra como submódulo sem endereço e
 // derruba o clone de quem baixa os submódulos (o deploy do Netlify era um).
 test('nenhum submódulo solto versionado', { skip: trackedFiles === null }, () => {

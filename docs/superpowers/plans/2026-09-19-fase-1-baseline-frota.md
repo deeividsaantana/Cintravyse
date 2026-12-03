@@ -8,7 +8,7 @@
 
 **Tech Stack:** React 19, TypeScript 5.8, Vite 6, Node test runner, tsx, Firebase local-first sync existente.
 
-**Spec:** `ARCHITECTURE_AUDIT.md`
+**Spec:** `docs/historico/raiz-antiga/ARCHITECTURE_AUDIT.md`
 
 ## Global Constraints
 

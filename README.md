@@ -1,6 +1,6 @@
-# Sistema Renea
+# Cintravyse
 
-Webapp operacional para controle de equipamentos, combustível, materiais, tickets de jazida, apontamentos e presença.
+ERP de gestão de obras (cliente atual: RENEA). Controla frota e manutenção, combustível, programação, estacas, pluviômetro, presença, solicitações e compras, contratação e cadastros.
 
 ## Módulos principais
 
@@ -10,12 +10,12 @@ Webapp operacional para controle de equipamentos, combustível, materiais, ticke
 - Consulta e migração controlada do legado SGE, preservando os dados dos bancos Access antigos.
 - Tickets de liberação e recebimento vinculados, assinatura digital, histórico e impressão em duas vias.
 - Links públicos operacionais para tickets, apontamentos e presença, com rascunhos isolados por aparelho.
-- Sincronização segmentada com Firebase para respeitar o limite de tamanho dos documentos do Firestore.
-- Migração incremental para Supabase por gateway, com Firebase padrão, dual-write de homologação e RLS por organização.
+- Dados no Supabase (PostgreSQL + Auth), com RLS por organização, trava de versão e recusa de envio que apagaria registros.
+- Backup diário cifrado do banco (`docs/BACKUP_DO_BANCO.md`).
 
 ## Executar localmente
 
-Requisitos: Node.js 20 ou superior.
+Requisitos: Node.js 22.
 
 ```bash
 npm install
@@ -32,15 +32,14 @@ npm run build
 
 O deploy de produção roda no Render (`server/index.js` serve o build do frontend e a API de `api/` em `/api/...`, adaptada para Express).
 
-Consulte `docs/INSTRUCOES_CONTAS_FIREBASE.md` e `docs/ARQUITETURA_MIGRACAO_SUPABASE.md`.
+Variáveis de ambiente em `render.yaml`. Banco: `docs/ARQUITETURA_MIGRACAO_SUPABASE.md` (histórico da migração) e `docs/BACKUP_DO_BANCO.md`.
 
 ## Estrutura do repositório
 
-- `src/`: aplicação React (telas em `src/components`, regras puras em `src/utils`).
+- `src/`: aplicação React (telas em `src/components`, regras em `src/utils` e `src/modules`).
 - `preview/`: harness de telas sem login, usado pelos testes E2E.
 - `server/`: servidor Express do Render.
 - `api/`: handlers HTTP da API (links públicos, presença, cadastros), servidos em `/api/`.
-- `functions/`: Cloud Functions do Firebase.
 - `supabase/migrations/`: migrations versionadas do PostgreSQL.
 - `tests/`: contratos operacionais (`npm test`) e E2E (`npm run e2e`).
 - `scripts/`: utilitários de manutenção e testes.
@@ -50,6 +49,5 @@ Consulte `docs/INSTRUCOES_CONTAS_FIREBASE.md` e `docs/ARQUITETURA_MIGRACAO_SUPAB
 - `docs/ARQUITETURA_SISTEMA_INTEGRADO_V3_5.md`: arquitetura atual.
 - `docs/ARQUITETURA_MIGRACAO_SUPABASE.md`: migração gradual para Supabase.
 - `docs/SAAS_DESIGN_SYSTEM.md` e `docs/superpowers/`: padrão visual das telas.
-- `docs/SEGURANCA_FIRESTORE.md`: invariantes de segurança do Firestore.
 - `docs/LEGADO_SGE_CONVERSAO.md` e `docs/ANALISE_BANCOS_ACCESS_SGE.md`: legado SGE.
-- `docs/historico/`: notas de alteração e validação de cada versão (V2.0 a V3.5 e V7).
+- `docs/historico/`: notas de alteração de versões antigas, relatórios de fases antigas (`raiz-antiga/`) e documentos da época do Firebase.
