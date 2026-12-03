@@ -769,7 +769,7 @@ export default function ControleEquipamentosDiarioTab({
                 <p className="mt-0.5 text-sm text-[#5b6870]"><span className="font-semibold text-slate-800 first-letter:uppercase">{diaPorExtenso}</span>: cada máquina, quem operou e a situação. Sai numa folha A4.</p>
               </div>
               <div className="mt-auto grid grid-cols-[minmax(0,1fr)_auto] gap-2 [&>button]:whitespace-nowrap">
-                <button type="button" disabled={Boolean(exporting) || !temLancamentoNoDia} onClick={() => void handlePdf()} className={BOTAO_PRIMARIO} data-testid="frota-relatorio-pdf"><Printer className="size-4" aria-hidden="true" />{exporting === 'pdf' ? 'Gerando…' : 'Imprimir (PDF)'}</button>
+                <button type="button" disabled={Boolean(exporting) || !temLancamentoNoDia} onClick={() => void handlePdf()} className={BOTAO_SECUNDARIO} data-testid="frota-relatorio-pdf"><Printer className="size-4" aria-hidden="true" />{exporting === 'pdf' ? 'Gerando…' : 'Imprimir (PDF)'}</button>
                 <button type="button" disabled={Boolean(exporting) || !temLancamentoNoDia} onClick={() => void handleExcel()} className={BOTAO_SECUNDARIO} data-testid="frota-relatorio-excel"><FileSpreadsheet className="size-4" aria-hidden="true" />{exporting === 'excel' ? 'Gerando…' : 'Excel'}</button>
               </div>
               {!temLancamentoNoDia && <p className="text-xs font-semibold text-[#5b6870]">Nada lançado neste dia. Troque o dia no topo ou toque num dia da lista.</p>}
