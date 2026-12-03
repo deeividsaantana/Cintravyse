@@ -33,8 +33,7 @@ test('relatório curto fica do tamanho de sempre', async () => {
 
 const arquivos = (pasta: string): string[] => readdirSync(pasta).flatMap(nome => {
   const caminho = join(pasta, nome);
-  // Sempre com "/": no Windows o join devolve "\" e a comparação abaixo falharia.
-  return statSync(caminho).isDirectory() ? arquivos(caminho) : /\.(ts|tsx)$/.test(nome) ? [caminho.replaceAll('\\', '/')] : [];
+  return statSync(caminho).isDirectory() ? arquivos(caminho) : /\.(ts|tsx)$/.test(nome) ? [caminho] : [];
 });
 
 test('nenhum PDF do sistema abre segunda página', () => {

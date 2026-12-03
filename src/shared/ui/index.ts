@@ -21,4 +21,3 @@ export { CartaoIndicador, GradeIndicadores, type TomIndicador } from './CartaoIn
 export { TabelaPadrao, type ColunaTabela, type Ordenacao, type SelecaoTabela } from './TabelaPadrao';
 export { cn, statusTone } from './styles';
 export { Avatar } from './Avatar';
-export { VoltarAosRelatorios, NoPainelDoRelatorio, SoParaVer, SoParaGerar, useModoDoPainel, type ModoRelatorio, type ModoDoPainel } from './RelatorioNaAba';

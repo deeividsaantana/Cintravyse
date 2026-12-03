@@ -18,6 +18,9 @@ import {
   FileSpreadsheet,
   Filter,
   History,
+  PieChart,
+  LayoutGrid,
+  List,
   PackagePlus,
   PackageSearch,
   Search,
@@ -26,7 +29,6 @@ import {
 import { Modal, PageHeader, isoDay } from "../shared/ui";
 import { TelaCheia } from "../shared/ui/TelaCheia";
 import { AbasDaTela, idDaAba, type ItemDasAbas } from "../shared/ui/AbasDaTela";
-import { VoltarAosRelatorios, type ModoRelatorio } from "../shared/ui/RelatorioNaAba";
 import { MaisAcoes } from "../shared/ui/MaisAcoes";
 import { TabelaPadrao, type ColunaTabela } from "../shared/ui/TabelaPadrao";
 import {
@@ -42,8 +44,6 @@ import {
   formatarDia,
   numeroBr,
   pessoaDoUsuario,
-  PASSOS_RASTREIO,
-  rastreioDe,
   situacaoDe,
   type Ator,
   type PessoaSuprimentos,
@@ -62,8 +62,6 @@ import {
 } from "../utils/solicitacoesPlanilha";
 import { NovaSolicitacao } from "./solicitacoes/NovaSolicitacao";
 import { DetalheSolicitacao } from "./solicitacoes/DetalheSolicitacao";
-import { PedidosLadoALado } from "./solicitacoes/PedidosLadoALado";
-import { useTelaLarga } from "../shared/hooks/useTelaLarga";
 import { SeloSituacao } from "./solicitacoes/SeloSituacao";
 import { SeloItem } from "./solicitacoes/SeloItem";
 import { CartaoCompraCompacto } from "./solicitacoes/CartaoCompraCompacto";
@@ -97,8 +95,6 @@ interface SolicitacoesTabProps {
   /** Ids e números dos pedidos apagados de vez: a planilha não os traz de volta. */
   apagadas?: ReadonlySet<string>;
   onExcluir?: (id: string) => void;
-  /** Aberta pela guia Relatórios: mostra só o relatório do período. */
-  relatorio?: ModoRelatorio;
 }
 
 type ComSituacao = { sol: Solicitacao; situacao: SituacaoSolicitacao };
@@ -196,20 +192,17 @@ export default function SolicitacoesTab({
   podeApagar = false,
   apagadas,
   onExcluir,
-  relatorio,
 }: SolicitacoesTabProps) {
   const escopo = useRef<HTMLElement>(null);
   const arquivo = useRef<HTMLInputElement>(null);
   const hoje = isoDay(new Date());
-  const [subtela, setSubtela] = useState<Subtela>(relatorio ? "relatorio" : "pedidos");
+  const [subtela, setSubtela] = useState<Subtela>("pedidos");
   const [busca, setBusca] = useState("");
   const [filtro, setFiltro] = useState<Filtro>("abertos");
   const [filtroSolicitante, setFiltroSolicitante] = useState("");
   const [filtroDataInicio, setFiltroDataInicio] = useState("");
   const [filtroDataFim, setFiltroDataFim] = useState("");
-  // 30/11/2026 (Pedra & Floresta): no computador a fila fica à esquerda e o
-  // pedido aberto à direita; no celular, cards com a linha de etapas.
-  const ladoALado = useTelaLarga("(min-width: 1024px)");
+  const [modo, setModo] = useState<"cards" | "lista">("cards");
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
   const [filtroConferencia, setFiltroConferencia] =
     useState<FiltroConferencia>("A conferir");
@@ -426,7 +419,6 @@ export default function SolicitacoesTab({
   );
 
   const aberta = solicitacoes.find((sol) => sol.id === abertaId) ?? null;
-  const emLadoALado = ladoALado && subtela === "pedidos";
   // O pedido abre na aba inteira: volta ao topo para começar pelas etapas.
   const abrirPedido = (id: string) => {
     setAbertaId(id);
@@ -621,7 +613,20 @@ export default function SolicitacoesTab({
       contador: itensComFalta,
       contadorRotulo: "itens com falta",
     },
-    { id: "historico", rotulo: "Histórico", icone: History },
+    {
+      grupo: "relatorios",
+      rotulo: "Relatórios",
+      icone: History,
+      abas: [
+        {
+          id: "relatorio",
+          rotulo: "Relatório do período",
+          curto: "Período",
+          icone: PieChart,
+        },
+        { id: "historico", rotulo: "Histórico", icone: History },
+      ],
+    },
   ];
 
   const colunas: ColunaTabela<ComSituacao>[] = [
@@ -665,18 +670,6 @@ export default function SolicitacoesTab({
       render: ({ situacao }) => <SeloSituacao situacao={situacao} />,
       valorOrdenacao: ({ situacao }) => situacao,
       valorExportacao: ({ situacao }) => situacao,
-    },
-    {
-      chave: "etapa",
-      titulo: "Etapa",
-      larguraIdeal: 150,
-      render: ({ sol }) => {
-        const passo = rastreioDe(sol, hoje).passo;
-        return `${passo + 1}/5 · ${PASSOS_RASTREIO[passo]}`;
-      },
-      dica: ({ sol }) => rastreioDe(sol, hoje).frase,
-      valorOrdenacao: ({ sol }) => rastreioDe(sol, hoje).passo,
-      valorExportacao: ({ sol }) => PASSOS_RASTREIO[rastreioDe(sol, hoje).passo],
     },
     {
       chave: "pedido",
@@ -832,7 +825,7 @@ export default function SolicitacoesTab({
   ];
 
   const comTabela =
-    emLadoALado ||
+    (subtela === "pedidos" && modo === "lista") ||
     subtela === "aprovacao" ||
     subtela === "conferencia" ||
     subtela === "historico";
@@ -852,15 +845,52 @@ export default function SolicitacoesTab({
     setSubtela("aprovacao");
     setBusca("");
   };
+  const irParaConferencia = () => {
+    setAbertaId(null);
+    setSubtela("conferencia");
+    setFiltroConferencia("A conferir");
+  };
+  const resumo = [
+    {
+      id: "abertos",
+      rotulo: "Em aberto",
+      valor: contagem.abertos,
+      detalhe: "pedidos no fluxo",
+      tom: "text-[#176b4d]",
+    },
+    {
+      id: "aprovacao",
+      rotulo: "A aprovar",
+      valor: aguardandoAprovacao.length,
+      detalhe: exerce(ator, "aprovador")
+        ? "aguardando sua decisão"
+        : "aguardando gerência",
+      tom: "text-[#c2410c]",
+    },
+    {
+      id: "atraso",
+      rotulo: "Em atraso",
+      valor: emAtraso.length,
+      detalhe: "pedidos para cobrar",
+      tom: "text-rose-700",
+    },
+    {
+      id: "conferencia",
+      rotulo: "A conferir",
+      valor: itensComFalta,
+      detalhe: "itens aguardando chegada",
+      tom: "text-slate-900",
+    },
+  ] as const;
 
   return (
     <TelaCheia
       ref={escopo}
       id="solicitacoes-tab"
       rotulo="Solicitações e compras"
-      longa={!comTabela || (Boolean(aberta) && !emLadoALado)}
+      longa={!comTabela || Boolean(aberta)}
       // Planilha não é aba (padrão de 23/11/2026): abre por "Mais ações".
-      idAbaAtiva={subtela === "planilha" || relatorio ? undefined : idDaAba("solicitacoes", subtela)}
+      idAbaAtiva={subtela === "planilha" ? undefined : idDaAba("solicitacoes", subtela)}
       idDados="solicitacoes-dados"
       chaveRolagem={`${subtela}-${abertaId ?? ""}`}
       // Lançando, a folha ocupa a área inteira da aba (padrão do Combustível).
@@ -868,7 +898,7 @@ export default function SolicitacoesTab({
         <PageHeader
           eyebrow="Suprimentos"
           title="Solicitações e compras"
-          abas={relatorio ? <VoltarAosRelatorios relatorio={relatorio} /> : (
+          abas={
             <AbasDaTela<Subtela>
               id="solicitacoes"
               rotulo="Subtelas de solicitações"
@@ -881,8 +911,8 @@ export default function SolicitacoesTab({
               idPainel="solicitacoes-dados"
               testId="solicitacoes-aba"
             />
-          )}
-          actions={relatorio ? undefined : (
+          }
+          actions={
             <>
               <MaisAcoes
                 testId="solicitacoes-mais-acoes"
@@ -910,7 +940,7 @@ export default function SolicitacoesTab({
                 </button>
               )}
             </>
-          )}
+          }
         />
       }
       faixa={
@@ -918,6 +948,31 @@ export default function SolicitacoesTab({
           data-sol-reveal
           className="flex min-w-0 flex-wrap items-center gap-2 px-1 pb-1 sm:flex-nowrap sm:overflow-x-auto sm:[scrollbar-width:thin]"
         >
+          {subtela === "pedidos" && (
+            <section
+              aria-label="Resumo operacional de solicitações"
+              className="grid min-w-0 basis-full grid-cols-3 gap-1.5 sm:flex sm:flex-1 sm:basis-auto sm:items-center"
+            >
+              <span className="sr-only">Resumo operacional</span>
+              {resumo.filter((item) => item.valor > 0).map((item) => (
+                <div
+                  key={item.id}
+                  data-testid={`resumo-solicitacoes-${item.id}`}
+                  className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5"
+                  title={`${item.rotulo}: ${item.valor} ${item.detalhe}`}
+                >
+                  <span className="truncate text-xs font-bold text-slate-600">
+                    {item.rotulo}
+                  </span>
+                  <strong
+                    className={`text-base font-black tabular-nums ${item.tom}`}
+                  >
+                    {item.valor}
+                  </strong>
+                </div>
+              ))}
+            </section>
+          )}
           {/* Uma linha só: avisos, busca e o jeito de mostrar. */}
           <div className="contents text-sm text-slate-600">
             {!ator.papel && (
@@ -961,7 +1016,7 @@ export default function SolicitacoesTab({
                   {emAtraso.length} em atraso
                 </button>
               )}
-            {comBusca && !aberta && !emLadoALado && (
+            {comBusca && !aberta && (
               <div className="contents">
                 <label className="relative min-w-[16rem] flex-1">
                   <span className="sr-only">Buscar</span>
@@ -1061,46 +1116,7 @@ export default function SolicitacoesTab({
         onChange={(event) => void escolherArquivo(event.target.files?.[0])}
       />
 
-      {emLadoALado ? (
-        <PedidosLadoALado
-          pedidos={pedidos}
-          hoje={hoje}
-          abertaId={abertaId}
-          onSelecionar={setAbertaId}
-          busca={busca}
-          onBusca={setBusca}
-          filtro={filtro}
-          filtros={FILTROS.map((item) => ({ id: item.id, rotulo: item.rotulo, total: contagem[item.id] }))}
-          onFiltro={(id) => setFiltro(id as Filtro)}
-          filtrosAbertos={filtrosAbertos}
-          filtrosLigados={filtrosLigados}
-          onAlternarFiltros={() => setFiltrosAbertos((aberto) => !aberto)}
-        >
-          {aberta ? (
-            <>
-            <header className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-              <h2 className="text-base font-semibold text-slate-900">{aberta.numero}{aberta.frente ? ` · ${aberta.frente}` : ""}</h2>
-              <p className="text-sm text-[#5b6870]">Aberta por {aberta.solicitante} em {formatarDia(aberta.abertaEm)}</p>
-            </header>
-            <DetalheSolicitacao
-              key={`${aberta.id}-${aberta.atualizadoEm}`}
-              solicitacao={aberta}
-              todas={solicitacoes}
-              ator={ator}
-              hoje={hoje}
-              onSalvar={salvarUma}
-              podeExcluir={podeApagar}
-              onExcluir={() => {
-                onExcluir?.(aberta.id);
-                setAbertaId(null);
-              }}
-            />
-            </>
-          ) : (
-            <p className="py-10 text-center text-sm text-[#5b6870]">Escolha um pedido na lista.</p>
-          )}
-        </PedidosLadoALado>
-      ) : aberta ? (
+      {aberta ? (
         <section
           data-sol-reveal
           aria-labelledby="pedido-aberto-titulo"
@@ -1192,7 +1208,32 @@ export default function SolicitacoesTab({
                   />
                 </label>
               </div>
-              <div className="flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 pt-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-2.5">
+                <div
+                  className="flex items-center gap-2"
+                  role="group"
+                  aria-label="Modo de visualização"
+                >
+                  <span className="text-sm font-bold text-slate-700">
+                    Exibição
+                  </span>
+                  {(
+                    [
+                      ["cards", "Cards", LayoutGrid],
+                      ["lista", "Lista", List],
+                    ] as const
+                  ).map(([id, rotulo, Icone]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-pressed={modo === id}
+                      onClick={() => setModo(id)}
+                      className={`${modo === id ? BOTAO_PRIMARIO : BOTAO_SECUNDARIO} min-h-10`}
+                    >
+                      <Icone className="size-4" aria-hidden="true" /> {rotulo}
+                    </button>
+                  ))}
+                </div>
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
@@ -1219,6 +1260,7 @@ export default function SolicitacoesTab({
             </section>
           )}
           {subtela === "pedidos" &&
+            modo === "cards" &&
             (pedidos.length === 0 ? (
               <p
                 data-sol-reveal
@@ -1226,7 +1268,7 @@ export default function SolicitacoesTab({
               >
                 Nenhum pedido neste filtro.
                 {solicitacoes.length === 0 &&
-                  ' Abra uma solicitação ou traga a planilha de controle na guia Relatórios > "Pedidos de compra do período".'}
+                  ' Abra uma solicitação ou traga a planilha de controle em Relatórios > "Relatório do período".'}
               </p>
             ) : (
               <div className="flex min-h-0 flex-1 flex-col gap-3">
@@ -1246,6 +1288,26 @@ export default function SolicitacoesTab({
                 </ul>
               </div>
             ))}
+
+          {subtela === "pedidos" && modo === "lista" && (
+            <div data-sol-reveal className="min-h-0 flex-1">
+              <TabelaPadrao
+                titulo="Pedidos"
+                linhas={pedidos}
+                colunas={colunas}
+                idDaLinha={({ sol }) => sol.id}
+                nomeDoItem={{ um: "pedido", varios: "pedidos" }}
+                onAbrirLinha={({ sol }) => abrirPedido(sol.id)}
+                linhaAtivaId={abertaId}
+                classeLinha={({ situacao }) =>
+                  situacao === "Em Atraso" ? "bg-rose-50" : undefined
+                }
+                vazio="Nenhum pedido neste filtro."
+                testIdLinha="solicitacao-linha"
+                densa
+              />
+            </div>
+          )}
 
           {subtela === "aprovacao" && (
             <div data-sol-reveal className="min-h-0 flex-1">

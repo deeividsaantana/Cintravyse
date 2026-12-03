@@ -42,9 +42,6 @@ interface Props {
   onAviso: (texto: string) => void;
   /** Abre para corrigir o lançamento que já existe (a trava de repetido oferece). */
   onAbrirExistente?: (item: Abastecimento) => void;
-  /** Painel fixo ao lado da lista (computador largo): não rouba o foco ao abrir a aba. */
-  painel?: boolean;
-  focarAoAbrir?: boolean;
 }
 
 interface Formulario {
@@ -80,7 +77,7 @@ const CAMPO_GRANDE = `min-h-12 w-full rounded-xl border border-slate-200 bg-whit
 
 export default function LancamentoCombustivel({
   abastecimentos, equipamentos, empresas, comboios, combustiveis, registros = [], gruposEquipe = [], usuario,
-  emEdicao, prefixoInicial = '', comboioInicial, onSalvar, onFechar, onAviso, onAbrirExistente, painel = false, focarAoAbrir = true,
+  emEdicao, prefixoInicial = '', comboioInicial, onSalvar, onFechar, onAviso, onAbrirExistente,
 }: Props) {
   const raiz = useRef<HTMLFormElement>(null);
   const prefixoRef = useRef<HTMLInputElement>(null);
@@ -169,7 +166,6 @@ export default function LancamentoCombustivel({
   }, []);
 
   useEffect(() => {
-    if (!focarAoAbrir) return;
     const alvo = prefixoInicial || emEdicao ? document.getElementById('lanc-litros') : prefixoRef.current;
     window.setTimeout(() => (alvo as HTMLInputElement | null)?.focus(), 60);
     // Foco só ao abrir.
@@ -312,11 +308,11 @@ export default function LancamentoCombustivel({
 
   return (
     <form ref={raiz} onFocus={event => { const alvo = event.target as HTMLElement; if (alvo instanceof HTMLInputElement && alvo.dataset.campo !== undefined && alvo.id !== 'lanc-prefixo') alvo.select(); }}
-      onSubmit={event => { event.preventDefault(); salvar(); }} className="@container flex min-h-0 flex-1 flex-col" data-testid="combustivel-form" noValidate>
+      onSubmit={event => { event.preventDefault(); salvar(); }} className="flex min-h-0 flex-1 flex-col" data-testid="combustivel-form" noValidate>
       <div ref={corpoRef} className="min-h-0 flex-1 overflow-y-auto px-3 py-3 sm:px-6 sm:py-4">
-        <div className="grid items-start gap-4 @4xl:grid-cols-[minmax(0,1fr)_21rem]">
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_21rem]">
           <div className="grid min-w-0 gap-4">
-            <Etapa numero={1} titulo="Qual máquina?" feita={Boolean(equipamento)}>
+            <Etapa numero={1} titulo="Qual máquina?" ajuda="Digite o prefixo; a lista mostra as parecidas." feita={Boolean(equipamento)}>
               <span className="relative block max-w-xl">
                 <label htmlFor="lanc-prefixo" className="sr-only">Prefixo</label>
                 <Search className="pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-slate-500" aria-hidden="true" />
@@ -339,7 +335,7 @@ export default function LancamentoCombustivel({
                   </ul>
                 )}
               </span>
-              {(equipamento || naoCadastrado) && <dl className={`mt-3 grid gap-x-6 gap-y-1 rounded-xl px-3 py-2.5 ring-1 ring-inset @md:grid-cols-2 ${naoCadastrado ? 'bg-amber-50 ring-amber-200' : 'bg-[#f7f8f6] ring-slate-200'}`}>
+              <dl className={`mt-3 grid gap-x-6 gap-y-1 rounded-xl px-3 py-2.5 ring-1 ring-inset sm:grid-cols-2 ${naoCadastrado ? 'bg-amber-50 ring-amber-200' : 'bg-[#f7f8f6] ring-slate-200'}`}>
                 <div className="min-w-0">
                   <dt className="text-sm font-semibold text-slate-600">Descrição</dt>
                   <dd className={`truncate text-base font-bold ${naoCadastrado ? 'text-[#c2410c]' : 'text-slate-900'}`} data-testid="combustivel-descricao">{equipamento?.nome || (naoCadastrado ? 'NÃO CADASTRADO' : '—')}</dd>
@@ -349,14 +345,14 @@ export default function LancamentoCombustivel({
                   <dd className={`truncate text-base font-bold ${naoCadastrado ? 'text-[#c2410c]' : 'text-slate-900'}`} data-testid="combustivel-empresa">{equipamento ? empresaNome : naoCadastrado ? 'NÃO CADASTRADO' : '—'}</dd>
                 </div>
                 {consumo?.consumoHabitual ? (
-                  <p className="text-sm text-slate-600 @md:col-span-2">Costuma gastar {textoConsumo(consumo.consumoHabitual, consumo.unidade)}.</p>
+                  <p className="text-sm text-slate-600 sm:col-span-2">Costuma gastar {textoConsumo(consumo.consumoHabitual, consumo.unidade)}.</p>
                 ) : null}
-              </dl>}
+              </dl>
             </Etapa>
 
-            <Etapa numero={2} titulo="Quanto abasteceu?" feita={quantoOk}>
-              <div className="grid grid-cols-2 gap-3 sm:gap-4 @2xl:grid-cols-3">
-                <Campo rotulo="Litros" para="lanc-litros" className="col-span-2 @2xl:col-span-1"
+            <Etapa numero={2} titulo="Quanto abasteceu?" ajuda="Litros é obrigatório. Horímetro e KM, se a máquina tiver." feita={quantoOk}>
+              <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
+                <Campo rotulo="Litros" para="lanc-litros" className="col-span-2 xl:col-span-1"
                   dica={gastoAlto && consumo ? <span className="font-semibold text-[#c2410c]">Dá {numeroTexto(consumoAgora ?? 0)} L/h; ela costuma gastar {textoConsumo(consumo.consumoHabitual, 'L/h')}.</span> : undefined}>
                   <input id="lanc-litros" data-campo inputMode="decimal" value={form.litros} onChange={event => mudar('litros', event.target.value)} onKeyDown={aoTeclar} placeholder="0" className={`${CAMPO_GRANDE} text-[#176b4d]`} data-testid="combustivel-litros" />
                 </Campo>
@@ -383,7 +379,7 @@ export default function LancamentoCombustivel({
               </div>
             </Etapa>
 
-            <Etapa numero={3} titulo="De onde saiu o diesel?" feita={origemOk}>
+            <Etapa numero={3} titulo="De onde saiu o diesel?" ajuda="A bomba inicial vem da última bomba final do comboio." feita={origemOk}>
               <div className="grid grid-cols-2 gap-3 sm:gap-4">
                 <Campo rotulo="Comboio" para="lanc-comboio">
                   <select id="lanc-comboio" value={form.comboioId} onChange={event => mudar('comboioId', event.target.value)} className={CAMPO} data-testid="combustivel-comboio">
@@ -408,7 +404,7 @@ export default function LancamentoCombustivel({
             </Etapa>
           </div>
 
-          <Conferencia fixa={!painel} subtitulo={<>Mês da planilha: <output className="font-bold text-slate-900" data-testid="combustivel-mes">{nomeDoMes(getFuelRecordCompetence({ data: form.data }))}</output></>}>
+          <Conferencia subtitulo={<>Mês da planilha: <output className="font-bold text-slate-900" data-testid="combustivel-mes">{nomeDoMes(getFuelRecordCompetence({ data: form.data }))}</output></>}>
             <dl className="divide-y divide-slate-100">
               <Conferido rotulo="Máquina" ok={maquinaOk} valor={form.prefixo.trim() ? form.prefixo.trim().toUpperCase() : 'falta'} />
               <Conferido rotulo="Litros" ok={quantoOk} valor={quantoOk ? litrosTexto(litrosDigitados) : 'falta'} />
@@ -457,7 +453,7 @@ export default function LancamentoCombustivel({
 
       <footer className="shrink-0 border-t border-slate-200 bg-white px-3 py-3 sm:px-6">
         <div className="ml-auto grid w-full grid-cols-[1fr_1fr_1.4fr] gap-2 sm:flex sm:w-auto sm:justify-end">
-          {(!painel || emEdicao) && <button type="button" onClick={onFechar} className={`${BOTAO_SECUNDARIO} min-w-0 px-2 sm:px-4`}><X className="size-4" aria-hidden="true" />{emEdicao ? 'Cancelar' : 'Fechar'}</button>}
+          <button type="button" onClick={onFechar} className={`${BOTAO_SECUNDARIO} min-w-0 px-2 sm:px-4`}><X className="size-4" aria-hidden="true" />{emEdicao ? 'Cancelar' : 'Fechar'}</button>
           <button type="button" onClick={emEdicao ? () => setForm(formularioInicial()) : limpar} className={`${BOTAO_SECUNDARIO} min-w-0 px-2 sm:px-4`}><RotateCcw className="size-4" aria-hidden="true" />Limpar</button>
           <button type="submit" aria-disabled={travado} className={`${BOTAO_PRIMARIO} min-w-0 px-2 sm:min-w-40 sm:px-6 ${travado ? 'opacity-60' : ''}`} data-testid="combustivel-salvar"><CheckCircle2 className="size-4" aria-hidden="true" />{emEdicao ? 'Salvar correção' : 'Salvar'}</button>
         </div>

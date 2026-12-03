@@ -20,7 +20,6 @@ import {
 } from '../../modules/frota/consumoPorEquipamento';
 import { isoDay } from '../../shared/ui';
 import { TabelaPadrao, type ColunaTabela } from '../../shared/ui/TabelaPadrao';
-import { SoParaGerar, SoParaVer } from '../../shared/ui/RelatorioNaAba';
 import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CAMPO, CARTAO, FOCO, ROTULO, reduzMovimento } from '../cadastros/estilos';
 
 interface Props {
@@ -230,15 +229,12 @@ export default function ConsumoPorMaquina({ abastecimentos, equipamentos, empres
             </button>
           ))}
           </nav>
-<SoParaGerar>
           <button type="button" onClick={() => void exportar()} disabled={exportando || visiveis.length === 0} className={`${BOTAO_PRIMARIO} lg:w-36`} data-testid="consumo-excel">
             <Download className="size-4" aria-hidden="true" />{exportando ? 'Gerando...' : 'Excel'}
           </button>
-          </SoParaGerar>
         </div>
       </section>
 
-      <SoParaVer>
       <div className="grid shrink-0 grid-cols-2 gap-2 xl:grid-cols-4">
         {[
           ['Máquinas abastecidas', linhas.length.toLocaleString('pt-BR'), Gauge, 'text-slate-950'],
@@ -303,7 +299,6 @@ export default function ConsumoPorMaquina({ abastecimentos, equipamentos, empres
           </section>
         )}
       </div>
-      </SoParaVer>
     </div>
   );
 }

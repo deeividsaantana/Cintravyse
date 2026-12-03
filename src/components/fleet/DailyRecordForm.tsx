@@ -8,7 +8,8 @@ import {
   Save,
   Search,
   Truck,
-  UserRound, UserPlus,
+  UserRound,
+  UserPlus,
   Wrench,
 } from 'lucide-react';
 import type {
@@ -33,7 +34,6 @@ import { ConfirmDialog, Modal } from '../../shared/ui';
 import { lancamentoDoDia, operadorEmOutroEquipamento } from '../../fleet/duplicidadeDiaria';
 import { BOTAO_SECUNDARIO, CAMPO } from '../cadastros/estilos';
 import { Campo, Conferencia, Conferido, Etapa } from '../../shared/ui/Lancamento';
-import { compararComNumeros } from '../../utils/compararTexto';
 
 interface Props {
   record?: FleetPersistedRecord;
@@ -526,7 +526,7 @@ export default function DailyRecordForm({
                   <span className="relative block"><Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" size={16} aria-hidden="true"/><input id="frota-prefixo" ref={prefixFieldRef} value={form.prefix} onChange={event => update('prefix', event.target.value.toUpperCase())} onBlur={lookupPrefix} onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); lookupPrefix(); } }} placeholder="Ex.: CB929" className={`${CAMPO} pl-10 pr-3 uppercase tabular-nums`}/></span>
                 </Campo>
                 <Campo rotulo="Equipamento" para="frota-equipamento">
-                  <select id="frota-equipamento" value={form.equipmentId} onChange={event => applyEquipment(event.target.value)} className={CAMPO}><option value="">Escolha ou use o prefixo</option>{[...operationalFleet].sort((a,b)=>compararComNumeros(a.prefixo, b.prefixo)).map(item=>{const classification=classifyOperationalFleet(item);return <option key={item.id} value={item.id}>{item.prefixo} · {classification.equipmentType}</option>})}</select>
+                  <select id="frota-equipamento" value={form.equipmentId} onChange={event => applyEquipment(event.target.value)} className={CAMPO}><option value="">Escolha ou use o prefixo</option>{[...operationalFleet].sort((a,b)=>a.prefixo.localeCompare(b.prefixo,'pt-BR',{numeric:true})).map(item=>{const classification=classifyOperationalFleet(item);return <option key={item.id} value={item.id}>{item.prefixo} · {classification.equipmentType}</option>})}</select>
                 </Campo>
               </div>
               {selectedEquipment && <p className="mt-3 text-sm text-slate-600">{classifyOperationalFleet(selectedEquipment).equipmentType} · {form.equipmentCompany || 'Empresa não informada'}{form.plate ? ` · placa ${form.plate}` : ''}</p>}

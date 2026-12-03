@@ -11,13 +11,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { gsap } from 'gsap';
 import { useGSAP } from '@gsap/react';
-import { CheckCircle2, Droplets, Fuel, History, Plus, Undo2 } from 'lucide-react';
+import { BarChart3, CheckCircle2, Droplets, Gauge, History, Plus, Undo2 } from 'lucide-react';
 import type { Abastecimento, Comboio, ControleEquipamentoDiario, Empresa, Equipamento, GrupoEquipe, TipoCombustivel } from '../types';
 import type { FuelImportedMasterData } from '../utils/fuelMasterDataImport';
 import { ConfirmDialog, isoDay } from '../shared/ui';
 import { PageHeader } from '../shared/ui/PageHeader';
 import { AbasDaTela, idDaAba } from '../shared/ui/AbasDaTela';
-import { VoltarAosRelatorios, type ModoRelatorio } from '../shared/ui/RelatorioNaAba';
 import { TelaCheia } from '../shared/ui/TelaCheia';
 import { MaisAcoes } from '../shared/ui/MaisAcoes';
 import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, FOCO } from './cadastros/estilos';
@@ -25,7 +24,6 @@ import HistoricoCombustivel, { type FiltrosExportacao, type PedidoFiltro } from 
 import LancamentoCombustivel from './combustivel/LancamentoCombustivel';
 import RelatorioDiesel, { type ParteRelatorio } from './combustivel/RelatorioDiesel';
 import TrocarDataLote from './combustivel/TrocarDataLote';
-import { useTelaLarga } from '../shared/hooks/useTelaLarga';
 import { buildFuelReport, type FuelReportExcelRow } from '../modules/frota/fuelReport';
 import { ligarPeloPrefixo } from '../modules/frota/vinculoPrefixo';
 import { trocarData } from '../modules/frota/repetidosDiesel';
@@ -59,15 +57,16 @@ interface Props {
   onOpenSpreadsheetImport: () => void;
   isParsingSpreadsheet: boolean;
   openHistorySignal?: number;
-  initialView?: Exclude<View, 'relatorios'>;
+  initialView?: View;
   listaSomente?: boolean;
-  /** Aberta pela guia Relatórios: só o relatório pedido, com o voltar. */
-  relatorio?: ModoRelatorio & { parte: ParteRelatorio };
+  /** Abre já no consumo por máquina (pedido pela aba Relatórios). */
+  porMaquinaInicial?: boolean;
 }
 
-/** Telas: lançar e ver os lançamentos; os relatórios abrem pela guia Relatórios. */
+/** Três telas: lançar, ver os lançamentos e os relatórios (com o consumo por máquina dentro). */
 type View = 'novo' | 'historico' | 'relatorios';
-type AbaCombustivel = Exclude<View, 'relatorios'>;
+/** As abas do topo: Relatórios se abre em Resumo e Consumo por máquina. */
+type AbaCombustivel = Exclude<View, 'relatorios'> | ParteRelatorio;
 
 const hoje = () => isoDay(new Date());
 const dataCurta = (dia: string) => dia ? new Date(`${dia}T12:00:00`).toLocaleDateString('pt-BR') : 'Sem data';
@@ -77,11 +76,13 @@ const numeroTexto = (valor: number) => valor.toLocaleString('pt-BR', { maximumFr
 export default function CombustivelOperacionalTab({
   empresas, equipamentos, comboios, combustiveis, abastecimentos, registros = [], gruposEquipe = [], usuario = '',
   onSaveAbastecimento, onSaveAbastecimentos, onDeleteAbastecimento, onDeleteAbastecimentos, onRestaurarAbastecimentos, onOpenLubrificacao, onOpenSpreadsheetImport, isParsingSpreadsheet,
-  openHistorySignal = 0, initialView = 'historico', listaSomente = false, relatorio,
+  openHistorySignal = 0, initialView = 'historico', listaSomente = false, porMaquinaInicial = false,
 }: Props) {
   const escopo = useRef<HTMLElement>(null);
   const buscaRef = useRef<HTMLInputElement>(null);
-  const [view, setView] = useState<View>(relatorio ? 'relatorios' : listaSomente ? 'historico' : initialView);
+  const [view, setView] = useState<View>(listaSomente ? 'historico' : porMaquinaInicial ? 'relatorios' : initialView);
+  /** Subtela de Relatórios: resumo ou consumo por máquina (segunda linha de abas). */
+  const [parteRelatorio, setParteRelatorio] = useState<ParteRelatorio>(porMaquinaInicial ? 'consumo' : 'resumo');
   /** Filtro pedido pelo relatório; a lista aplica quando a chave muda. */
   const [pedidoFiltro, setPedidoFiltro] = useState<PedidoFiltro | undefined>();
   const [trocandoData, setTrocandoData] = useState<Abastecimento[]>([]);
@@ -95,8 +96,6 @@ export default function CombustivelOperacionalTab({
   const [datasAntigas, setDatasAntigas] = useState<Abastecimento[]>([]);
   const avisoRef = useRef<HTMLParagraphElement>(null);
   /** Lançamento aberto: a chave remonta o formulário a cada novo pedido. */
-  // 30/11/2026 (Pedra & Floresta): no computador largo o lançamento fica fixo ao lado da lista.
-  const painelFixo = useTelaLarga('(min-width: 1280px)') && !listaSomente && !relatorio;
   const [lancamento, setLancamento] = useState<{ chave: number; emEdicao?: Abastecimento; prefixo?: string; comboioId?: string }>({ chave: 0 });
 
   useEffect(() => {
@@ -200,7 +199,7 @@ export default function CombustivelOperacionalTab({
   const abrirNovo = (pedido: { emEdicao?: Abastecimento; prefixo?: string; comboioId?: string } = {}) => {
     setLancamento({ chave: Date.now(), ...pedido });
     setErro('');
-    setView(painelFixo ? 'historico' : 'novo');
+    setView('novo');
   };
 
   const fecharLancamento = () => {
@@ -270,6 +269,9 @@ export default function CombustivelOperacionalTab({
         event.preventDefault();
         setView('historico');
         window.setTimeout(() => buscaRef.current?.focus(), 60);
+      } else if (event.key.toLowerCase() === 'r' && !listaSomente) {
+        event.preventDefault();
+        setView('relatorios');
       }
     };
     document.addEventListener('keydown', teclar);
@@ -281,54 +283,58 @@ export default function CombustivelOperacionalTab({
     gsap.fromTo(raiz.querySelectorAll('[data-comb-reveal]'), { opacity: 0, y: 14 }, { opacity: 1, y: 0, duration: 0.5, stagger: 0.05, ease: 'power3.out', clearProps: 'transform,opacity' });
   }, { scope: escopo, dependencies: [view] });
 
-  /** Só o que pede ação (30/11/2026, Deivid: "detalhe demais"): quantos abastecimentos estão a conferir. */
-  const aConferir = useMemo(() => ativos.filter(item => item.status === 'Conferência necessária').length, [ativos]);
+  /** Números do topo da lista: o que a pessoa quer saber de relance. */
+  const numeros = useMemo(() => {
+    const dia = hoje();
+    const mes = dia.slice(0, 7);
+    const soma = (lista: Abastecimento[]) => lista.reduce((total, item) => total + Number(item.quantidadeLitros || 0), 0);
+    const doDia = ativos.filter(item => item.data === dia);
+    const doMes = ativos.filter(item => String(item.data || '').startsWith(mes));
+    return {
+      litrosHoje: soma(doDia),
+      lancamentosHoje: doDia.length,
+      litrosMes: soma(doMes),
+      maquinasMes: new Set(doMes.map(item => item.equipamentoId || item.prefixoInformado).filter(Boolean)).size,
+      aConferir: ativos.filter(item => item.status === 'Conferência necessária').length,
+    };
+  }, [ativos]);
 
   const vistas = [
     { id: 'historico' as const, rotulo: 'Lançamentos', icone: History, testId: 'combustivel-vista-historico' },
+    // Relatórios tem duas subtelas: o grupo abre a segunda linha de abas (AbasDaTela).
+    {
+      grupo: 'relatorios', rotulo: 'Relatórios', icone: BarChart3, abas: [
+        { id: 'resumo' as const, rotulo: 'Resumo', icone: BarChart3, testId: 'combustivel-vista-resumo' },
+        { id: 'consumo' as const, rotulo: 'Consumo por máquina', curto: 'Por máquina', icone: Gauge, testId: 'combustivel-vista-consumo' },
+      ],
+    },
   ];
-  const abaAtiva: AbaCombustivel = view === 'relatorios' ? 'historico' : view;
+  const abaAtiva: AbaCombustivel = view === 'relatorios' ? parteRelatorio : view;
   // Lançar não é aba (padrão de 23/11/2026): é o botão principal do topo e a tecla N.
   const trocarVista = (id: AbaCombustivel) => {
+    if (id === 'resumo' || id === 'consumo') { setParteRelatorio(id); setView('relatorios'); return; }
     if (id === 'historico') setPedidoFiltro(undefined);
     setView(id);
   };
-
-  const historico = (
-    <HistoricoCombustivel
-      abastecimentos={ativos}
-      equipamentos={equipamentos}
-      empresas={empresas}
-      comboios={comboios}
-      combustiveis={combustiveis}
-      buscaRef={buscaRef}
-      exportando={exportandoHistorico}
-      isParsingSpreadsheet={isParsingSpreadsheet}
-      compacto={listaSomente}
-      onImportar={onOpenSpreadsheetImport}
-      onExportarExcel={dados => void exportarHistoricoExcel(dados)}
-      onExportarPdf={dados => void exportarHistoricoPdf(dados)}
-      onEditar={item => abrirNovo({ emEdicao: item })}
-      onRepetir={item => abrirNovo({ prefixo: porId.get(item.equipamentoId)?.prefixo || item.prefixoInformado || '', comboioId: item.comboioId })}
-      onExcluir={onDeleteAbastecimento || onDeleteAbastecimentos ? setExcluindo : undefined}
-      onTrocarData={onSaveAbastecimentos ? setTrocandoData : undefined}
-      pedidoFiltro={pedidoFiltro}
-    />
-  );
+  const cartoes = [
+    { titulo: 'Hoje', valor: litrosTexto(numeros.litrosHoje), detalhe: `${numeros.lancamentosHoje} lançamento(s)`, mostrar: numeros.lancamentosHoje > 0 },
+    { titulo: 'Mês', valor: litrosTexto(numeros.litrosMes), detalhe: `${numeros.maquinasMes} máquina(s)`, mostrar: numeros.litrosMes > 0 },
+    { titulo: 'A conferir', valor: numeros.aConferir.toLocaleString('pt-BR'), detalhe: numeros.aConferir ? 'Abra e corrija' : 'Tudo certo', alerta: numeros.aConferir > 0, mostrar: numeros.aConferir > 0 },
+  ];
 
   return (
     <TelaCheia ref={escopo} id="combustivel-tab" testId="combustivel-tab" rotulo="Combustível"
-      idAbaAtiva={listaSomente || relatorio ? undefined : idDaAba('combustivel', abaAtiva)} idDados="combustivel-dados" chaveRolagem={abaAtiva}
+      idAbaAtiva={listaSomente ? undefined : idDaAba('combustivel', abaAtiva)} idDados="combustivel-dados" chaveRolagem={abaAtiva}
       classeDados={view === 'novo' ? 'h-full' : undefined}
       cabecalho={listaSomente || view === 'novo' ? undefined : <div data-comb-reveal>
         <PageHeader compact eyebrow="Frota" title="Combustível"
-          abas={relatorio ? <VoltarAosRelatorios relatorio={relatorio} /> : <><AbasDaTela id="combustivel" rotulo="Área de combustível" abas={vistas} ativa={abaAtiva} onTrocar={trocarVista} idPainel="combustivel-dados" />
-            {view === 'historico' && aConferir > 0 && <p className="rounded-lg bg-amber-50 px-3 py-1.5 text-sm font-semibold text-amber-900 ring-1 ring-inset ring-amber-200" data-testid="combustivel-numeros">
-              {aConferir.toLocaleString('pt-BR')} a conferir
-            </p>}
-          </>}
-          actions={relatorio ? undefined : <>
-            
+          abas={<AbasDaTela id="combustivel" rotulo="Área de combustível" abas={vistas} ativa={abaAtiva} onTrocar={trocarVista} idPainel="combustivel-dados" />}
+          actions={<>
+            {view === 'historico' && <ul className="hidden min-w-0 flex-wrap items-center gap-1.5 md:flex" data-testid="combustivel-numeros">
+              {cartoes.filter(cartao => cartao.mostrar).map(cartao => <li key={cartao.titulo} title={cartao.detalhe} className={`whitespace-nowrap rounded-lg px-2.5 py-1.5 text-xs font-semibold ring-1 ring-inset ${cartao.alerta ? 'bg-amber-50 text-amber-900 ring-amber-200' : 'bg-white text-slate-600 ring-slate-200'}`}>
+                {cartao.titulo} <strong className="tabular-nums text-slate-950">{cartao.valor}</strong>
+              </li>)}
+            </ul>}
             {/* Coisa rara mora no Mais ações (padrão do site, seção 2). */}
             <MaisAcoes testId="combustivel-mais-acoes" acoes={[{ rotulo: 'Lubrificação', icone: Droplets, onClick: onOpenLubrificacao, testId: 'combustivel-lubrificacao' }]} />
             <button type="button" onClick={() => abrirNovo()} data-testid="combustivel-vista-novo" className={`${BOTAO_PRIMARIO} max-sm:order-first shrink-0 px-5`}>
@@ -349,7 +355,7 @@ export default function CombustivelOperacionalTab({
         </p>
         {view !== 'novo' && erro && <p role="alert" className="mt-2 rounded-xl bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-800 ring-1 ring-inset ring-rose-200" data-testid="combustivel-erro">{erro}</p>}
       </>}>
-      {view === 'novo' && !painelFixo && <div data-comb-reveal data-lancamento="" className="flex min-h-0 flex-1 flex-col overflow-hidden bg-white" data-testid="combustivel-lancar">
+      {view === 'novo' && <div data-comb-reveal data-lancamento="" className="flex min-h-0 flex-1 flex-col overflow-hidden bg-white" data-testid="combustivel-lancar">
         <LancamentoCombustivel
           key={lancamento.chave}
           abastecimentos={ativos}
@@ -370,55 +376,41 @@ export default function CombustivelOperacionalTab({
         />
       </div>}
 
-      {view === 'relatorios' && relatorio && (
+      {view === 'relatorios' && (
         <RelatorioDiesel
           abastecimentos={ativos}
           equipamentos={equipamentos}
           empresas={empresas}
           comboios={comboios}
           combustiveis={combustiveis}
-          parte={relatorio.parte}
+          parte={parteRelatorio}
           onAbrirLista={abrirLista}
           onErro={setErro}
           onAviso={setAviso}
         />
       )}
 
-      {view === 'historico' && (painelFixo ? (
-        <div className="grid h-full min-h-0 gap-4 xl:grid-cols-[minmax(0,1fr)_27rem]" data-testid="combustivel-lado-a-lado">
-          <div className="flex min-h-0 min-w-0 flex-col">
-            {historico}
-          </div>
-          <section aria-label={lancamento.emEdicao ? 'Corrigir abastecimento' : 'Lançar abastecimento'} className="flex min-h-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(11,27,22,0.06)]" data-testid="combustivel-painel-lancar">
-            <h2 className="flex shrink-0 items-center gap-2.5 border-b border-slate-200 px-4 py-3 text-[15px] font-semibold text-slate-900">
-              <span className="grid size-8 shrink-0 place-items-center rounded-full bg-emerald-50 text-[#176b4d]" aria-hidden="true"><Fuel className="size-4" /></span>
-              {lancamento.emEdicao ? 'Corrigir abastecimento' : 'Lançar abastecimento'}
-            </h2>
-            <LancamentoCombustivel
-              key={lancamento.chave}
-              abastecimentos={ativos}
-              equipamentos={equipamentos}
-              empresas={empresas}
-              comboios={comboios}
-              combustiveis={combustiveis}
-              registros={registros}
-              gruposEquipe={gruposEquipe}
-              usuario={usuario}
-              emEdicao={lancamento.emEdicao}
-              prefixoInicial={lancamento.prefixo}
-              comboioInicial={lancamento.comboioId}
-              onSalvar={onSaveAbastecimento}
-              onAbrirExistente={item => abrirNovo({ emEdicao: item })}
-              onFechar={fecharLancamento}
-              painel
-              focarAoAbrir={lancamento.chave > 0}
-              onAviso={setAviso}
-            />
-          </section>
-        </div>
-      ) : (
-        historico
-      ))}
+      {view === 'historico' && (
+        <HistoricoCombustivel
+          abastecimentos={ativos}
+          equipamentos={equipamentos}
+          empresas={empresas}
+          comboios={comboios}
+          combustiveis={combustiveis}
+          buscaRef={buscaRef}
+          exportando={exportandoHistorico}
+          isParsingSpreadsheet={isParsingSpreadsheet}
+          compacto={listaSomente}
+          onImportar={onOpenSpreadsheetImport}
+          onExportarExcel={dados => void exportarHistoricoExcel(dados)}
+          onExportarPdf={dados => void exportarHistoricoPdf(dados)}
+          onEditar={item => abrirNovo({ emEdicao: item })}
+          onRepetir={item => abrirNovo({ prefixo: porId.get(item.equipamentoId)?.prefixo || item.prefixoInformado || '', comboioId: item.comboioId })}
+          onExcluir={onDeleteAbastecimento || onDeleteAbastecimentos ? setExcluindo : undefined}
+          onTrocarData={onSaveAbastecimentos ? setTrocandoData : undefined}
+          pedidoFiltro={pedidoFiltro}
+        />
+      )}
 
       <TrocarDataLote
         aberto={trocandoData.length > 0}

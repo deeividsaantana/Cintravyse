@@ -1,5 +1,5 @@
-import { useMemo, useState, type ReactNode } from 'react';
-import { Check, MoreVertical, Pencil, SearchX, Trash2, X } from 'lucide-react';
+import { useMemo } from 'react';
+import { Check, Pencil, SearchX, Trash2, X } from 'lucide-react';
 import { EmptyState } from '../../shared/ui/EmptyState';
 import type { FleetCurrentState } from '../../fleet/domain';
 import FleetStatusBadge from './FleetStatusBadge';
@@ -106,49 +106,11 @@ const colunas = (
     render: row => aprovar && row.approvalStatus === 'PENDENTE' ? (
       <span className="inline-flex flex-wrap gap-1.5 md:flex-nowrap md:whitespace-nowrap">
         <button type="button" onClick={() => aprovar(row, 'APROVADO')} aria-label={`Aprovar ${row.equipment.prefix}`} className={`${BOTAO_LINHA} border-emerald-200 bg-emerald-50 text-[#176b4d] hover:border-emerald-400`}><Check className="size-4" aria-hidden="true" />Aprovar</button>
-        {/* No celular, Rejeitar fica no menu ⋮ do cartão (ver acoes). */}
-        <button type="button" onClick={() => aprovar(row, 'REJEITADO')} aria-label={`Rejeitar ${row.equipment.prefix}`} title="Rejeitar" className={`${ICONE} max-md:hidden border-slate-200 text-slate-600 hover:border-rose-300 hover:text-rose-700`}><X className="size-4" aria-hidden="true" /></button>
+        <button type="button" onClick={() => aprovar(row, 'REJEITADO')} aria-label={`Rejeitar ${row.equipment.prefix}`} title="Rejeitar" className={`${ICONE} border-slate-200 text-slate-600 hover:border-rose-300 hover:text-rose-700`}><X className="size-4" aria-hidden="true" /><span className="md:hidden">Rejeitar</span></button>
       </span>
     ) : seloAprovacao(row),
   },
 ];
-
-/** Menu ⋮ do cartão no celular: abre e fecha, e some no computador. */
-function MenuDoCartao({ rotulo, children }: { rotulo: string; children: ReactNode }) {
-  const [aberto, setAberto] = useState(false);
-  return (
-    <div className="relative md:hidden" data-testid="frota-menu-cartao">
-      <button
-        type="button"
-        onClick={() => setAberto(valor => !valor)}
-        aria-label={rotulo}
-        aria-expanded={aberto}
-        title="Mais ações"
-        className={`${ICONE} border-slate-200 text-slate-700`}
-      >
-        <MoreVertical className="size-5" aria-hidden="true" />
-      </button>
-      {aberto && (
-        <div onClick={() => setAberto(false)} className="absolute left-0 top-full z-20 mt-1 grid min-w-44 gap-1 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-[0_18px_40px_-16px_rgba(15,40,31,0.35)]">
-          {children}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function BotaoDoMenu({ onClick, icone, perigo = false, children }: { onClick: () => void; icone: ReactNode; perigo?: boolean; children: ReactNode }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm font-bold transition hover:bg-slate-50 ${perigo ? 'text-rose-700' : 'text-slate-800'} ${FOCO}`}
-    >
-      {icone}
-      {children}
-    </button>
-  );
-}
 
 /**
  * Lançamentos da Situação do dia na tabela padrão do sistema: ordenar no
@@ -176,23 +138,12 @@ export default function FleetDataTable({
     ? [...new Set([...selectedIds, ...ids])]
     : selectedIds.filter(id => !ids.includes(id)));
 
-  // No celular, Editar, Excluir e Rejeitar ficam num menu ⋮ por cartão, para o
-  // Aprovar ficar à vista e Excluir não ficar ao lado dele. No computador os
-  // botões continuam na linha, como antes.
   const acoes = (row: FleetCurrentState) => {
     const prefixo = row.equipment.prefix;
-    const podeRejeitar = canApprove && !!onApprove && row.approvalStatus === 'PENDENTE';
     return (
       <>
-        <MenuDoCartao rotulo={`Mais ações de ${prefixo}`}>
-          {podeRejeitar && <BotaoDoMenu onClick={() => onApprove?.(row, 'REJEITADO')} icone={<X className="size-4" aria-hidden="true" />}>Rejeitar</BotaoDoMenu>}
-          <BotaoDoMenu onClick={() => onEdit(row)} icone={<Pencil className="size-4" aria-hidden="true" />}>Editar</BotaoDoMenu>
-          {onDelete && <BotaoDoMenu onClick={() => onDelete(row)} icone={<Trash2 className="size-4" aria-hidden="true" />} perigo>Excluir</BotaoDoMenu>}
-        </MenuDoCartao>
-        <span className="hidden md:contents">
-          <button type="button" onClick={() => onEdit(row)} aria-label={`Editar ${prefixo}`} title="Editar" className={`${ICONE} border-slate-200 text-slate-600 hover:border-emerald-400 hover:text-[#176b4d]`}><Pencil className="size-4" aria-hidden="true" /></button>
-          {onDelete && <button type="button" onClick={() => onDelete(row)} aria-label={`Excluir ${prefixo}`} title="Excluir" className={`${ICONE} border-slate-200 text-slate-600 hover:border-rose-300 hover:text-rose-700`}><Trash2 className="size-4" aria-hidden="true" /></button>}
-        </span>
+        <button type="button" onClick={() => onEdit(row)} aria-label={`Editar ${prefixo}`} title="Editar" className={`${ICONE} border-slate-200 text-slate-600 hover:border-emerald-400 hover:text-[#176b4d]`}><Pencil className="size-4" aria-hidden="true" /><span className="md:hidden">Editar</span></button>
+        {onDelete && <button type="button" onClick={() => onDelete(row)} aria-label={`Excluir ${prefixo}`} title="Excluir" className={`${ICONE} border-slate-200 text-slate-600 hover:border-rose-300 hover:text-rose-700`}><Trash2 className="size-4" aria-hidden="true" /><span className="md:hidden">Excluir</span></button>}
       </>
     );
   };

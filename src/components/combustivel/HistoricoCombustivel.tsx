@@ -18,14 +18,14 @@ import { useTelaLarga } from '../../shared/hooks/useTelaLarga';
 import type { Abastecimento, Comboio, Empresa, Equipamento, TipoCombustivel } from '../../types';
 import {
   ABA_TUDO, COLUNAS_HISTORICO, ORDEM_PADRAO, abaDoDia, abasDoHistorico,
-  intervaloDaAba, ordenarHistorico, proximaOrdem, type ColunaHistorico, type ColunaOrdem, type NomesHistorico, type OrdemHistorico,
+  intervaloDaAba, ordenarHistorico, proximaOrdem, type ColunaHistorico, type ColunaOrdem, type NomesHistorico,
+  type OrdemHistorico,
 } from '../../modules/frota/historicoCombustivel';
 import { getFuelCompetencePeriodLabel } from '../../modules/frota/fuelReport';
 import { nomeDoMes, tituloDaAba } from '../../modules/frota/planilhaDiesel';
 import { idsRepetidos } from '../../modules/frota/repetidosDiesel';
 import { EmptyState, isoDay } from '../../shared/ui';
 import { BOTAO_PERIGO_LEVE, BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CAMPO, CARTAO, FOCO, ROTULO, reduzMovimento } from '../cadastros/estilos';
-import { compararComNumeros } from '../../utils/compararTexto';
 
 /** Pedido de filtro vindo de fora (o relatório abre a lista já filtrada). */
 export interface PedidoFiltro {
@@ -379,7 +379,7 @@ export default function HistoricoCombustivel({
   return (
     <div className={`flex min-h-0 flex-1 flex-col gap-2 xl:flex-row ${compacto ? 'bg-slate-50' : ''}`} data-testid="combustivel-historico">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
-        <section data-comb-reveal aria-label="Filtros do histórico" className="shrink-0 py-0.5">
+        <section data-comb-reveal aria-label="Filtros do histórico" className={`${CARTAO} shrink-0 p-2`}>
           <div className="flex flex-wrap items-center gap-2">
             <span className="relative min-w-[12rem] flex-1">
               <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-500" aria-hidden="true" />
@@ -399,7 +399,7 @@ export default function HistoricoCombustivel({
             <div className="mt-2 grid gap-2 border-t border-slate-100 pt-2 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-8">
               <label><span className={`${ROTULO} mb-1 block`}>De</span><input type="date" value={filtros.dataInicio} onChange={event => mudarFiltro('dataInicio', event.target.value)} className={CAMPO} /></label>
               <label><span className={`${ROTULO} mb-1 block`}>Até</span><input type="date" value={filtros.dataFim} onChange={event => mudarFiltro('dataFim', event.target.value)} className={CAMPO} /></label>
-              <label><span className={`${ROTULO} mb-1 block`}>Máquina</span><select value={filtros.equipamentoId} onChange={event => mudarFiltro('equipamentoId', event.target.value)} className={CAMPO}><option value="">Todas</option>{[...equipamentos].sort((a, b) => compararComNumeros(a.prefixo, b.prefixo)).map(item => <option key={item.id} value={item.id}>{item.prefixo} · {item.nome}</option>)}</select></label>
+              <label><span className={`${ROTULO} mb-1 block`}>Máquina</span><select value={filtros.equipamentoId} onChange={event => mudarFiltro('equipamentoId', event.target.value)} className={CAMPO}><option value="">Todas</option>{[...equipamentos].sort((a, b) => a.prefixo.localeCompare(b.prefixo, 'pt-BR', { numeric: true })).map(item => <option key={item.id} value={item.id}>{item.prefixo} · {item.nome}</option>)}</select></label>
               <label><span className={`${ROTULO} mb-1 block`}>Comboio</span><select value={filtros.comboioId} onChange={event => mudarFiltro('comboioId', event.target.value)} className={CAMPO}><option value="">Todos</option>{comboios.map(item => <option key={item.id} value={item.id}>{item.nome}</option>)}</select></label>
               <label><span className={`${ROTULO} mb-1 block`}>Empresa</span><select value={filtros.empresaId} onChange={event => mudarFiltro('empresaId', event.target.value)} className={CAMPO}><option value="">Todas</option>{empresas.map(item => <option key={item.id} value={item.id}>{item.nome}</option>)}</select></label>
               <label><span className={`${ROTULO} mb-1 block`}>Combustível</span><select value={filtros.combustivelId} onChange={event => mudarFiltro('combustivelId', event.target.value)} className={CAMPO}><option value="">Todos</option>{combustiveis.map(item => <option key={item.id} value={item.id}>{item.nome}</option>)}</select></label>

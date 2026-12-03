@@ -79,13 +79,11 @@ interface LancamentosTabProps {
   gruposEquipe?: GrupoEquipe[];
   usuario?: string;
   onOpenControle?: () => void;
-  combustivelInicial?: 'novo' | 'historico';
+  combustivelInicial?: 'novo' | 'historico' | 'relatorios';
   combustivelListaSomente?: boolean;
-  /** Aberta pela guia Relatórios: mostra só o relatório de diesel pedido. */
-  relatorio?: RelatorioDiesel;
+  /** A aba Relatórios abre o Combustível já no consumo por máquina. */
+  combustivelPorMaquina?: boolean;
 }
-
-type RelatorioDiesel = NonNullable<React.ComponentProps<typeof CombustivelOperacionalTab>['relatorio']>;
 
 type Mode = 'abastecimentos' | 'lubrificacoes';
 
@@ -113,7 +111,7 @@ export default function LancamentosTab({
   onOpenControle,
   combustivelInicial,
   combustivelListaSomente = false,
-  relatorio,
+  combustivelPorMaquina = false,
 }: LancamentosTabProps) {
 
   const [mode, setMode] = useState<Mode>('abastecimentos');
@@ -890,7 +888,7 @@ export default function LancamentosTab({
           openHistorySignal={openFuelHistorySignal}
           initialView={combustivelInicial}
           listaSomente={combustivelListaSomente}
-          relatorio={relatorio}
+          porMaquinaInicial={combustivelPorMaquina}
         />
         <input
           ref={fileInputRef}

@@ -1,14 +1,16 @@
 import { useMemo, useRef, useState } from 'react';
 import { useGSAP } from '@gsap/react';
 import { gsap } from 'gsap';
-import { CalendarDays, FileSpreadsheet, FileText, GanttChartSquare, List, MessageCircle, Plus, Search, SlidersHorizontal, X } from 'lucide-react';
+import { CalendarDays, ClipboardList, Download, FileSpreadsheet, FileText, GanttChartSquare, List, MessageCircle, PieChart, Plus, Search, SlidersHorizontal, Trash2, X } from 'lucide-react';
 import type { PlanejamentoItem, RegistroProducao, ServicoObra } from '../types';
 import { PageHeader } from '../shared/ui/PageHeader';
-import { SoParaGerar, SoParaVer, VoltarAosRelatorios, type ModoRelatorio } from '../shared/ui/RelatorioNaAba';
 import { TelaCheia } from '../shared/ui/TelaCheia';
 import { AbasDaTela, idDaAba } from '../shared/ui/AbasDaTela';
 import { TabelaPadrao, type ColunaTabela } from '../shared/ui/TabelaPadrao';
-import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CAMPO } from './cadastros/estilos';
+import { Modal } from '../shared/ui/Modal';
+import { ConfirmDialog } from '../shared/ui/ConfirmDialog';
+import { Campo } from '../shared/ui/Lancamento';
+import { BOTAO_PERIGO_LEVE, BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CAMPO } from './cadastros/estilos';
 import { formatarData } from '../utils/formato';
 import { completarEstacasDaCarga } from '../utils/initialProgramacaoData';
 import {
@@ -23,15 +25,11 @@ import {
   type SituacaoAtividade,
 } from '../utils/programacao';
 import { AtividadeForm } from './programacao/AtividadeForm';
-import { EditarLancamento } from './programacao/EditarLancamento';
 import { CartoesDoDia } from './programacao/CartoesDoDia';
 import { QuadroProgramacao } from './programacao/QuadroProgramacao';
 import { AvancoFisico } from './programacao/AvancoFisico';
 import { BarraAvanco, COR_SITUACAO, SeloSituacao, diaMes, numeroObra } from './programacao/visual';
 import { useAtalhoNovo } from '../shared/hooks/useAtalhoNovo';
-import { useTelaLarga } from '../shared/hooks/useTelaLarga';
-import { AtividadesLadoALado } from './programacao/AtividadesLadoALado';
-import { compararComNumeros } from '../utils/compararTexto';
 
 interface Props {
   planejamento: PlanejamentoItem[];
@@ -44,21 +42,18 @@ interface Props {
   /** Dono do sistema (erp_dev_owners): o único que apaga lançamento de vez. */
   podeApagar?: boolean;
   onApagarProducao?: (id: string) => void;
-  /** Aba que abre primeiro (a guia Relatórios abre direto no avanço ou na produção). */
-  /** Aberto pela guia Relatórios: a parte do relatório e o caminho de volta. */
-  relatorio?: ModoRelatorio & { parte: 'avanco' | 'producao' | 'lista' };
 }
 
 type Aba = 'hoje' | 'quadro' | 'lista' | 'avanco' | 'producao';
 const DIAS_NO_QUADRO = 14;
-const ordenarTexto = (lista: Iterable<string>) => [...new Set(lista)].filter(Boolean).sort((a, b) => compararComNumeros(a, b));
+const ordenarTexto = (lista: Iterable<string>) => [...new Set(lista)].filter(Boolean).sort((a, b) => a.localeCompare(b, 'pt-BR', { numeric: true }));
 const abaInicial = (): Aba => (typeof window !== 'undefined' && window.innerWidth < 768 ? 'hoje' : 'quadro');
 
-export default function ProgramacaoTab({ planejamento: planejamentoSalvo, producao, servicos, responsavel, podeEditar, onSavePlanejamento, onSaveProducao, podeApagar = false, onApagarProducao, relatorio }: Props) {
+export default function ProgramacaoTab({ planejamento: planejamentoSalvo, producao, servicos, responsavel, podeEditar, onSavePlanejamento, onSaveProducao, podeApagar = false, onApagarProducao }: Props) {
   const escopo = useRef<HTMLElement>(null);
   const planejamento = useMemo(() => planejamentoSalvo.map(completarEstacasDaCarga), [planejamentoSalvo]);
   const hoje = diaLocal();
-  const [aba, setAba] = useState<Aba>(() => relatorio?.parte ?? abaInicial());
+  const [aba, setAba] = useState<Aba>(abaInicial);
   const [busca, setBusca] = useState('');
   const [verFiltros, setVerFiltros] = useState(false);
   const [frente, setFrente] = useState('');
@@ -67,13 +62,11 @@ export default function ProgramacaoTab({ planejamento: planejamentoSalvo, produc
   const [dia, setDia] = useState(hoje);
   const [inicioQuadro, setInicioQuadro] = useState(() => inicioDaSemana(hoje));
   const [aberta, setAberta] = useState<{ id: string | null } | null>(null);
-  // 30/11/2026 (Pedra & Floresta): em Atividades, lista e ficha lado a lado no computador largo.
-  const ladoALado = useTelaLarga('(min-width: 1280px)') && aba === 'lista' && !relatorio;
-  const soForm = Boolean(aberta) && !ladoALado;
   // N abre uma atividade nova (padrão de lançamento, 15/11/2026).
   useAtalhoNovo(() => setAberta({ id: null }), podeEditar && !aberta);
   const [lancamentoAberto, setLancamentoAberto] = useState<RegistroProducao | null>(null);
   const [aviso, setAviso] = useState('');
+  const [menuExportar, setMenuExportar] = useState(false);
   const [exportando, setExportando] = useState(false);
 
   useGSAP(() => {
@@ -101,7 +94,7 @@ export default function ProgramacaoTab({ planejamento: planejamentoSalvo, produc
   const contagem = SITUACOES.map(opcao => ({ ...opcao, total: semSituacao.filter(resumo => resumo.situacao === opcao.id).length }));
   const filtrados = semSituacao
     .filter(resumo => (situacao ? resumo.situacao === situacao : resumo.situacao !== 'cancelada'))
-    .sort((a, b) => compararComNumeros((a.item.frente || ''), b.item.frente || '') || a.item.dataInicio.localeCompare(b.item.dataInicio));
+    .sort((a, b) => (a.item.frente || '').localeCompare(b.item.frente || '', 'pt-BR', { numeric: true }) || a.item.dataInicio.localeCompare(b.item.dataInicio));
   const avanco = avancoGeral(semSituacao);
 
   const idsFiltrados = new Set(semSituacao.map(resumo => resumo.item.id));
@@ -165,6 +158,7 @@ export default function ProgramacaoTab({ planejamento: planejamentoSalvo, produc
   };
 
   const exportar = async (tipo: 'excel' | 'pdf') => {
+    setMenuExportar(false);
     setExportando(true);
     try {
       if (aba === 'avanco') {
@@ -259,7 +253,7 @@ export default function ProgramacaoTab({ planejamento: planejamentoSalvo, produc
       {aba !== 'producao' && (
         <div className="flex items-center gap-2">
           <div className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto pb-0.5" role="group" aria-label="Filtrar pela situação">
-            <button type="button" aria-pressed={situacao === ''} onClick={() => setSituacao('')} className={`shrink-0 rounded-full border px-3 py-1.5 text-sm font-bold ${situacao === '' ? 'border-slate-400 bg-slate-100 text-slate-900' : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-400'}`}>
+            <button type="button" aria-pressed={situacao === ''} onClick={() => setSituacao('')} className={`shrink-0 rounded-full border px-3 py-1.5 text-sm font-bold ${situacao === '' ? 'border-[#176b4d] bg-[#176b4d] text-white' : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-400'}`}>
               Todas <span className="tabular-nums opacity-80">{semSituacao.length - (contagem.find(opcao => opcao.id === 'cancelada')?.total ?? 0)}</span>
             </button>
             {contagem.filter(opcao => opcao.total > 0 || situacao === opcao.id).map(opcao => (
@@ -275,6 +269,9 @@ export default function ProgramacaoTab({ planejamento: planejamentoSalvo, produc
               </button>
             ))}
           </div>
+          <p className={`${aba === 'avanco' ? 'hidden' : 'hidden md:block'} shrink-0 text-sm font-semibold text-[#5b6870]`}>
+            Avanço geral <strong className="text-base font-black tabular-nums text-slate-900">{Math.round(avanco)}%</strong>
+          </p>
         </div>
       )}
       <p role="status" aria-live="polite" className={aviso ? 'rounded-xl bg-emerald-50 px-3 py-2 text-sm font-bold text-[#176b4d] ring-1 ring-inset ring-emerald-200' : 'sr-only'}>{aviso}</p>
@@ -283,41 +280,12 @@ export default function ProgramacaoTab({ planejamento: planejamentoSalvo, produc
 
   const atrasadas = contagem.find(opcao => opcao.id === 'atrasada')?.total ?? 0;
 
-  const tabela = (
-    <TabelaPadrao
-      titulo="Atividades programadas"
-      linhas={filtrados}
-      colunas={colunasLista}
-      idDaLinha={r => r.item.id}
-      nomeDoItem={{ um: 'atividade', varios: 'atividades' }}
-      onAbrirLinha={r => setAberta({ id: r.item.id })}
-      linhaAtivaId={ladoALado ? aberta?.id ?? null : undefined}
-      exportar={false}
-      testIdLinha="programacao-linha"
-      vazio={planejamento.length ? 'Nenhuma atividade com esses filtros.' : 'Nenhuma atividade programada ainda. Toque em "Nova atividade".'}
-      resumo={` · avanço geral ${Math.round(avanco)}%`}
-    />
-  );
-  const form = (
-    <AtividadeForm
-      aberto={Boolean(aberta)}
-      painel={ladoALado}
-      resumo={resumoAberto}
-      producao={resumoAberto ? producaoDaAtividade(resumoAberto.item, producao) : []}
-      hoje={hoje}
-      podeEditar={podeEditar}
-      sugestoes={{ frentes, servicos: ordenarTexto([...servicos.map(item => item.descricao), ...planejamento.map(item => item.servicoDescricao)]), responsaveis: encarregados }}
-      onFechar={() => setAberta(null)}
-      onSalvar={salvarAtividade}
-      onLancar={lancar}
-    />
-  );
   return (
     <TelaCheia
       ref={escopo}
       id="programacao-tab"
       rotulo="Programação"
-      longa={(aba === 'hoje' || aba === 'avanco') && !soForm}
+      longa={(aba === 'hoje' || aba === 'avanco') && !aberta}
       idAbaAtiva={idDaAba('programacao', aba)}
       idDados="programacao-dados"
       chaveRolagem={aba}
@@ -325,7 +293,7 @@ export default function ProgramacaoTab({ planejamento: planejamentoSalvo, produc
         <PageHeader
           eyebrow="Operação"
           title="Programação"
-          abas={relatorio ? <VoltarAosRelatorios relatorio={relatorio} /> : (
+          abas={(
             <AbasDaTela
               id="programacao"
               rotulo="Subtelas da programação"
@@ -337,23 +305,37 @@ export default function ProgramacaoTab({ planejamento: planejamentoSalvo, produc
                 { id: 'hoje', rotulo: 'Dia a dia', curto: 'Dia', icone: CalendarDays },
                 { id: 'quadro', rotulo: 'Cronograma', icone: GanttChartSquare, contador: atrasadas, contadorRotulo: 'atrasadas' },
                 { id: 'lista', rotulo: 'Atividades', icone: List },
+                // Relatórios no mesmo padrão das outras abas que lançam (15/11/2026).
+                {
+                  grupo: 'relatorios', rotulo: 'Relatórios', icone: PieChart, abas: [
+                    { id: 'avanco', rotulo: 'Avanço físico', curto: 'Avanço', icone: PieChart },
+                    { id: 'producao', rotulo: 'Apontamentos', icone: ClipboardList },
+                  ],
+                },
               ]}
             />
           )}
-          actions={soForm ? undefined : relatorio ? (
-            <SoParaGerar>
-              <button type="button" onClick={() => void exportar('excel')} disabled={exportando} className={BOTAO_SECUNDARIO} data-testid="programacao-excel">
-                <FileSpreadsheet className="size-4" aria-hidden="true" /> Excel
-              </button>
-              <button type="button" onClick={() => void exportar('pdf')} disabled={exportando} className={BOTAO_SECUNDARIO} data-testid="programacao-pdf">
-                <FileText className="size-4" aria-hidden="true" /> {exportando ? 'Gerando…' : 'PDF'}
-              </button>
-            </SoParaGerar>
-          ) : (
+          actions={aberta ? undefined : (
             <>
-              <button type="button" onClick={() => void copiarDia()} className={BOTAO_SECUNDARIO} data-testid="programacao-whatsapp">
-                <MessageCircle className="size-4" aria-hidden="true" /> Texto do dia
-              </button>
+              <div className="relative">
+                <button type="button" onClick={() => setMenuExportar(atual => !atual)} aria-expanded={menuExportar} aria-haspopup="menu" disabled={exportando} className={BOTAO_SECUNDARIO} data-testid="programacao-exportar">
+                  <Download className="size-4" aria-hidden="true" />
+                  {exportando ? 'Gerando…' : 'Exportar'}
+                </button>
+                {menuExportar && (
+                  <div role="menu" className="absolute right-0 top-12 z-30 grid min-w-56 gap-1 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl">
+                    <button type="button" role="menuitem" onClick={() => void exportar('excel')} className="flex min-h-11 items-center gap-2 rounded-lg px-3 text-left text-sm font-bold text-slate-700 hover:bg-slate-50">
+                      <FileSpreadsheet className="size-4 text-[#176b4d]" aria-hidden="true" /> {aba === 'avanco' ? 'Relatório de avanço em Excel' : 'Planilha Excel'}
+                    </button>
+                    <button type="button" role="menuitem" onClick={() => void exportar('pdf')} className="flex min-h-11 items-center gap-2 rounded-lg px-3 text-left text-sm font-bold text-slate-700 hover:bg-slate-50">
+                      <FileText className="size-4 text-rose-700" aria-hidden="true" /> {aba === 'avanco' ? 'Relatório de avanço em PDF' : 'PDF para imprimir'}
+                    </button>
+                    <button type="button" role="menuitem" onClick={() => { setMenuExportar(false); void copiarDia(); }} className="flex min-h-11 items-center gap-2 rounded-lg px-3 text-left text-sm font-bold text-slate-700 hover:bg-slate-50">
+                      <MessageCircle className="size-4 text-[#176b4d]" aria-hidden="true" /> Texto do dia para WhatsApp
+                    </button>
+                  </div>
+                )}
+              </div>
               {podeEditar && (
                 <button type="button" onClick={() => setAberta({ id: null })} className={`${BOTAO_PRIMARIO} max-sm:order-first px-5`} data-testid="programacao-nova">
                   <Plus className="size-5" aria-hidden="true" />
@@ -364,7 +346,7 @@ export default function ProgramacaoTab({ planejamento: planejamentoSalvo, produc
           )}
         />
       )}
-      faixa={soForm ? undefined : faixa}
+      faixa={aberta ? undefined : faixa}
     >
       {!aberta && aba === 'hoje' && (
         <CartoesDoDia
@@ -390,23 +372,34 @@ export default function ProgramacaoTab({ planejamento: planejamentoSalvo, produc
         />
       )}
 
-      {aba === 'lista' && (ladoALado ? (
-        <AtividadesLadoALado tabela={tabela} aberta={Boolean(aberta)} podeEditar={podeEditar} onNova={() => setAberta({ id: null })}>{form}</AtividadesLadoALado>
-      ) : !aberta && tabela)}
+      {!aberta && aba === 'lista' && (
+        <TabelaPadrao
+          titulo="Atividades programadas"
+          linhas={filtrados}
+          colunas={colunasLista}
+          idDaLinha={r => r.item.id}
+          nomeDoItem={{ um: 'atividade', varios: 'atividades' }}
+          onAbrirLinha={r => setAberta({ id: r.item.id })}
+          exportar={false}
+          testIdLinha="programacao-linha"
+          vazio={planejamento.length ? 'Nenhuma atividade com esses filtros.' : 'Nenhuma atividade programada ainda. Toque em "Nova atividade".'}
+          resumo={` · avanço geral ${Math.round(avanco)}%`}
+        />
+      )}
 
       {!aberta && aba === 'avanco' && (
-        <SoParaVer><AvancoFisico
+        <AvancoFisico
           resumos={filtrados}
           producao={producao}
           hoje={hoje}
           exportando={exportando}
           onExportar={tipo => void exportar(tipo)}
           onAbrirAtividade={id => setAberta({ id })}
-        /></SoParaVer>
+        />
       )}
 
       {!aberta && aba === 'producao' && (
-        <SoParaVer><TabelaPadrao
+        <TabelaPadrao
           titulo="Apontamentos de produção"
           linhas={producaoFiltrada}
           colunas={colunasProducao}
@@ -416,10 +409,20 @@ export default function ProgramacaoTab({ planejamento: planejamentoSalvo, produc
           onAbrirLinha={podeEditar ? registro => setLancamentoAberto(registro) : undefined}
           exportar={false}
           vazio="Nenhuma produção lançada com esses filtros. Lance pelo Dia a dia ou abrindo a atividade."
-        /></SoParaVer>
+        />
       )}
 
-      {!ladoALado && form}
+      <AtividadeForm
+        aberto={Boolean(aberta)}
+        resumo={resumoAberto}
+        producao={resumoAberto ? producaoDaAtividade(resumoAberto.item, producao) : []}
+        hoje={hoje}
+        podeEditar={podeEditar}
+        sugestoes={{ frentes, servicos: ordenarTexto([...servicos.map(item => item.descricao), ...planejamento.map(item => item.servicoDescricao)]), responsaveis: encarregados }}
+        onFechar={() => setAberta(null)}
+        onSalvar={salvarAtividade}
+        onLancar={lancar}
+      />
 
       <EditarLancamento
         registro={lancamentoAberto}
@@ -429,5 +432,86 @@ export default function ProgramacaoTab({ planejamento: planejamentoSalvo, produc
         onApagar={podeApagar && onApagarProducao ? registro => { onApagarProducao(registro.id); setLancamentoAberto(null); mostrarAviso('Lançamento apagado de vez.'); } : undefined}
       />
     </TelaCheia>
+  );
+}
+
+/**
+ * Corrigir ou tirar um lançamento de produção (sai da conta, mas fica no
+ * histórico). O dono do sistema, no lugar de retirar, apaga de vez (18/11/2026).
+ */
+function EditarLancamento({ registro, hoje, onFechar, onSalvar, onApagar }: {
+  registro: RegistroProducao | null;
+  hoje: string;
+  onFechar: () => void;
+  onSalvar: (registro: RegistroProducao, aviso: string) => void;
+  onApagar?: (registro: RegistroProducao) => void;
+}) {
+  const [confirmarApagar, setConfirmarApagar] = useState(false);
+  const [quantidade, setQuantidade] = useState('');
+  const [data, setData] = useState('');
+  const [observacao, setObservacao] = useState('');
+  const [aberto, setAberto] = useState<string | null>(null);
+  if (registro && aberto !== registro.id) {
+    setAberto(registro.id);
+    setQuantidade(String(registro.quantidade).replace('.', ','));
+    setData(registro.data);
+    setObservacao(registro.observacao || '');
+  }
+  const valor = Number(quantidade.includes(',') ? quantidade.replace(/\./g, '').replace(',', '.') : quantidade);
+  const salvar = () => {
+    if (!registro || !(valor > 0) || !data) return;
+    onSalvar({ ...registro, quantidade: valor, data, observacao: observacao.trim() || undefined, atualizadoEm: new Date().toISOString() }, 'Lançamento corrigido.');
+  };
+  return (
+    <Modal
+      open={Boolean(registro)}
+      title={registro ? `${registro.frente || ''} · ${registro.servicoDescricao}` : ''}
+      description="Corrija a quantidade, o dia ou a observação."
+      size="sm"
+      onClose={() => { setAberto(null); onFechar(); }}
+      onSubmit={salvar}
+      footer={(
+        <div className="flex flex-col gap-2 sm:flex-row">
+          {onApagar ? (
+            <button type="button" className={`${BOTAO_PERIGO_LEVE} sm:mr-auto`} onClick={() => setConfirmarApagar(true)} data-testid="apagar-lancamento">
+              <Trash2 className="size-4" aria-hidden="true" /> Apagar de vez
+            </button>
+          ) : (
+            <button
+              type="button"
+              className={`${BOTAO_PERIGO_LEVE} sm:mr-auto`}
+              onClick={() => registro && onSalvar({ ...registro, ativo: false, atualizadoEm: new Date().toISOString() }, 'Lançamento retirado da conta.')}
+            >
+              Retirar lançamento
+            </button>
+          )}
+          <button type="button" onClick={() => { setAberto(null); onFechar(); }} className={BOTAO_SECUNDARIO}>Fechar</button>
+          <button type="button" onClick={salvar} disabled={!(valor > 0) || !data} className={BOTAO_PRIMARIO}>Salvar</button>
+        </div>
+      )}
+    >
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Campo rotulo={`Quantidade (${registro?.unidade || ''})`} para="prod-editar-qtd" erro={quantidade && !(valor > 0) ? 'Informe um número maior que zero.' : null}>
+          <input id="prod-editar-qtd" inputMode="decimal" value={quantidade} onChange={event => setQuantidade(event.target.value)} className={`${CAMPO} font-bold tabular-nums`} />
+        </Campo>
+        <Campo rotulo="Dia" para="prod-editar-dia">
+          <input id="prod-editar-dia" type="date" max={hoje} value={data} onChange={event => setData(event.target.value)} className={CAMPO} />
+        </Campo>
+        <Campo rotulo="Observação" para="prod-editar-obs" className="sm:col-span-2">
+          <input id="prod-editar-obs" value={observacao} onChange={event => setObservacao(event.target.value)} className={CAMPO} />
+        </Campo>
+      </div>
+      {onApagar && (
+        <ConfirmDialog
+          open={confirmarApagar && Boolean(registro)}
+          title="Apagar de vez este lançamento?"
+          description={registro ? `${String(registro.quantidade).replace('.', ',')} ${registro.unidade} de ${registro.servicoDescricao} em ${registro.data.split('-').reverse().join('/')}. Sai da conta e do histórico, para todo mundo. Não tem como desfazer. Se só a quantidade está errada, corrija e toque em Salvar.` : ''}
+          confirmLabel="Apagar de vez"
+          cancelLabel="Voltar"
+          onConfirm={() => { setConfirmarApagar(false); setAberto(null); if (registro) onApagar(registro); }}
+          onCancel={() => setConfirmarApagar(false)}
+        />
+      )}
+    </Modal>
   );
 }

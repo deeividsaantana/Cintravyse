@@ -85,10 +85,7 @@ test('recusa por perfil faz o aparelho baixar a nuvem na hora, com espera cresce
   const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
   assert.match(app, /if \(recusadoPorPerfil\(error\) && Date\.now\(\) - recuperacao\.quando > Math\.min\(3_600_000, 60_000 \* 2 \*\* recuperacao\.vezes\)\) \{\s*recuperacaoPorPerfilRef\.current = \{ quando: Date\.now\(\), vezes: recuperacao\.vezes \+ 1 \};\s*queueMicrotask\(\(\) => \{ void handleDownloadFromSupabase\(\); \}\);/);
   assert.match(app, /protegerContraEncolhimento\(comMarcasLocaisDaNuvem\(readLocalCloudTables\(\)/);
-  // A cópia local é lida uma vez só (01/12/2026) e passa pelas marcas antes das duas regras.
-  assert.match(app, /copiaLocalGuardada = copiaLocalConfiavel \? comMarcasLocaisDaNuvem\(readStoredCloudTables\(\)/);
-  assert.match(app, /manterNovidadesLocais\(data, copiaLocalGuardada,/);
-  assert.match(app, /manterEdicoesLocais\(data, copiaLocalGuardada,/);
+  assert.match(app, /manterNovidadesLocais\(data, comMarcasLocaisDaNuvem\(readStoredCloudTables\(\)/);
   const sync = readFileSync(new URL('../src/supabase/cloudSync.ts', import.meta.url), 'utf8');
   assert.match(sync, /remote\.data\?\.exclusoes/);
 });

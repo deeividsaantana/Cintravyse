@@ -5,8 +5,6 @@ import {
   FolderPlus,
   Hammer,
   LayoutDashboard,
-  PieChart,
-  FileText,
   Truck,
   Wrench,
   Users,
@@ -25,16 +23,24 @@ export type NavigationItem = {
 };
 
 export const NAVIGATION_GROUPS = [
-  // Menu na ordem do guia do ERP (26/11/2026): Operação, Frotas, Suprimentos,
-  // Pessoas, Gestão e Desenvolvimento.
+  {
+    label: 'Visão geral',
+    items: [
+      { id: 'dashboard', label: 'Visão geral', icon: LayoutDashboard },
+    ],
+  },
   {
     label: 'Operação',
     items: [
-      { id: 'dashboard', label: 'Painel', icon: LayoutDashboard },
-      { id: 'presenca', label: 'Presença e Controle', icon: Users },
+      { id: 'pluviometro', label: 'Pluviômetro', icon: CloudRain },
       { id: 'programacao', label: 'Programação', icon: CalendarRange },
       { id: 'estacas', label: 'Controle de Estacas', icon: Hammer },
-      { id: 'pluviometro', label: 'Pluviômetro', icon: CloudRain },
+    ],
+  },
+  {
+    label: 'Suprimentos',
+    items: [
+      { id: 'solicitacoes', label: 'Solicitações e Compras', icon: ShoppingCart },
     ],
   },
   {
@@ -47,29 +53,16 @@ export const NAVIGATION_GROUPS = [
     ],
   },
   {
-    label: 'Suprimentos',
-    items: [
-      { id: 'solicitacoes', label: 'Solicitações e Compras', icon: ShoppingCart },
-    ],
-  },
-  {
     label: 'Pessoas',
     items: [
+      { id: 'presenca', label: 'Presença e Controle', icon: Users },
       { id: 'contratacao', label: 'Solicitação de Contratação', icon: FileSignature },
+    ],
+  },
+  {
+    label: 'Administração',
+    items: [
       { id: 'cadastros', label: 'Cadastros', icon: FolderPlus },
-    ],
-  },
-  {
-    label: 'Gestão',
-    items: [
-      // Todos os relatórios num lugar só e os gráficos numa aba própria (25/11/2026).
-      { id: 'relatorios', label: 'Relatórios', icon: FileText },
-      { id: 'dashboards', label: 'Dashboards', icon: PieChart },
-    ],
-  },
-  {
-    label: 'Desenvolvimento',
-    items: [
       { id: 'dev', label: 'Dev', icon: ShieldCheck },
     ],
   },
@@ -80,29 +73,29 @@ export const NAVIGATION_GROUPS = [
  * ROLE_ACCESS; endereço antigo passa por MODULE_REDIRECTS.
  */
 export const PRIMARY_MODULE_IDS = [
-  // Mesma ordem do menu (guia do ERP, 26/11/2026).
   'dashboard',
-  'presenca',
+  'pluviometro',
   'programacao',
   // Controle de Estacas é aba própria: a importação com prévia/lote/lineage
   // vive dentro dela (decisão confirmada com o usuário em 2026-09-22).
   'estacas',
-  'pluviometro',
-  'controle-equipamentos',
-  'manutencao',
-  'lancamentos',
   // Solicitações de campo → Suprimentos → aprovação → entrega, pedido em
   // 11/11/2026. Quem faz o quê dentro dela é por pessoa (utils/solicitacoes).
   'solicitacoes',
+  'controle-equipamentos',
+  'manutencao',
+  'lancamentos',
   'colaboradores',
+  'presenca',
   // Solicitação de Contratação assinável (14/11/2026): quem pede assina, o RH
   // assina e o gerente assina. Quem assina o quê é conferido no servidor
   // (api/contratacao.js), não pelo perfil do menu.
   'contratacao',
-  // Cadastros voltou ao menu lateral como aba própria (2026-09-24).
+  // Cadastros ficou sem caminho na limpeza de 2026-09-24: o atalho dentro de
+  // Administração levava a uma aba que nenhum perfil tinha em ROLE_ACCESS, e
+  // o App devolvia a pessoa ao Painel. Voltou ao menu lateral como aba
+  // própria.
   'cadastros',
-  'relatorios',
-  'dashboards',
   // Painel Dev de acessos (16/11/2026): é teto do administrador, mas só abre
   // para quem o banco marca como dev (erp_dev_owners). Quem decide é
   // abasLiberadas em src/utils/regrasDeAcesso.ts, e a API confere de novo.
@@ -131,6 +124,9 @@ export const MODULE_REDIRECTS: Readonly<Record<string, string>> = {
   // O endereço antigo de Previsto x Executado agora abre a aba própria de
   // Programação, preservando links já salvos.
   planejamento: 'programacao',
+  // Relatórios saiu do menu em 10/11/2026, a pedido do usuário: cada aba já
+  // tem a sua parte de relatórios. O endereço antigo cai no Painel.
+  relatorios: 'dashboard',
   // Administração saiu em 10/11/2026: Acessos e o Link de presença foram para
   // Cadastros (só o administrador vê); o resto saiu junto.
   administracao: 'cadastros',
@@ -138,7 +134,7 @@ export const MODULE_REDIRECTS: Readonly<Record<string, string>> = {
 };
 
 const SIDEBAR_GROUP_LABELS: Record<string, string> = {
-  Equipamentos: 'Frotas',
+  Equipamentos: 'Frota',
   Análise: 'Gestão',
 };
 
@@ -148,9 +144,6 @@ const SIDEBAR_GROUP_LABELS: Record<string, string> = {
 // com o menu mais estreito.
 const SIDEBAR_ITEM_LABELS: Record<string, string> = {
   'controle-equipamentos': 'Frotas e Manutenção',
-  presenca: 'Presença',
-  estacas: 'Estacas',
-  solicitacoes: 'Solicitações e Compras',
   contratacao: 'Contratação',
 };
 
@@ -186,7 +179,7 @@ export const ROLE_ACCESS: Record<UserRole, readonly string[]> = {
   // de antes da limpeza do menu).
   operador: [...PRIMARY_MODULE_IDS.filter(id => id !== 'cadastros' && id !== 'dev'), PRESENCA_PUBLICA],
   // Qualquer login pode pedir contratação; o que vê lá dentro o servidor filtra.
-  leitura: ['dashboard', 'dashboards', 'relatorios', 'contratacao', PRESENCA_PUBLICA],
+  leitura: ['dashboard', 'contratacao', PRESENCA_PUBLICA],
 };
 
 /**

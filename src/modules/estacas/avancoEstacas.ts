@@ -8,7 +8,6 @@
  * mexer no que já está gravado no navegador e no Supabase.
  */
 import type { CravacaoEstaca } from '../../types';
-import { compararComNumeros } from '../../utils/compararTexto';
 
 export const SEM_FRENTE = 'Sem frente';
 
@@ -35,9 +34,9 @@ const numeroDoItem = (estaca: Pick<CravacaoEstaca, 'item'>) => {
 
 /** Ordem da frente: pelo número de ordem e, empatando, pelo nome. */
 export const ordemDasEstacas = (a: CravacaoEstaca, b: CravacaoEstaca) =>
-  compararComNumeros(frenteDaEstaca(a), frenteDaEstaca(b))
+  frenteDaEstaca(a).localeCompare(frenteDaEstaca(b), 'pt-BR', { numeric: true })
   || numeroDoItem(a) - numeroDoItem(b)
-  || compararComNumeros(nomeDaEstaca(a), nomeDaEstaca(b));
+  || nomeDaEstaca(a).localeCompare(nomeDaEstaca(b), 'pt-BR', { numeric: true });
 
 export interface ResumoEstacas {
   previstas: number;
@@ -105,7 +104,7 @@ export const estacasPorFrente = (estacas: readonly CravacaoEstaca[]): FrenteEsta
       ultimaCravacao: cravadas.reduce((maior, item) => (item.data > maior ? item.data : maior), ''),
       proxima: ordenadas.find(item => !estaCravada(item)),
     };
-  }).sort((a, b) => compararComNumeros(a.frente, b.frente));
+  }).sort((a, b) => a.frente.localeCompare(b.frente, 'pt-BR', { numeric: true }));
 };
 
 export interface DiaDeCravacao {

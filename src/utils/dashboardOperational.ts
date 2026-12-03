@@ -1,6 +1,5 @@
 import type { ControleEquipamentoDiario, Equipamento, RegistroProducao } from '../types';
 import { disponibilidadeDaFrota } from '../modules/frota/disponibilidade';
-import { compararComNumeros } from './compararTexto';
 
 export type FleetState = 'operating' | 'available' | 'maintenance' | 'pending' | 'unknown';
 
@@ -68,7 +67,7 @@ export function fleetSnapshot(
     record,
     state: classifyFleet(record.status),
   }));
-  return rows.sort((a, b) => compararComNumeros(a.prefix, b.prefix));
+  return rows.sort((a, b) => a.prefix.localeCompare(b.prefix, 'pt-BR', { numeric: true }));
 }
 
 export function fleetSummary(rows: FleetRow[]) {

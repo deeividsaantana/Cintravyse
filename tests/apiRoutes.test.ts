@@ -13,18 +13,12 @@ test('o app chama a API em /api/ e não no endereço antigo', () => {
   }
 });
 
-test('o servidor da Render atende exclusivamente /api/ sem resquício de Netlify', () => {
+test('o servidor da Render atende /api/ e mantém o endereço antigo', () => {
   const server = read('server/index.js');
-  assert.doesNotMatch(server, /netlify/i);
+  assert.match(server, /for \(const prefix of \['\/api', '\/\.netlify\/functions'\]\)/);
   for (const route of ['public-presenca', 'master-data', 'usage-telemetry', 'procurement', 'procurement-sheet']) {
-    assert.match(server, new RegExp(`/api/${route}`), route);
+    assert.match(server, new RegExp(`\\$\\{prefix\\}/${route}`), route);
   }
-});
-
-test('o servidor faz a limpeza diária sozinho, sem depender de pinger externo (25/11/2026)', () => {
-  const server = read('server/index.js');
-  assert.match(server, /setInterval\(limpar, umDia\)\.unref\(\)/);
-  assert.match(server, /cleanupCloudData\(\)\)\s*\.catch/);
 });
 
 test('a API de compras usa a função transacional e nunca aceita papel do body', () => {
@@ -68,11 +62,11 @@ test('adaptador Supabase representa documento ausente sem ler id de null', () =>
   assert.match(source, /exists:\s*Boolean\(row\)/);
 });
 
-test('hash de idempotência é determinístico para o caminho /api/', () => {
+test('repetir um envio pelo endereço novo reaproveita a idempotência do antigo', () => {
   const body = JSON.stringify({ nome: 'Teste' });
   assert.equal(
     buildRequestHash({ httpMethod: 'POST', path: '/api/master-data', body }),
-    buildRequestHash({ httpMethod: 'POST', path: '/api/master-data', body }),
+    buildRequestHash({ httpMethod: 'POST', path: '/.netlify/functions/master-data', body }),
   );
 });
 
@@ -81,20 +75,12 @@ test('servidor: arquivo de versão antiga e rota de API inexistente dão 404, n�
   const porta = String(41000 + Math.floor(Math.random() * 1000));
   const servidor = spawn(process.execPath, ['server/index.js'], { env: { ...process.env, PORT: porta, PROCUREMENT_SPREADSHEET_URL: '' }, stdio: ['ignore', 'pipe', 'pipe'] });
   try {
+    await new Promise<void>((pronto, falhou) => {
+      servidor.stdout.on('data', dado => { if (String(dado).includes('no ar')) pronto(); });
+      servidor.on('exit', codigo => falhou(new Error(`servidor saiu (${codigo})`)));
+      setTimeout(() => falhou(new Error('servidor não subiu')), 10_000);
+    });
     const base = `http://127.0.0.1:${porta}`;
-    let codigoSaida: number | null = null;
-    servidor.once('exit', codigo => { codigoSaida = codigo ?? 1; });
-
-    const prazo = Date.now() + 30_000;
-    let respondeu = false;
-    while (Date.now() < prazo) {
-      if (codigoSaida !== null) throw new Error(`servidor saiu (${codigoSaida})`);
-      respondeu = await fetch(`${base}/health`).then(r => r.ok).catch(() => false);
-      if (respondeu) break;
-      await new Promise(resolve => setTimeout(resolve, 120));
-    }
-    if (!respondeu) throw new Error('servidor não respondeu em 30s');
-
     const asset = await fetch(`${base}/assets/App-versao-antiga.js`);
     assert.equal(asset.status, 404, 'pedaço de código de deploy anterior');
     const api = await fetch(`${base}/api/nao-existe`);

@@ -1,159 +1,75 @@
-import { useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
-import { ChevronDown, ChevronRight, Search } from 'lucide-react';
-import type { DashboardGeneralViewModel } from '../../utils/dashboardGeneral';
+import { ArrowUpRight, ChevronDown, Fuel, HardHat, Users } from 'lucide-react';
+import type { DashboardGeneralViewModel, DashboardMeasure } from '../../utils/dashboardGeneral';
 import './TeamActivity.css';
 
 gsap.registerPlugin(useGSAP);
 
-const PRIMEIRAS_EQUIPES = 8;
-const formatDate = (value: string | null) => value ? `${value.slice(8, 10)}/${value.slice(5, 7)}` : '—';
-const iniciais = (nome: string) =>
-  nome
-    .replace(/^DIVERSOS\s*-\s*/i, '')
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map(p => p[0] ?? '')
-    .join('')
-    .toUpperCase() || 'EQ';
+const formatNumber = (value: number) => new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 1 }).format(value);
+const PRIMEIRAS_EQUIPES = 5;
+const formatDate = (value: string | null) => value ? `${value.slice(8, 10)}/${value.slice(5, 7)}` : 'Sem apontamento';
 
-type FiltroEquipe = 'todas' | 'enviadas' | 'pendentes';
+function ActivityLink({ title, measure, target, onNavigate, icon: Icon }: {
+  title: string; measure: DashboardMeasure; target?: string;
+  onNavigate: (target: string) => void; icon: typeof Fuel;
+}) {
+  // Sem destino (Produção, que não tem tela própria) a linha só mostra o número.
+  const Elemento = target ? 'button' : 'div';
+  return <Elemento type={target ? 'button' : undefined} className="dashboard-activity-link" onClick={target ? () => onNavigate(target) : undefined} data-team-row>
+    <span className="dashboard-activity-link__icon"><Icon size={19} /></span>
+    <span className="dashboard-activity-link__copy"><strong>{title}</strong><small>{measure.value === null ? 'Sem lançamento no período' : 'Registros do período'}</small></span>
+    <span className="dashboard-activity-link__value">{measure.value === null ? '—' : `${formatNumber(measure.value)} ${measure.unit}`}</span>
+    {target && <ArrowUpRight className="dashboard-activity-link__arrow" size={17} />}
+  </Elemento>;
+}
 
 export function TeamActivity({ view, onNavigate }: { view: DashboardGeneralViewModel; onNavigate: (target: string) => void }) {
   const scope = useRef<HTMLDivElement>(null);
   const [todasEquipes, setTodasEquipes] = useState(false);
-  const [busca, setBusca] = useState('');
-  const [filtro, setFiltro] = useState<FiltroEquipe>('todas');
-
-  const filtradas = useMemo(() => {
-    const termo = busca.trim().toLocaleLowerCase('pt-BR');
-    return view.teams.items.filter(team => {
-      if (filtro === 'enviadas' && !team.reported) return false;
-      if (filtro === 'pendentes' && team.reported) return false;
-      if (!termo) return true;
-      return `${team.name} ${team.front}`.toLocaleLowerCase('pt-BR').includes(termo);
-    });
-  }, [busca, filtro, view.teams.items]);
-
-  // Mantém o contrato direto de "Mostrar mais equipes" sobre a coleção completa
-  const listaBase = busca || filtro !== 'todas' ? filtradas : (todasEquipes ? view.teams.items : view.teams.items.slice(0, PRIMEIRAS_EQUIPES));
-  const equipesVisiveis = (busca || filtro !== 'todas') && !todasEquipes ? listaBase.slice(0, PRIMEIRAS_EQUIPES) : listaBase;
-  const totalAtual = busca || filtro !== 'todas' ? filtradas.length : view.teams.items.length;
-  const equipesEscondidas = totalAtual - PRIMEIRAS_EQUIPES;
+  const equipesVisiveis = todasEquipes ? view.teams.items : view.teams.items.slice(0, PRIMEIRAS_EQUIPES);
+  const equipesEscondidas = view.teams.items.length - PRIMEIRAS_EQUIPES;
+  const maxRecords = Math.max(1, ...view.teams.items.map(team => team.reported));
   const lastDate = view.teams.items.map(team => team.lastDate).filter((date): date is string => Boolean(date)).sort().at(-1) ?? null;
 
   useGSAP(() => {
     if (!scope.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    gsap.fromTo(scope.current.querySelectorAll('[data-team-row]'), { opacity: 0.6, y: 6 }, { opacity: 1, y: 0, duration: 0.25, stagger: 0.025, ease: 'power2.out', clearProps: 'transform,opacity' });
+    gsap.fromTo(scope.current.querySelectorAll('[data-team-row]'), { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: .55, stagger: .055, ease: 'power2.out', clearProps: 'transform' });
+    gsap.fromTo(scope.current.querySelectorAll('.dashboard-team__bar-fill'), { scaleX: 0, transformOrigin: 'left center' }, { scaleX: 1, duration: .9, stagger: .06, ease: 'power3.out' });
   }, { scope, dependencies: [view.teams] });
 
+  // Ao abrir a lista inteira, só as equipes que acabaram de aparecer entram animadas.
   useGSAP(() => {
     if (!todasEquipes || !scope.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const novas = [...scope.current.querySelectorAll('[data-team-row]')].filter(row => row.hasAttribute('data-team-extra'));
-    gsap.fromTo(novas, { opacity: 0.5, y: 6 }, { opacity: 1, y: 0, duration: 0.22, stagger: 0.02, ease: 'power2.out', clearProps: 'transform,opacity' });
+    gsap.fromTo(novas, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: .45, stagger: .035, ease: 'power2.out', clearProps: 'transform' });
   }, { scope, dependencies: [todasEquipes] });
 
-  const enviadasCount = view.teams.withRecords;
-  const pendentesCount = view.teams.total - view.teams.withRecords;
+  return <div ref={scope} className="dashboard-detail-grid">
+    <section className="dashboard-detail-panel" aria-labelledby="dashboard-teams-title" data-dashboard-reveal>
+      <div className="dashboard-detail-panel__head"><div><p className="dashboard-detail-panel__kicker">Pessoas em campo</p><h2 id="dashboard-teams-title">Equipes e apontamentos</h2></div><button type="button" className="dashboard-detail-panel__open" onClick={() => onNavigate('presenca')} aria-label="Abrir equipes"><ArrowUpRight size={18} /></button></div>
+      <div className="dashboard-team-summary"><div><strong>{view.teams.withRecords}<span> / {view.teams.total}</span></strong><p>equipes com registro no período</p></div><div className="dashboard-team-summary__date"><span>Último envio</span><strong>{formatDate(lastDate)}</strong></div></div>
+      {view.teams.items.length ? <div className="dashboard-team-list">{equipesVisiveis.map((team, index) => <button key={team.id} type="button" className="dashboard-team" onClick={() => onNavigate('presenca')} data-team-row data-team-extra={index >= PRIMEIRAS_EQUIPES || undefined}>
+        <span className="dashboard-team__badge"><Users size={17} /></span>
+        <span className="dashboard-team__main"><span className="dashboard-team__top"><strong>{team.name}</strong><small>{formatDate(team.lastDate)}</small></span><span className="dashboard-team__front">{team.front}</span><span className="dashboard-team__bar"><span className="dashboard-team__bar-fill" style={{ width: `${team.reported / maxRecords * 100}%` }} /></span></span>
+        <span className="dashboard-team__count"><strong>{team.reported ? team.present : '—'}</strong><small>{team.reported ? 'presenças' : 'sem registro'}</small></span>
+      </button>)}</div> : <div className="dashboard-detail-panel__empty">Nenhuma equipe ativa cadastrada nesta obra.</div>}
+      {equipesEscondidas > 0 && <button type="button" className="dashboard-detail-panel__all" aria-expanded={todasEquipes} onClick={() => setTodasEquipes(aberto => !aberto)}>
+        {todasEquipes ? 'Mostrar menos equipes' : `Mostrar mais equipes (+${equipesEscondidas})`}
+        <ChevronDown size={16} className={todasEquipes ? 'dashboard-detail-panel__all-icon is-open' : 'dashboard-detail-panel__all-icon'} aria-hidden="true" />
+      </button>}
+    </section>
 
-  return (
-    <div ref={scope} className="dashboard-detail-grid">
-      <section className="cv-bloco dashboard-detail-panel" aria-labelledby="dashboard-teams-title">
-        <header className="cv-bloco__topo flex-wrap">
-          <div className="min-w-0">
-            <h2 id="dashboard-teams-title">Equipes hoje</h2>
-            <small className="cv-bloco__resumo">
-              {enviadasCount} de {view.teams.total} enviaram · último envio {formatDate(lastDate)}
-            </small>
-          </div>
-          <button type="button" className="cv-bloco__abrir" onClick={() => onNavigate('presenca')}>
-            Abrir presença <ChevronRight aria-hidden="true" />
-          </button>
-        </header>
-
-        {/* Barra de busca + filtros rápidos embutidos na tabela */}
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <label className="relative flex min-w-[12rem] flex-1 items-center rounded-lg bg-[#f4f7f5] px-2.5 ring-1 ring-[#d5ddd8] focus-within:bg-white focus-within:ring-[#176b4d]">
-            <Search className="size-3.5 shrink-0 text-[#54645c]" aria-hidden="true" />
-            <input
-              type="search"
-              value={busca}
-              onChange={e => setBusca(e.target.value)}
-              placeholder="Filtrar equipe ou frente…"
-              aria-label="Filtrar equipes hoje"
-              className="h-8 w-full bg-transparent px-2 text-[12px] text-[#10211c] outline-none placeholder:text-[#64748b]"
-            />
-          </label>
-          <div className="inline-flex rounded-lg bg-[#eef2ef] p-0.5 text-xs" role="group" aria-label="Filtrar situação das equipes">
-            {(
-              [
-                ['todas', `Todas (${view.teams.total})`],
-                ['enviadas', `Enviadas (${enviadasCount})`],
-                ['pendentes', `Pendentes (${pendentesCount})`],
-              ] as const
-            ).map(([id, rotulo]) => (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={filtro === id}
-                onClick={() => setFiltro(id)}
-                className={`rounded-md px-2.5 py-1 font-medium transition-colors ${
-                  filtro === id ? 'bg-white text-[#176b4d] shadow-[0_1px_2px_rgba(11,27,22,0.08)]' : 'text-[#54645c] hover:text-[#10211c]'
-                }`}
-              >
-                {rotulo}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {equipesVisiveis.length ? (
-          <div className="dashboard-team-list">
-            <div className="dashboard-team__head" aria-hidden="true">
-              <span>Equipe</span>
-              <span>Frente de serviço</span>
-              <span>Envio</span>
-              <span className="text-right">Situação</span>
-            </div>
-            {equipesVisiveis.map((team, index) => (
-              <button
-                key={team.id}
-                type="button"
-                className="dashboard-team"
-                onClick={() => onNavigate('presenca')}
-                data-team-row
-                data-team-extra={index >= PRIMEIRAS_EQUIPES || undefined}
-              >
-                <span className="dashboard-team__name">
-                  <i aria-hidden="true">{iniciais(team.name)}</i>
-                  <strong>{team.name}</strong>
-                </span>
-                <span className="dashboard-team__front">{team.front}</span>
-                <span className="dashboard-team__date">{formatDate(team.lastDate)}</span>
-                <b data-vazio={!team.reported || undefined}>{team.reported ? `${team.present} presentes` : 'Pendente'}</b>
-              </button>
-            ))}
-          </div>
-        ) : (
-          <div className="dashboard-detail-panel__empty">
-            {view.teams.items.length ? 'Nenhuma equipe corresponde ao filtro.' : 'Nenhuma equipe ativa cadastrada nesta obra.'}
-          </div>
-        )}
-
-        {equipesEscondidas > 0 && (
-          <button
-            type="button"
-            className="dashboard-detail-panel__all"
-            aria-expanded={todasEquipes}
-            onClick={() => setTodasEquipes(aberto => !aberto)}
-          >
-            {todasEquipes ? 'Mostrar menos equipes' : `Mostrar mais equipes (+${equipesEscondidas})`}
-            <ChevronDown size={15} className={todasEquipes ? 'dashboard-detail-panel__all-icon is-open' : 'dashboard-detail-panel__all-icon'} aria-hidden="true" />
-          </button>
-        )}
-      </section>
-    </div>
-  );
+    <section className="dashboard-detail-panel dashboard-detail-panel--activity" aria-labelledby="dashboard-activity-title" data-dashboard-reveal>
+      <div className="dashboard-detail-panel__head"><div><p className="dashboard-detail-panel__kicker">Resumo do período</p><h2 id="dashboard-activity-title">Movimento da operação</h2></div><HardHat size={20} aria-hidden="true" /></div>
+      <p className="dashboard-detail-panel__intro">Os valores abaixo vêm dos lançamentos existentes. Abra um módulo para conferir os detalhes.</p>
+      <div className="dashboard-activity-list">
+        <ActivityLink title="Produção" measure={view.production} onNavigate={onNavigate} icon={HardHat} />
+        <ActivityLink title="Combustível" measure={view.fuel} target="lancamentos" onNavigate={onNavigate} icon={Fuel} />
+        <ActivityLink title="Presenças" measure={view.presence} target="presenca" onNavigate={onNavigate} icon={Users} />
+      </div>
+      <p className="dashboard-detail-panel__note">Sem lançamento significa que não há registro para o recorte selecionado.</p>
+    </section>
+  </div>;
 }

@@ -1,6 +1,6 @@
 // Painel Dev de acessos (16/11/2026). Só o dono do sistema usa: cada chamada
 // passa por funções do banco que conferem erp_dev_owners antes de ler ou
-// gravar (supabase/migrations/202611160003_painel_dev_acessos.sql). Quem é
+// gravar (supabase/migrations/202611160001_painel_dev_acessos.sql). Quem é
 // quem vem da sessão (token do Supabase), nunca do corpo do pedido.
 // Senha o dev não vê nem escolhe (18/11/2026): no login novo e no "esqueci a
 // senha" a pessoa cria a própria na tela de entrada (api/primeiro-acesso.js).
@@ -22,7 +22,6 @@ const ACOES = ['ver', 'editar', 'aprovar', 'excluir'];
 const PERFIS = new Set(['admin', 'gestor', 'operador', 'leitura']);
 // Os mesmos papéis da aba Contratação (17/11/2026): 1ª RH, 2ª e 3ª gerente, auxiliar.
 const PAPEIS_CONTRATACAO = new Set(['rh', 'gerente_1', 'gerente_2', 'auxiliar']);
-const PAPEIS_COMPRAS = new Set(['aprovador', 'suprimentos', 'solicitante', 'recebedor', 'visualizador']);
 
 export const erroDoBanco = error => {
   const code = String(error?.code || '');
@@ -141,67 +140,6 @@ const mudarContratacao = async (client, staff, userId, papel, ativo, desfaz = nu
   return registrar(client, staff, userId, 'contratacao', papel, ativo ? 'nao' : 'sim', ativo ? 'sim' : 'nao', desfaz);
 };
 
-const papelComprasValido = valor => {
-  if (valor === null || valor === '') return null;
-  const papel = String(valor).trim();
-  if (!PAPEIS_COMPRAS.has(papel)) throw httpError('Papel de Compras inválido.', 422);
-  return papel;
-};
-
-/**
- * Grava app_metadata.procurement_role no Supabase Auth sem migration nova:
- * se o banco ainda restringir kind em record_erp_access_change, grava sob
- * contratacao/compras:<papel> para nunca perder o rastro de auditoria.
- */
-const registrarCompras = async (client, staff, userId, antes, depois, desfaz = null) => {
-  try {
-    return await registrar(client, staff, userId, 'compras', 'procurement_role', antes, depois, desfaz);
-  } catch (erro) {
-    if (erro?.statusCode === 422) {
-      return registrar(client, staff, userId, 'contratacao', 'compras', antes || 'nenhum', depois || 'nenhum', desfaz);
-    }
-    throw erro;
-  }
-};
-
-const mudarCompras = async (client, staff, userId, valorBruto, desfaz = null) => {
-  const proximo = papelComprasValido(valorBruto);
-  const { data: membro, error: erroMembro } = await client.from('organization_members').select('user_id')
-    .eq('organization_id', staff.organizationId).eq('user_id', userId).maybeSingle();
-  if (erroMembro) throw erroDoBanco(erroMembro);
-  if (!membro) throw httpError('Pessoa não encontrada nesta empresa.', 404);
-  const { data: usuarioAtual, error: erroUsuario } = await client.auth.admin.getUserById(userId);
-  if (erroUsuario) throw erroUsuario;
-  const metaAtual = { ...(usuarioAtual?.user?.app_metadata || {}) };
-  const antes = PAPEIS_COMPRAS.has(metaAtual.procurement_role) ? metaAtual.procurement_role : null;
-  if (antes === proximo) throw httpError('Nada mudou: já está assim.', 409);
-  const novoMeta = { ...metaAtual, procurement_role: proximo };
-  const { error: erroUpdate } = await client.auth.admin.updateUserById(userId, { app_metadata: novoMeta });
-  if (erroUpdate) throw erroUpdate;
-  return registrarCompras(client, staff, userId, antes, proximo, desfaz);
-};
-
-const anexarPapeisCompras = async (client, data) => {
-  if (!data || !Array.isArray(data.people)) return data;
-  let mapa = new Map();
-  if (client?.auth?.admin?.listUsers) {
-    const { data: listagem, error } = await client.auth.admin.listUsers({ page: 1, perPage: 1000 });
-    if (!error && Array.isArray(listagem?.users)) {
-      mapa = new Map(listagem.users.map(u => {
-        const p = u?.app_metadata?.procurement_role;
-        return [u.id, PAPEIS_COMPRAS.has(p) ? p : null];
-      }));
-    }
-  }
-  return {
-    ...data,
-    people: data.people.map(pessoa => ({
-      ...pessoa,
-      procurement_role: pessoa.procurement_role ?? mapa.get(pessoa.user_id) ?? null,
-    })),
-  };
-};
-
 /** Desfazer aplica de novo o "antes" da linha e grava uma linha nova que aponta para ela. */
 const desfazer = async (event, client, staff, idTexto) => {
   const id = Number(idTexto);
@@ -219,10 +157,6 @@ const desfazer = async (event, client, staff, idTexto) => {
     return mudarAba(client, staff, alvo, linha.item, antes, id);
   }
   if (linha.kind === 'perfil' || linha.kind === 'situacao') return mudarPerfilOuSituacao(event, client, staff, alvo, linha.kind, linha.before_value, id);
-  if (linha.kind === 'compras' || (linha.kind === 'contratacao' && linha.item === 'compras')) {
-    const antes = !linha.before_value || linha.before_value === 'nenhum' ? null : linha.before_value;
-    return mudarCompras(client, staff, alvo, antes, id);
-  }
   if (linha.kind === 'contratacao') return mudarContratacao(client, staff, alvo, linha.item, linha.before_value === 'sim', id);
   throw httpError('Esta mudança não tem como ser desfeita.', 422);
 };
@@ -234,8 +168,7 @@ export const handler = async event => {
     const client = getSupabaseAdmin();
     await assertDev(client, staff);
     if (metodo === 'GET') {
-      const bruto = await chamar(client, 'erp_dev_panel', { p_organization_id: staff.organizationId, p_actor: ator(staff) });
-      const data = await anexarPapeisCompras(client, bruto);
+      const data = await chamar(client, 'erp_dev_panel', { p_organization_id: staff.organizationId, p_actor: ator(staff) });
       return jsonResponse(200, { success: true, data });
     }
     const corpo = parseJsonBody(event, 20_000);
@@ -248,8 +181,6 @@ export const handler = async event => {
       id = await mudarPerfilOuSituacao(event, client, staff, pessoaValida(corpo.user_id), corpo.action, String(corpo.value || ''));
     } else if (corpo.action === 'contratacao') {
       id = await mudarContratacao(client, staff, pessoaValida(corpo.user_id), String(corpo.role || ''), corpo.active === true);
-    } else if (corpo.action === 'compras') {
-      id = await mudarCompras(client, staff, pessoaValida(corpo.user_id), corpo.role ?? null);
     } else if (corpo.action === 'desfazer') {
       id = await desfazer(event, client, staff, corpo.id);
     } else {

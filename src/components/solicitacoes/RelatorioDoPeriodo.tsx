@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { ClipboardList, FileSpreadsheet, Upload, Users } from 'lucide-react';
 import { PeriodFilter, buildPeriod, type PeriodValue } from '../../shared/ui';
-import { SoParaGerar, SoParaVer } from '../../shared/ui/RelatorioNaAba';
 import { montarPizza } from '../../utils/pizza';
 import type { Solicitacao } from '../../utils/solicitacoes';
 import { movimentoPorDia, pedidosDoPeriodo, resumoDoPeriodo, textoPct, type Parte } from '../../utils/relatorioSolicitacoes';
@@ -76,7 +75,6 @@ export function RelatorioDoPeriodo({ solicitacoes, hoje, ocupado, onExcel, onPdf
             </select>
           </label>
         </div>
-        <SoParaGerar>
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => onExcel(lista, { ...periodo, pessoa }, daPessoa)} disabled={ocupado || !lista.length} className={BOTAO_PRIMARIO} data-testid="solicitacoes-arquivo-excel">
             <FileSpreadsheet className="size-4" aria-hidden="true" /> Baixar Excel
@@ -90,10 +88,8 @@ export function RelatorioDoPeriodo({ solicitacoes, hoje, ocupado, onExcel, onPdf
             </button>
           )}
         </div>
-        </SoParaGerar>
       </div>
 
-      <SoParaVer>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         {cartoes.map(cartao => (
           <article key={cartao.rotulo} className={`${CARTAO} min-w-0 p-4`}>
@@ -116,7 +112,6 @@ export function RelatorioDoPeriodo({ solicitacoes, hoje, ocupado, onExcel, onPdf
         <GraficoPizza id="sol-pizza-conferencia" titulo="Conferência dos itens" subtitulo="O que já chegou e o que falta" pizza={pizzaConferencia} formatar={itens} formatarCurto={curto} vazio={vazio} />
         <GraficoPizza id="sol-pizza-frente" titulo="Pedidos por frente" subtitulo="Para onde vai o material" pizza={pizzaFrente} formatar={pedidos} formatarCurto={curto} vazio={vazio} />
       </div>
-      </SoParaVer>
     </div>
   );
 }

@@ -12,23 +12,27 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useGSAP } from '@gsap/react';
 import { gsap } from 'gsap';
 import {
+  CheckCircle2,
   ClipboardList,
+  Clock,
   FilePlus2,
   Download,
   Inbox,
+  LayoutDashboard,
   Link2,
+  PenLine,
   Search,
   Settings2,
   Trash2,
-  } from 'lucide-react';
+  UserCheck,
+} from 'lucide-react';
 import { CartaoIndicador, ConfirmDialog, PageHeader } from '../shared/ui';
 import { MaisAcoes } from '../shared/ui/MaisAcoes';
 import { useAtalhoNovo } from '../shared/hooks/useAtalhoNovo';
 import { TelaCheia } from '../shared/ui/TelaCheia';
 import { AbasDaTela, idDaAba, type ItemDasAbas } from '../shared/ui/AbasDaTela';
-import { VoltarAosRelatorios, type ModoRelatorio } from '../shared/ui/RelatorioNaAba';
 import { TabelaPadrao, type ColunaTabela } from '../shared/ui/TabelaPadrao';
-import { BOTAO_PRIMARIO, CAMPO, CAMPO_SELECT, CARTAO, FOCO } from './cadastros/estilos';
+import { BOTAO_PERIGO_LEVE, BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CAMPO, CAMPO_SELECT, CARTAO } from './cadastros/estilos';
 import { ETAPAS, SITUACOES, SOLICITACOES, emAberto, etapaPendente, nomeDaEtapa, podeDecidir, resumoDoPedido } from '../../api/_shared/contratacao-regras.js';
 import {
   apagarContratacao,
@@ -42,7 +46,7 @@ import {
   type SituacaoContratacao,
 } from '../services/contratacaoApi';
 import { FolhaContratacao } from './contratacao/FolhaContratacao';
-import { LinhaDeEtapas, SeloSituacaoContratacao } from './contratacao/SeloSituacaoContratacao';
+import { LinhaDeEtapas, SelosDasEtapas, SeloSituacaoContratacao } from './contratacao/SeloSituacaoContratacao';
 import { dataBr, dataHoraBr } from './contratacao/formatos';
 
 // Quem assina saiu daqui em 23/11/2026: mora só no Dev (cada coisa num lugar só).
@@ -65,19 +69,15 @@ const lerBlocos = (): Bloco[] => {
   return Object.keys(BLOCOS) as Bloco[];
 };
 
-/** Ações da linha: discretas, como em ERP (26/11/2026); o vermelho só no passar o mouse. */
-const ACAO_LINHA = `inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-lg px-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 hover:text-slate-950 lg:min-h-9 ${FOCO}`;
-const ACAO_APAGAR = `grid min-h-11 min-w-11 place-items-center rounded-lg text-slate-500 transition hover:bg-rose-50 hover:text-rose-700 lg:min-h-9 lg:min-w-9 ${FOCO}`;
 const PAINEL = `renea-card ${CARTAO} p-4 sm:p-5`;
 const diasDesde = (iso: string) => Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000));
 
-/** Aberta pela guia Relatórios: só o resumo, com o voltar. */
-export default function ContratacaoTab({ relatorio }: { relatorio?: ModoRelatorio } = {}) {
+export default function ContratacaoTab() {
   const escopo = useRef<HTMLElement>(null);
   const [dados, setDados] = useState<DadosContratacao | null>(null);
   const [erro, setErro] = useState('');
   const [carregando, setCarregando] = useState(true);
-  const [subtela, setSubtela] = useState<Subtela>(relatorio ? 'painel' : 'pedidos');
+  const [subtela, setSubtela] = useState<Subtela>('painel');
   const [abertoId, setAbertoId] = useState<string | null>(null);
   const [baixarAoAbrir, setBaixarAoAbrir] = useState(false);
   const [busca, setBusca] = useState('');
@@ -152,7 +152,7 @@ export default function ContratacaoTab({ relatorio }: { relatorio?: ModoRelatori
 
   const trocar = (proxima: Subtela) => { setAbertoId(null); setBaixarAoAbrir(false); setSubtela(proxima); };
   // N abre uma nova solicitação (padrão de lançamento, 15/11/2026).
-  useAtalhoNovo(() => trocar('nova'), !relatorio && Boolean(me) && subtela !== 'nova' && !abertoId);
+  useAtalhoNovo(() => trocar('nova'), Boolean(me) && subtela !== 'nova' && !abertoId);
   const verSituacao = (situacao: SituacaoContratacao | '') => { setFiltroSituacao(situacao); trocar('pedidos'); };
 
   const copiarLink = async (pedido: PedidoContratacao) => {
@@ -185,8 +185,11 @@ export default function ContratacaoTab({ relatorio }: { relatorio?: ModoRelatori
   const subtelas: ReadonlyArray<ItemDasAbas<Subtela>> = [
     ...(assina ? [{ id: 'fila' as const, rotulo: 'Minha fila', curto: 'Fila', icone: Inbox, contador: fila.length, contadorRotulo: 'para assinar' }] : []),
     { id: 'pedidos', rotulo: 'Pedidos', icone: ClipboardList, contador: pedidos.length, tom: 'neutro' as const },
-    // O resumo é relatório: abre pela guia Relatórios (26/11/2026). A Nova
-    // solicitação abre pelo botão ou pela tecla N, na área inteira.
+    // Relatórios no mesmo padrão das outras abas que lançam (15/11/2026). A
+    // Nova solicitação abre pelo botão ou pela tecla N, na área inteira.
+    { grupo: 'relatorios', rotulo: 'Relatórios', icone: LayoutDashboard, abas: [
+      { id: 'painel', rotulo: 'Resumo', icone: LayoutDashboard },
+    ] },
   ];
 
   const colunas: ColunaTabela<PedidoContratacao>[] = [
@@ -195,23 +198,23 @@ export default function ContratacaoTab({ relatorio }: { relatorio?: ModoRelatori
     { chave: 'candidato', titulo: 'Pessoa', render: p => p.form.candidato || '—', valorOrdenacao: p => p.form.candidato || '', larguraMinima: 150 },
     { chave: 'posicao', titulo: 'Cargo', render: p => resumoDoPedido(p.form).cargo, valorOrdenacao: p => resumoDoPedido(p.form).cargo, larguraMinima: 130 },
     { chave: 'area', titulo: 'Frente/Setor', render: p => p.form.area || '—', valorOrdenacao: p => p.form.area || '', larguraMinima: 110 },
-    { chave: 'situacao', titulo: 'Situação', render: p => <SeloSituacaoContratacao situacao={p.status} />, valorOrdenacao: p => p.status, valorExportacao: p => SITUACOES[p.status] ?? p.status, larguraMinima: 180, cartaoInteiro: true },
+    { chave: 'situacao', titulo: 'Assinaturas', render: p => (p.status === 'concluido' || p.status === 'recusada' ? <SeloSituacaoContratacao situacao={p.status} /> : <SelosDasEtapas pedido={p} />), valorOrdenacao: p => p.status, valorExportacao: p => SITUACOES[p.status] ?? p.status, larguraMinima: 180, cartaoInteiro: true },
     { chave: 'acoes', titulo: 'Ações', valorExportacao: () => '', larguraMinima: 204, cartaoInteiro: true, render: p => (
       // Copiar Link só com o pedido correndo; Baixar só depois da 3ª assinatura.
-      <span className="flex flex-wrap items-center gap-1 lg:flex-nowrap" onClick={evento => evento.stopPropagation()} onKeyDown={evento => evento.stopPropagation()}>
+      <span className="flex flex-wrap gap-2 lg:flex-nowrap" onClick={evento => evento.stopPropagation()} onKeyDown={evento => evento.stopPropagation()}>
         {emAberto(p.status) && p.link_token && (
-          <button type="button" onClick={() => void copiarLink(p)} className={ACAO_LINHA} data-testid="copiar-link-pedido">
-            <Link2 className="size-4" aria-hidden="true" /> Copiar link
+          <button type="button" onClick={() => void copiarLink(p)} className={`${BOTAO_SECUNDARIO} whitespace-nowrap`} data-testid="copiar-link-pedido">
+            <Link2 className="size-4" aria-hidden="true" /> Copiar Link
           </button>
         )}
         {p.status === 'concluido' && (
-          <button type="button" onClick={() => baixar(p)} className={ACAO_LINHA} data-testid="baixar-pedido" title="Baixar o documento assinado em PDF">
+          <button type="button" onClick={() => baixar(p)} className={`${BOTAO_SECUNDARIO} whitespace-nowrap`} data-testid="baixar-pedido" title="Baixar o documento assinado em PDF">
             <Download className="size-4" aria-hidden="true" /> Baixar PDF
           </button>
         )}
         {me?.dev && (
           // Só o ícone, para caber ao lado de Copiar Link; o nome vem no aviso de confirmação.
-          <button type="button" onClick={() => setApagando(p)} className={ACAO_APAGAR} data-testid="apagar-pedido" aria-label={`Apagar de vez o pedido ${p.request_number}`} title="Apagar de vez">
+          <button type="button" onClick={() => setApagando(p)} className={`${BOTAO_PERIGO_LEVE} min-w-11 px-3`} data-testid="apagar-pedido" aria-label={`Apagar de vez o pedido ${p.request_number}`} title="Apagar de vez">
             <Trash2 className="size-4" aria-hidden="true" />
           </button>
         )}
@@ -251,11 +254,11 @@ export default function ContratacaoTab({ relatorio }: { relatorio?: ModoRelatori
         </section>
       )}
       {ver('indicadores') && (
-        <div data-ct-reveal className="renea-faixa-numeros grid-cols-2 lg:grid-cols-4">
-          <CartaoIndicador rotulo="Com Recursos Humanos" valor={contagem.etapa_1} detalhe="1ª assinatura" tom={contagem.etapa_1 ? 'laranja' : 'neutro'} onClick={() => verSituacao('etapa_1')} />
-          <CartaoIndicador rotulo="Com a Gerência" valor={contagem.etapa_2} detalhe="2ª assinatura" tom={contagem.etapa_2 ? 'laranja' : 'neutro'} onClick={() => verSituacao('etapa_2')} />
-          <CartaoIndicador rotulo="Com a Gerência" valor={contagem.etapa_3} detalhe="3ª assinatura" tom={contagem.etapa_3 ? 'laranja' : 'neutro'} onClick={() => verSituacao('etapa_3')} />
-          <CartaoIndicador rotulo="Concluídas" valor={contagem.concluido} detalhe={`com as 3 assinaturas${contagem.recusada ? ` · ${contagem.recusada} recusada${contagem.recusada > 1 ? 's' : ''}` : ''}`} tom="verde" onClick={() => verSituacao('concluido')} />
+        <div data-ct-reveal className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <CartaoIndicador rotulo="Com Recursos Humanos" valor={contagem.etapa_1} detalhe="1ª assinatura" icone={UserCheck} tom={contagem.etapa_1 ? 'laranja' : 'neutro'} onClick={() => verSituacao('etapa_1')} />
+          <CartaoIndicador rotulo="Com a Gerência" valor={contagem.etapa_2} detalhe="2ª assinatura" icone={Clock} tom={contagem.etapa_2 ? 'laranja' : 'neutro'} onClick={() => verSituacao('etapa_2')} />
+          <CartaoIndicador rotulo="Com a Gerência" valor={contagem.etapa_3} detalhe="3ª assinatura" icone={PenLine} tom={contagem.etapa_3 ? 'laranja' : 'neutro'} onClick={() => verSituacao('etapa_3')} />
+          <CartaoIndicador rotulo="Concluídas" valor={contagem.concluido} detalhe={`com as 3 assinaturas${contagem.recusada ? ` · ${contagem.recusada} recusada${contagem.recusada > 1 ? 's' : ''}` : ''}`} icone={CheckCircle2} tom="verde" onClick={() => verSituacao('concluido')} />
         </div>
       )}
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.15fr)_minmax(320px,.85fr)]">
@@ -361,20 +364,9 @@ export default function ContratacaoTab({ relatorio }: { relatorio?: ModoRelatori
     if (carregando && !dados) return <p className="p-6 text-sm text-[#5b6870]" role="status">Carregando as solicitações…</p>;
     if (erro && !dados) {
       return (
-        <div role="alert" className="mx-auto mt-6 max-w-lg overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(11,27,22,0.06)]">
-          <div className="cv-hero-floresta flex items-center gap-3 border-0 px-5 py-4">
-            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/12 text-emerald-300 ring-1 ring-inset ring-white/15">
-              <ClipboardList className="size-5" aria-hidden="true" />
-            </span>
-            <div>
-              <p className="text-[14px] font-semibold text-white">Acesso autenticado necessário</p>
-              <p className="text-[12px] text-emerald-200">As solicitações de RH assináveis usam o servidor autenticado.</p>
-            </div>
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
-            <p className="text-[13px] font-medium text-slate-900">{erro}</p>
-            <button type="button" onClick={() => void carregar()} className={BOTAO_PRIMARIO}>Tentar de novo</button>
-          </div>
+        <div role="alert" className="mx-auto max-w-lg space-y-3 rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm text-rose-900">
+          <p className="font-bold">{erro}</p>
+          <button type="button" onClick={() => void carregar()} className={BOTAO_SECUNDARIO}>Tentar de novo</button>
         </div>
       );
     }
@@ -393,7 +385,7 @@ export default function ContratacaoTab({ relatorio }: { relatorio?: ModoRelatori
       );
     }
     if (subtela === 'nova') {
-      return <FolhaContratacao leitor={me} onVoltar={() => trocar('pedidos')} onCriado={pedido => { void carregar(true).then(() => setAbertoId(pedido.id)); setAviso(`Pedido ${pedido.request_number} salvo e link gerado. Use "Copiar link" e mande para Recursos Humanos, que faz a 1ª assinatura.`); window.setTimeout(() => setAviso(''), 8000); }} />;
+      return <FolhaContratacao leitor={me} onVoltar={() => trocar('pedidos')} onCriado={pedido => { void carregar(true).then(() => setAbertoId(pedido.id)); setAviso(`Pedido ${pedido.request_number} salvo e link gerado. Use "Copiar Link" e mande para Recursos Humanos, que faz a 1ª assinatura.`); window.setTimeout(() => setAviso(''), 8000); }} />;
     }
     if (subtela === 'fila') {
       return fila.length === 0
@@ -442,7 +434,7 @@ export default function ContratacaoTab({ relatorio }: { relatorio?: ModoRelatori
       id="contratacao-tab"
       rotulo="Solicitação de contratação"
       longa={!comTabela}
-      idAbaAtiva={lancando || relatorio ? undefined : idDaAba('contratacao', subtela)}
+      idAbaAtiva={lancando ? undefined : idDaAba('contratacao', subtela)}
       idDados="contratacao-dados"
       chaveRolagem={`${subtela}-${abertoId ?? ''}`}
       // Lançando, a folha ocupa a área inteira da aba (padrão do Combustível).
@@ -450,15 +442,15 @@ export default function ContratacaoTab({ relatorio }: { relatorio?: ModoRelatori
         <PageHeader
           eyebrow="Pessoas"
           title="Contratação"
-          abas={relatorio ? <VoltarAosRelatorios relatorio={relatorio} /> : <AbasDaTela<Subtela> id="contratacao" rotulo="Subtelas da contratação" abas={subtelas} ativa={subtela} onTrocar={trocar} idPainel="contratacao-dados" testId="contratacao-aba" />}
+          abas={<AbasDaTela<Subtela> id="contratacao" rotulo="Subtelas da contratação" abas={subtelas} ativa={subtela} onTrocar={trocar} idPainel="contratacao-dados" testId="contratacao-aba" />}
           actions={
             <>
               {subtela === 'painel' && !aberto && (
                 <MaisAcoes testId="contratacao-mais-acoes" acoes={[{ rotulo: moldando ? 'Pronto, fechar personalizar' : 'Personalizar o painel', icone: Settings2, onClick: () => setMoldando(atual => !atual) }]} />
               )}
-              {!relatorio && <button type="button" onClick={() => trocar('nova')} className={BOTAO_PRIMARIO} data-testid="contratacao-nova">
+              <button type="button" onClick={() => trocar('nova')} className={BOTAO_PRIMARIO} data-testid="contratacao-nova">
                 <FilePlus2 className="size-4" aria-hidden="true" /> <span className="sm:hidden">Nova</span><span className="hidden sm:inline">Nova Solicitação</span>
-              </button>}
+              </button>
             </>
           }
         />

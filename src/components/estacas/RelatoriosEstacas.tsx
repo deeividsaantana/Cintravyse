@@ -13,7 +13,6 @@ import {
 } from '../../modules/estacas/avancoEstacas';
 import { formatarData, numero } from '../../utils/formato';
 import { CountUp, TabelaPadrao, type ColunaTabela } from '../../shared/ui';
-import { SoParaGerar, SoParaVer } from '../../shared/ui/RelatorioNaAba';
 import { useEntradaDeLista } from '../../shared/hooks/useEntradaDeLista';
 import { imprimirEmUmaFolha } from '../../utils/imprimirEmUmaFolha';
 import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CAMPO, CARTAO, FOCO, ROTULO } from '../cadastros/estilos';
@@ -138,28 +137,28 @@ export default function RelatoriosEstacas({ hoje, estacas }: Props) {
         </div>
       </section>
 
-      <SoParaVer><div className="grid grid-cols-2 gap-3 md:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
         {indicadores.map(item => (
           <div key={item.nome} data-estacas-reveal className={`${CARTAO} estacas-vivo p-4 ${item.nome === 'Perda' ? 'max-md:col-span-2' : ''}`}>
             <p className="text-sm font-semibold text-slate-600">{item.nome}</p>
             <p className="mt-1 text-2xl font-black tabular-nums text-slate-900"><CountUp value={item.valor} format={item.formato} /></p>
           </div>
         ))}
-      </div></SoParaVer>
+      </div>
 
       <section data-estacas-reveal className={`${CARTAO} p-4`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div role="group" aria-label="Tipo de relatório" className="flex gap-2 overflow-x-auto pb-1">
             {RELATORIOS.map(({ id, nome, Icone }) => (
-              <button key={id} type="button" aria-pressed={relatorio === id} onClick={() => setRelatorio(id)} className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition duration-200 ${FOCO} ${relatorio === id ? 'border-slate-400 bg-slate-100 text-slate-900' : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-500'}`}>
+              <button key={id} type="button" aria-pressed={relatorio === id} onClick={() => setRelatorio(id)} className={`inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition duration-200 ${FOCO} ${relatorio === id ? 'border-[#176b4d] bg-[#176b4d] text-white' : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-500'}`}>
                 <Icone className="size-4" aria-hidden="true" /> {nome}
               </button>
             ))}
           </div>
-          <SoParaGerar><div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2">
             <button type="button" onClick={imprimir} disabled={vazio} className={BOTAO_SECUNDARIO}><Printer className="size-5" aria-hidden="true" /> Imprimir</button>
             <button type="button" onClick={baixar} disabled={vazio} className={BOTAO_PRIMARIO}><FileSpreadsheet className="size-5" aria-hidden="true" /> Baixar planilha</button>
-          </div></SoParaGerar>
+          </div>
         </div>
 
         <p className="mt-3 text-sm text-slate-600">
@@ -171,7 +170,7 @@ export default function RelatoriosEstacas({ hoje, estacas }: Props) {
           <p className="mt-4 rounded-xl bg-[#f7f8f6] p-6 text-center text-sm font-semibold text-slate-500">Nenhuma estaca cravada neste período.</p>
         ) : (
           <div ref={lista} className="mt-3">
-            <SoParaVer><div>
+            <div>
               <TabelaPadrao
                 key={relatorio}
                 titulo={`Relatório ${RELATORIOS.find(item => item.id === relatorio)?.nome.toLocaleLowerCase('pt-BR')}`}
@@ -181,7 +180,7 @@ export default function RelatoriosEstacas({ hoje, estacas }: Props) {
                 nomeDoItem={relatorio === 'frente' ? { um: 'frente', varios: 'frentes' } : relatorio === 'dia' ? { um: 'dia', varios: 'dias' } : { um: 'estaca', varios: 'estacas' }}
                 testId="estacas-relatorio"
               />
-            </div></SoParaVer>
+            </div>
             {imprimindo && (
               <div ref={papel} className="bg-white"><table className="w-full text-left text-sm">
                 <caption className="mb-2 text-left font-bold">Estacas: {RELATORIOS.find(item => item.id === relatorio)?.nome} · {de || ate ? `de ${de ? formatarData(de) : 'o começo'} até ${ate ? formatarData(ate) : 'hoje'}` : 'desde o começo'}</caption>

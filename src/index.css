@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: "Geist Variable", "Segoe UI Variable", "Aptos", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Geist Variable", "Segoe UI Variable", "Aptos Display", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Outfit Variable", "Outfit", "Geist Variable", "Segoe UI Variable", "Aptos", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Outfit Variable", "Outfit", "Geist Variable", "Segoe UI Variable", "Aptos Display", ui-sans-serif, system-ui, sans-serif;
 }
 
 @layer components {
@@ -70,6 +70,58 @@ h1, h2, h3 { font-family: var(--font-display); letter-spacing: 0; text-wrap: bal
 #app-root { min-height: 100dvh; background: var(--renea-stone); color: var(--renea-ink); }
 #main-workspace { background: var(--renea-stone); }
 
+/* Compatibilidade explícita: os componentes administrativos ainda usam nomes
+   de utilitários históricos, mas existe somente um tema claro ativo.
+   [data-app-portal] cobre diálogos administrativos que usam createPortal para
+   document.body (ex.: FleetDetailDrawer) — eles ficam fora de #app-root no DOM,
+   mas fazem parte do mesmo app interno e precisam da mesma correção de tema.
+   PublicLinksApp nunca recebe esse atributo: suas telas escuras são intencionais. */
+:is(#app-root, [data-app-portal]) :is(.bg-slate-950, .bg-slate-900, .bg-slate-850),
+:is(#app-root, [data-app-portal]) [class^="bg-slate-950/"], :is(#app-root, [data-app-portal]) [class*=" bg-slate-950/"],
+:is(#app-root, [data-app-portal]) [class^="bg-slate-900/"], :is(#app-root, [data-app-portal]) [class*=" bg-slate-900/"] { background-color: var(--renea-paper); }
+
+:is(#app-root, [data-app-portal]) :is(.bg-slate-800, .bg-slate-700),
+:is(#app-root, [data-app-portal]) [class^="bg-slate-800/"], :is(#app-root, [data-app-portal]) [class*=" bg-slate-800/"] { background-color: var(--renea-soft); }
+
+:is(#app-root, [data-app-portal]) [class^="from-slate-9"], :is(#app-root, [data-app-portal]) [class*=" from-slate-9"],
+:is(#app-root, [data-app-portal]) [class^="from-slate-8"], :is(#app-root, [data-app-portal]) [class*=" from-slate-8"] { background-image: none; background-color: var(--renea-paper); }
+
+:is(#app-root, [data-app-portal]) :is(.border-slate-850, .border-slate-800, .border-slate-700, .border-slate-300, .border-slate-200) { border-color: var(--renea-line); }
+:is(#app-root, [data-app-portal]) :is(.text-slate-100, .text-slate-200, .text-slate-300) { color: #36443e; }
+:is(#app-root, [data-app-portal]) :is(.text-slate-400, .text-slate-500, .text-slate-600) { color: #69726d; }
+:is(#app-root, [data-app-portal]) :is(.text-emerald-200, .text-emerald-300, .text-emerald-400) { color: #087653; }
+:is(#app-root, [data-app-portal]) :is(.text-amber-100, .text-amber-200, .text-amber-300, .text-amber-400) { color: #8a4b08; }
+:is(#app-root, [data-app-portal]) :is(.text-orange-200, .text-orange-300, .text-orange-400) { color: #9a3412; }
+:is(#app-root, [data-app-portal]) :is(.text-rose-200, .text-rose-300, .text-rose-400) { color: #be123c; }
+:is(#app-root, [data-app-portal]) :is(.text-red-200, .text-red-300, .text-red-400) { color: #b91c1c; }
+:is(#app-root, [data-app-portal]) :is(.text-blue-200, .text-blue-300, .text-blue-400, .text-cyan-300) { color: #0369a1; }
+:is(#app-root, [data-app-portal]) :is(.text-violet-200, .text-violet-300, .text-violet-400) { color: #6d28d9; }
+/* .text-white só escurece onde o fundo escuro legado foi clareado logo acima.
+   A versão anterior escurecia todo .text-white e devolvia o branco por uma
+   lista de exceções que não tinha emerald-700/800/950, rose-700, amber-500/600
+   nem slate-500 — dezenas de botões verdes ficavam com texto verde-escuro
+   sobre verde-escuro. Invertida, o padrão passa a ser o seguro: sem fundo
+   legado, o branco continua branco. */
+:is(#app-root, [data-app-portal]) :is(.bg-slate-950, .bg-slate-900, .bg-slate-850, .bg-slate-800, .bg-slate-700).text-white,
+:is(#app-root, [data-app-portal]) :is(.bg-slate-950, .bg-slate-900, .bg-slate-850, .bg-slate-800, .bg-slate-700) .text-white,
+:is(#app-root, [data-app-portal]) [class^="bg-slate-950/"].text-white, :is(#app-root, [data-app-portal]) [class*=" bg-slate-950/"].text-white,
+:is(#app-root, [data-app-portal]) [class^="bg-slate-900/"].text-white, :is(#app-root, [data-app-portal]) [class*=" bg-slate-900/"].text-white { color: var(--renea-ink); }
+
+:is(#app-root, [data-app-portal]) :is(
+  .bg-emerald-500, .bg-emerald-600, .bg-emerald-700, .bg-emerald-800, .bg-emerald-900, .bg-emerald-950,
+  .bg-rose-500, .bg-rose-600, .bg-rose-700, .bg-red-500, .bg-red-600, .bg-red-700,
+  .bg-amber-500, .bg-amber-600, .bg-amber-700, .bg-orange-500, .bg-orange-600,
+  .bg-blue-600, .bg-blue-700, .bg-cyan-600, .bg-indigo-600, .bg-violet-600,
+  .bg-sky-600, .bg-teal-600, .bg-slate-500, .bg-slate-600
+).text-white,
+:is(#app-root, [data-app-portal]) :is(
+  .bg-emerald-500, .bg-emerald-600, .bg-emerald-700, .bg-emerald-800, .bg-emerald-900, .bg-emerald-950,
+  .bg-rose-500, .bg-rose-600, .bg-rose-700, .bg-red-500, .bg-red-600, .bg-red-700,
+  .bg-amber-500, .bg-amber-600, .bg-amber-700, .bg-orange-500, .bg-orange-600,
+  .bg-blue-600, .bg-blue-700, .bg-cyan-600, .bg-indigo-600, .bg-violet-600,
+  .bg-sky-600, .bg-teal-600, .bg-slate-500, .bg-slate-600
+) .text-white { color: #fff; }
+
 :is(#app-root, [data-app-portal]) option, :is(#app-root, [data-app-portal]) select { background-color: #fff; color: #33413b; }
 #app-root :is(button, a, input, select, textarea) { transition-duration: 240ms; transition-timing-function: cubic-bezier(.32,.72,0,1); }
 #app-root :is(button, [role="button"]):not(:disabled):active { transform: scale(.985); }
@@ -87,11 +139,11 @@ h1, h2, h3 { font-family: var(--font-display); letter-spacing: 0; text-wrap: bal
   align-items: center;
   padding: 0 1rem;
   border: 2px solid #176b4d;
-  border-radius: .625rem;
+  border-radius: .75rem;
   background: #fff;
   color: #176b4d;
   font-size: .875rem;
-  font-weight: 600;
+  font-weight: 700;
   box-shadow: 0 10px 24px -12px rgb(11 56 42 / .6);
   transform: translateY(-200%);
 }
@@ -116,60 +168,115 @@ h1, h2, h3 { font-family: var(--font-display); letter-spacing: 0; text-wrap: bal
 #mobile-header { background: #fff; border-bottom: 1px solid var(--renea-line); box-shadow: none; }
 #mobile-drawer { background: rgb(15 23 42 / .4) !important; }
 
-/* ═══ Entrada (login), padrão Cintravyse de 26/11/2026 ═══
-   Foto da obra à esquerda, formulário limpo à direita com a marca da RENEA.
-   Sem brilho correndo, sem zoom e sem degradê no botão. */
-.login-redesign { position: relative; min-height: 100dvh; overflow: hidden; background: #fff; }
-.login-bg { position: fixed; inset: 0 auto 0 0; width: calc(100% - 30rem); z-index: 0; }
-.login-bg__img { width: 100%; height: 100%; object-fit: cover; object-position: center 40%; filter: brightness(.55) saturate(.9); }
+/* ═══ LOGIN REDESIGN — full-bleed photo background ═══ */
+.login-redesign { position: relative; min-height: 100dvh; overflow: hidden; }
+.login-bg { position: fixed; inset: 0; z-index: 0; }
+.login-bg__img { 
+  width: 100%; height: 100%; object-fit: cover; object-position: center 40%; 
+  filter: brightness(0.45) saturate(1.1);
+  animation: login-bg-zoom 20s ease-in-out infinite alternate;
+}
+@keyframes login-bg-zoom {
+  0% { transform: scale(1); }
+  100% { transform: scale(1.05); }
+}
 .login-bg__overlay {
   position: absolute; inset: 0;
-  background: linear-gradient(180deg, rgba(11,40,30,.55) 0%, rgba(11,40,30,.15) 45%, rgba(11,40,30,.7) 100%);
+  background:
+    linear-gradient(135deg, rgba(15,78,56,0.85) 0%, rgba(15,78,56,0.5) 40%, transparent 70%),
+    linear-gradient(to top, rgba(0,0,0,0.6) 0%, transparent 50%);
 }
 .login-grid {
   position: relative; z-index: 1;
-  display: grid; grid-template-columns: minmax(0, 1fr) 30rem;
+  display: grid;
+  grid-template-columns: 1fr minmax(0, 28rem);
   min-height: 100dvh;
+  align-items: center;
 }
 .login-brand {
-  padding: clamp(2rem, 4vw, 3.5rem);
+  padding: clamp(2rem, 5vw, 5rem);
   display: flex; flex-direction: column; justify-content: space-between;
   min-height: 100dvh; gap: 2rem;
 }
 .login-form-side {
-  display: flex; align-items: stretch; justify-content: center;
-  min-height: 100dvh; background: #fff; border-left: 1px solid var(--renea-line, #e2e8f0);
+  display: flex; align-items: center; justify-content: center;
+  padding: 0; min-height: 100dvh;
+  background: #fff;
+  position: relative;
+}
+.login-form-side::before {
+  content: '';
+  position: absolute;
+  top: 0; left: -100%;
+  width: 100%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(16,185,129,0.03), transparent);
+  animation: login-shimmer 8s ease-in-out infinite;
+}
+@keyframes login-shimmer {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(200%); }
 }
 .login-card {
-  width: 100%; max-width: 30rem; min-height: 100dvh;
+  width: 100%; height: 100%;
+  min-height: 100dvh;
   display: flex; flex-direction: column; justify-content: center;
-  padding: 3rem clamp(2rem, 4vw, 4rem) 2rem;
   background: #fff;
+  border: none;
+  border-radius: 0;
+  padding: clamp(2rem, 5vw, 4rem) clamp(2rem, 5vw, 3.5rem);
+  box-shadow: none;
+  position: relative;
+  z-index: 1;
 }
-.login-card form, .login-card > div { width: 100%; max-width: 22rem; }
-.login-card__rodape {
-  margin-top: auto; padding-top: 3rem;
-  display: flex; align-items: center; gap: .5rem;
-  font-size: .75rem; color: #64748b;
-}
-.login-card > div:first-child { margin-top: auto; }
 .login-input {
-  height: 2.75rem; width: 100%; padding: 0 .875rem;
-  border: 1px solid #cbd5e1; border-radius: .5rem;
-  background: #fff; font-size: .9375rem; color: #0f172a; outline: none;
-  transition: border-color .15s ease, box-shadow .15s ease;
+  height: 2.875rem; width: 100%; padding: 0 1rem;
+  border: 1.5px solid #d4ddd8; border-radius: 0.75rem;
+  background: #fff; font-size: 0.85rem; font-weight: 500;
+  color: #0f1b15; outline: none;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
-.login-input::placeholder { color: #64748b; }
-.login-input:focus { border-color: #176b4d; box-shadow: 0 0 0 3px rgba(23,107,77,.15); }
+.login-input::placeholder { color: #8a9690; font-weight: 400; }
+.login-input:focus { 
+  border-color: #176b4d; 
+  box-shadow: 0 0 0 4px rgba(23,107,77,0.08); 
+  transform: translateY(-1px);
+}
 .login-submit {
-  height: 2.75rem; width: 100%; margin-top: .5rem;
-  display: flex; align-items: center; justify-content: center; gap: .5rem;
-  border: none; border-radius: .5rem; background: #176b4d; color: #fff;
-  font-size: .9375rem; font-weight: 600; cursor: pointer;
-  transition: background-color .15s ease;
+  height: 2.875rem; width: 100%;
+  display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+  border: none; border-radius: 0.75rem;
+  background: linear-gradient(135deg, #176b4d 0%, #0f5a3d 100%);
+  color: #fff;
+  font-size: 0.85rem; font-weight: 700; cursor: pointer;
+  transition: all 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+  box-shadow: 0 2px 8px rgba(23,107,77,0.25), 0 1px 2px rgba(0,0,0,0.08);
+  margin-top: 0.25rem;
+  position: relative;
+  overflow: hidden;
 }
-.login-submit:hover { background: #0f5a3d; }
-.login-submit:disabled { opacity: .6; cursor: not-allowed; }
+.login-submit::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.15);
+  transform: translate(-50%, -50%);
+  transition: width 0.6s, height 0.6s;
+}
+.login-submit:hover::before {
+  width: 300px;
+  height: 300px;
+}
+.login-submit:hover { 
+  background: linear-gradient(135deg, #0f5a3d 0%, #0a4530 100%);
+  transform: translateY(-2px); 
+  box-shadow: 0 8px 24px rgba(23,107,77,0.35), 0 4px 8px rgba(0,0,0,0.12); 
+}
+.login-submit:active { transform: scale(0.98) translateY(-1px); }
+.login-submit:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
 
 @utility ticket-input {
   width: 100%;
@@ -184,15 +291,12 @@ h1, h2, h3 { font-family: var(--font-display); letter-spacing: 0; text-wrap: bal
 }
 
 @media (max-width: 820px) {
-  /* Celular: faixa curta da foto com a marca e o formulário logo abaixo, sem vão. */
-  .login-bg { width: 100%; height: 7.5rem; inset: 0 0 auto 0; position: absolute; }
-  .login-grid { grid-template-columns: 1fr; grid-template-rows: 7.5rem 1fr; }
-  .login-brand { min-height: 0; padding: 1.25rem 1rem; justify-content: center; }
-  .login-brand__texto { display: none; }
-  .login-form-side { min-height: 0; border-left: 0; }
-  .login-card { min-height: calc(100dvh - 7.5rem); max-width: none; justify-content: flex-start; padding: 2rem 1rem 1.5rem; }
-  .login-card > div:first-child { margin-top: 0; }
-  .login-card form, .login-card > div { max-width: none; }
+  .login-grid { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .login-brand { min-height: auto; padding: 2rem 1.5rem 1.5rem; gap: 1rem; }
+  .login-brand h1 { font-size: 2rem !important; }
+  .login-brand p.text-base { display: none; }
+  .login-form-side { min-height: auto; padding: 0; align-items: flex-start; }
+  .login-card { border-radius: 0; padding: 2rem 1.5rem 1.5rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -325,7 +429,7 @@ body.folha-imprimindo .ct-imprimir .space-y-4 > * + * { margin-top: 10px !import
 .erp-topbar__project > svg:first-child { width: 1.35rem; height: 1.35rem; flex: 0 0 auto; color: #087653; }
 .erp-topbar__project > span { display: grid; min-width: 0; gap: 0; line-height: 1.2; }
 .erp-topbar__project small { color: var(--renea-texto-cinza); font-size: .75rem; font-weight: 600; }
-.erp-topbar__project strong { overflow: hidden; font-size: .75rem; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.erp-topbar__project strong { overflow: hidden; font-size: .75rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
 .erp-topbar__actions { display: flex; flex: 0 0 auto; align-items: center; gap: .5rem; margin-left: auto; }
 .erp-topbar__status {
   display: flex;
@@ -337,7 +441,7 @@ body.folha-imprimindo .ct-imprimir .space-y-4 > * + * { margin-top: 10px !import
   background: #f1f9f5;
   color: #0b5c43;
   font-size: .75rem;
-  font-weight: 500;
+  font-weight: 650;
   white-space: nowrap;
 }
 .erp-topbar__status span { width: .6rem; height: .6rem; border-radius: 50%; background: #0a9867; }
@@ -345,10 +449,10 @@ body.folha-imprimindo .ct-imprimir .space-y-4 > * + * { margin-top: 10px !import
 .erp-topbar__status-texto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .erp-topbar__status[data-offline] { border-color: #f3d3a8; background: #fff8ee; color: #9a3412; }
 .erp-topbar__status[data-offline] span { background: #d97706; }
-.erp-topbar__retry { min-height: 2.75rem; border: 1px solid #cbd5e1; border-radius: 999px; background: #fff; color: #1e293b; font: inherit; font-size: .75rem; font-weight: 600; padding: 0 .85rem; cursor: pointer; white-space: nowrap; }
+.erp-topbar__retry { min-height: 2.75rem; border: 1px solid #cbd5e1; border-radius: 999px; background: #fff; color: #1e293b; font: inherit; font-size: .75rem; font-weight: 750; padding: 0 .85rem; cursor: pointer; white-space: nowrap; }
 .erp-topbar__retry:hover { border-color: #176b4d; color: #176b4d; }
-.erp-topbar__pending { display: flex; align-items: center; gap: .45rem; padding: .25rem .4rem .25rem .6rem; border: 1px solid #f3c96b; border-radius: 999px; background: #fffbeb; color: #92400e; font-size: .75rem; font-weight: 600; white-space: nowrap; }
-.erp-topbar__pending button { min-height: 0; border: 0; border-radius: 999px; background: #f59e0b; color: #fff; font: inherit; font-weight: 600; padding: .2rem .5rem; cursor: pointer; }
+.erp-topbar__pending { display: flex; align-items: center; gap: .45rem; padding: .25rem .4rem .25rem .6rem; border: 1px solid #f3c96b; border-radius: 999px; background: #fffbeb; color: #92400e; font-size: .75rem; font-weight: 700; white-space: nowrap; }
+.erp-topbar__pending button { min-height: 0; border: 0; border-radius: 999px; background: #f59e0b; color: #fff; font: inherit; font-weight: 750; padding: .2rem .5rem; cursor: pointer; }
 .erp-topbar__pending button:hover:not(:disabled) { background: #d97706; }
 .erp-topbar__pending button:disabled { cursor: wait; opacity: .65; }
 .erp-topbar__user { display: flex; min-width: 0; align-items: center; gap: .5rem; margin-left: .25rem; padding: .25rem .5rem .25rem .75rem; border: 0; border-left: 1px solid #dce4df; background: transparent; cursor: pointer; border-radius: 0 .5rem .5rem 0; }
@@ -387,14 +491,13 @@ body.folha-imprimindo .ct-imprimir .space-y-4 > * + * { margin-top: 10px !import
    normalmente, na mesma ordem. Na lista do Combustível aberta sozinha
    (sem barra do topo, renea-viewport--solta) a aba é cheia em qualquer
    largura, porque a janela é a própria lista. */
-#main-tab-viewport { --renea-topo: 3.25rem; --renea-respiro: 1rem; }
+#main-tab-viewport { --renea-topo: 3.25rem; --renea-respiro: .75rem; }
 #main-tab-viewport.renea-viewport--solta { --renea-topo: 0px; --renea-respiro: .25rem; }
 @media (min-width: 640px) {
-  #main-tab-viewport { --renea-respiro: 1.25rem; }
+  #main-tab-viewport { --renea-respiro: 1rem; }
   #main-tab-viewport.renea-viewport--solta { --renea-respiro: .5rem; }
 }
 @media (min-width: 1024px) {
-  #main-tab-viewport:not(.renea-viewport--solta) { --renea-respiro: 1.5rem; }
   .renea-tela-cheia {
     height: calc(100dvh - var(--renea-topo) - 2 * var(--renea-respiro));
     min-height: 28rem;
@@ -428,10 +531,111 @@ body.folha-imprimindo .ct-imprimir .space-y-4 > * + * { margin-top: 10px !import
   .renea-tela-cheia__dados--longa { margin: -2px; padding: 2px 2px 1rem; }
 }
 
-/* RENEA front-end v2 foundation: container transparente herda o fundo Pedra & Floresta. */
-.erp-shell { background: var(--cv-pedra, #edf1ee); }
-.erp-workspace { background: var(--cv-pedra, #edf1ee); }
-#main-tab-viewport { background: var(--cv-pedra, #edf1ee); }
+/* Cabeçalho na barra do topo (pedido de 16/11/2026). No computador, o
+   cabeçalho da aba (subtelas, título e ação principal) sobe para a faixa da
+   barra do topo, no lugar do "Projeto atual", e a aba inteira sobe junto
+   para usar o máximo da tela. A barra fica transparente e deixa o clique
+   passar, menos no lado direito (salvamento, sino e pessoa), que o
+   cabeçalho não cobre: --renea-topo-direita é a largura dele, medida pelo
+   DesktopTopBar. O Painel não tem cabeçalho à vista
+   (renea-page-header--vazio) e segue mostrando o projeto atual. Até
+   1023 px a barra do topo some e o cabeçalho fica na própria aba. */
+@media (min-width: 1024px) {
+  .erp-workspace:has(> .erp-topbar):has(.renea-tela-cheia--raiz > .renea-tela-cheia__topo .renea-page-header:not(.renea-page-header--vazio)) > .erp-topbar {
+    background: transparent;
+    pointer-events: none;
+  }
+  .erp-workspace:has(> .erp-topbar):has(.renea-tela-cheia--raiz > .renea-tela-cheia__topo .renea-page-header:not(.renea-page-header--vazio)) > .erp-topbar .erp-topbar__project { display: none; }
+  .erp-workspace > .erp-topbar .erp-topbar__actions { pointer-events: auto; }
+  .erp-workspace:has(> .erp-topbar) #main-tab-viewport .renea-tela-cheia--raiz:has(> .renea-tela-cheia__topo .renea-page-header:not(.renea-page-header--vazio)) {
+    margin-top: calc(-1 * (var(--renea-topo) + var(--renea-respiro)));
+    height: calc(100dvh - var(--renea-respiro));
+  }
+  .erp-workspace:has(> .erp-topbar) #main-tab-viewport .renea-tela-cheia--raiz > .renea-tela-cheia__topo:has(.renea-page-header:not(.renea-page-header--vazio)) {
+    display: flex;
+    min-height: var(--renea-topo);
+    flex-direction: column;
+    justify-content: center;
+    gap: .5rem;
+    --renea-topo-reserva: calc(var(--renea-topo-direita, 20rem) + 2.25rem - var(--renea-respiro));
+  }
+  .erp-workspace:has(> .erp-topbar) #main-tab-viewport .renea-tela-cheia--raiz > .renea-tela-cheia__topo .renea-page-header {
+    padding-block: 0;
+    row-gap: .5rem;
+  }
+  /* Sempre uma linha só (PageHeader, useLinhaDoTopo): abas e ações lado a
+     lado, antes do canto direito da barra. Quando não cabe, o PageHeader
+     aperta em passos (data-aperto). */
+  .erp-workspace:has(> .erp-topbar) #main-tab-viewport .renea-tela-cheia--raiz > .renea-tela-cheia__topo .renea-page-header {
+    flex-wrap: nowrap;
+    align-items: center;
+    padding-right: var(--renea-topo-reserva);
+  }
+  .erp-workspace:has(> .erp-topbar) #main-tab-viewport .renea-tela-cheia--raiz > .renea-tela-cheia__topo .renea-page-header > .renea-page-header__abas { flex: 0 0 auto; }
+  .erp-workspace:has(> .erp-topbar) #main-tab-viewport .renea-tela-cheia--raiz > .renea-tela-cheia__topo .renea-page-header > .renea-page-actions { flex: 0 0 auto; flex-wrap: nowrap; margin-left: auto; }
+  .erp-workspace:has(> .erp-topbar) #main-tab-viewport .renea-tela-cheia--raiz > .renea-tela-cheia__topo .renea-page-header .renea-abas-da-tela { flex-direction: row; align-items: center; gap: .5rem; }
+  .erp-workspace:has(> .erp-topbar) #main-tab-viewport .renea-tela-cheia--raiz > .renea-tela-cheia__topo .renea-page-header .renea-abas { width: auto; max-width: none; flex: 0 0 auto; flex-wrap: nowrap; overflow: visible; }
+  /* Passo 1: some o nome de quem entrou (a foto continua e abre o perfil). */
+  :root[data-topo-apertado] .erp-topbar__user strong { display: none; }
+  /* Passo 2: abas sem ícone; botões secundários só com o ícone (o nome
+     segue para o leitor de tela). Itens de menu aberto ficam com o nome. */
+  .erp-workspace:has(> .erp-topbar) #main-tab-viewport .renea-tela-cheia--raiz > .renea-tela-cheia__topo .renea-page-header:is([data-aperto="2"], [data-aperto="3"], [data-aperto="4"]) .renea-abas svg { display: none; }
+  .erp-workspace:has(> .erp-topbar) #main-tab-viewport .renea-tela-cheia--raiz > .renea-tela-cheia__topo .renea-page-header:is([data-aperto="2"], [data-aperto="3"], [data-aperto="4"]) .renea-page-actions :is(button, summary):not([class*="bg-[#176b4d]"], [role="menuitem"]):has(svg) { gap: .25rem; padding-inline: .6rem; font-size: 0; }
+  .erp-workspace:has(> .erp-topbar) #main-tab-viewport .renea-tela-cheia--raiz > .renea-tela-cheia__topo .renea-page-header:is([data-aperto="2"], [data-aperto="3"], [data-aperto="4"]) .renea-page-actions kbd { display: none; }
+  /* Passo 3: nome curto das abas e dos botões que têm um ("Novo"). */
+  .erp-workspace:has(> .erp-topbar) #main-tab-viewport .renea-tela-cheia--raiz > .renea-tela-cheia__topo .renea-page-header:is([data-aperto="3"], [data-aperto="4"]) .renea-abas [class~="sm:hidden"] { display: inline; }
+  .erp-workspace:has(> .erp-topbar) #main-tab-viewport .renea-tela-cheia--raiz > .renea-tela-cheia__topo .renea-page-header:is([data-aperto="3"], [data-aperto="4"]) .renea-abas [class~="sm:inline"] { display: none; }
+  .erp-workspace:has(> .erp-topbar) #main-tab-viewport .renea-tela-cheia--raiz > .renea-tela-cheia__topo .renea-page-header:is([data-aperto="3"], [data-aperto="4"]) .renea-page-actions [class~="max-sm:hidden"] { display: none; }
+  .erp-workspace:has(> .erp-topbar) #main-tab-viewport .renea-tela-cheia--raiz > .renea-tela-cheia__topo .renea-page-header:is([data-aperto="3"], [data-aperto="4"]) .renea-page-actions [class~="sm:hidden"] { display: inline; }
+  .erp-workspace:has(> .erp-topbar) #main-tab-viewport .renea-tela-cheia--raiz > .renea-tela-cheia__topo .renea-page-header:is([data-aperto="3"], [data-aperto="4"]) .renea-page-actions [class~="sm:inline"] { display: none; }
+  /* Passo 4 (último recurso): as abas rolam de lado na própria faixa. */
+  .erp-workspace:has(> .erp-topbar) #main-tab-viewport .renea-tela-cheia--raiz > .renea-tela-cheia__topo .renea-page-header[data-aperto="4"] > .renea-page-header__abas { flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: thin; mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent); }
+}
+
+/* Cabeçalho com subtelas: título curto, abas logo ao lado e a ação
+   principal encostada à direita, numa linha só quando couber. Quando não
+   cabe, as ações descem para a linha de baixo, ainda à direita. No celular
+   cada parte ganha a própria linha, e as ações quebram linha em vez de
+   rolar para o lado (o botão principal nunca fica escondido). */
+#main-tab-viewport .renea-page-header.renea-page-header--com-abas { align-items: center; justify-content: flex-start; }
+#main-tab-viewport .renea-page-header.renea-page-header--com-abas .renea-page-header__copy { flex: 0 1 auto; margin-right: 0; }
+.renea-page-header__abas { display: flex; min-width: 0; max-width: 100%; flex: 0 1 auto; }
+@media (max-width: 767px) {
+  #main-tab-viewport .renea-page-header.renea-page-header--com-abas .renea-page-header__copy,
+  .renea-page-header__abas { flex-basis: 100%; }
+  #main-tab-viewport .renea-page-header.renea-page-header--com-abas .renea-page-actions {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    margin-left: 0;
+    overflow: visible;
+  }
+}
+
+/* RENEA front-end v2 foundation: one calm industrial system for every module. */
+.erp-shell { background: #fff; }
+.erp-shell #main-tab-viewport,
+.erp-shell #main-tab-viewport > div,
+.erp-shell #main-tab-viewport > div > :is(main, section, div)[id$="-tab"] {
+  background-color: #fff !important;
+}
+.erp-workspace { background: #fff; }
+#main-tab-viewport { background: #fff; }
+
+/* RENEA operational workspace: shared light surface language used by the rebuilt
+   executive panel and the fleet control. The navigation remains dark green by
+   design; content never inherits that dark treatment. */
+
+
+
+/* Single white workspace: legacy utility colors stay neutral outside the sidebar. */
+#main-tab-viewport [class~="bg-[#fffefa]"],
+#main-tab-viewport [class~="bg-[#f7f5ef]"],
+#main-tab-viewport [class~="bg-[#f0eee6]"],
+#main-tab-viewport [class~="bg-[#e8e5db]"] { background-color: #fff !important; }
+#main-tab-viewport [class~="border-[#ddd9cd]"],
+#main-tab-viewport [class~="border-[#d8d4c8]"],
+#main-tab-viewport [class~="border-[#e4e0d6]"] { border-color: #e2e8e4 !important; }
+#main-tab-viewport [class*="shadow-"] { box-shadow: none !important; }
 #main-tab-viewport [class~="bg-[#14231e]"] { background-color: #087653 !important; color: #fff !important; }
 #main-tab-viewport [class~="bg-[#14231e]"] [class~="text-white"] { color: #fff !important; }
 
@@ -464,6 +668,7 @@ body.folha-imprimindo .ct-imprimir .space-y-4 > * + * { margin-top: 10px !import
    a animação da transform como ativa pra sempre enquanto ela segura o
    valor final. Sem delay, o começo (opacity 0) já pinta a tempo, então a
    entrada continua igual; só o estado depois do fim volta a ser normal. */
+#main-tab-viewport > * { animation: renea-v3-enter 360ms cubic-bezier(.2,.8,.2,1); }
 .renea-card,
 .renea-card:hover { border-color: #aebbb4; }
 
@@ -507,34 +712,60 @@ body.folha-imprimindo .ct-imprimir .space-y-4 > * + * { margin-top: 10px !import
   [class*="bg-[#ed5d24]"]
 ) { color: #fff; }
 
+@keyframes renea-v3-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Shared motion and hierarchy across all route modules.
+   `animation: … both` mantém o estado inicial aplicado até a tween começar:
+   com `renea-v3-enter` partindo de opacity 0, cada section/card da tela
+   nascia invisível. Em módulos com dezenas de blocos isso somava dezenas de
+   animações simultâneas e a aba parecia travada ao abrir. Agora só os três
+   primeiros blocos animam, e partindo de conteúdo já visível. */
+#main-tab-viewport > :not(.erp-dashboard) > :is(section, article, .renea-card, [role="region"]):nth-of-type(-n+3) {
+  animation: renea-v3-slide .3s cubic-bezier(.2,.8,.2,1) both;
+}
 #main-tab-viewport .renea-card :is(button, tr) { transition: background-color .18s ease, border-color .18s ease, transform .18s ease; }
+#main-tab-viewport .renea-card button:hover { transform: translateX(2px); }
 
 /* Realce de ponteiro que antes vinha de gsap.quickTo com três listeners por
    cartão (RouteMotion). Em CSS o compositor resolve sozinho, sem custo de JS
    por elemento. */
-#main-tab-viewport :is(.renea-card, [data-fleet-enter]) {
+#main-tab-viewport :is(.renea-card, [data-fleet-enter], .dashboard-metric) {
   transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
 }
+#main-tab-viewport :is(.renea-card, [data-fleet-enter], .dashboard-metric):hover {
+  transform: translateY(-3px);
+}
 
+@keyframes renea-v3-slide {
+  from { transform: translateY(12px); }
+  to { transform: none; }
+}
 
 @media (max-width: 767px) {
   #main-tab-viewport > :not(.erp-dashboard) { padding-inline: .8rem; }
   .renea-page-header { padding-top: .5rem; }
-  .renea-page-actions { display: flex; flex-wrap: wrap; width: 100%; min-width: 0; }
+  .renea-page-actions { display: flex; flex-wrap: wrap; width: 100%; }
   .renea-page-actions > * { max-width: 100%; }
   .renea-button { min-height: 3rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #main-tab-viewport > * { animation: none; }
 }
 
 /* RENEA white operational system — final approved direction.
    The original sidebar remains the only dark navigation surface. */
 :root {
-  --renea-v3-paper: var(--cv-pedra, #edf1ee);
+  --renea-v3-paper: #ffffff;
 }
 
 .erp-workspace,
 #main-workspace,
 #main-tab-viewport,
-#main-tab-viewport > :not(.erp-dashboard) { background: var(--cv-pedra, #edf1ee); }
+#main-tab-viewport > :not(.erp-dashboard) { background: #fff; }
 
 .renea-filter-bar {
   display: flex;
@@ -580,7 +811,7 @@ body.folha-imprimindo .ct-imprimir .space-y-4 > * + * { margin-top: 10px !import
 .renea-page-header__copy :is(h1, h2) {
   color: #0d1a15;
   font-size: clamp(1.2rem, 1.05rem + .5vw, 1.6rem);
-  font-weight: 600;
+  font-weight: 750;
   line-height: 1.15;
   letter-spacing: -.015em;
 }
@@ -625,16 +856,20 @@ body.folha-imprimindo .ct-imprimir .space-y-4 > * + * { margin-top: 10px !import
   background-color: #fff !important;
   color: #10211c !important;
 }
+/* Só o cinza-claro de fundo vira branco. Por substring, "bg-slate-50"
+   apanhava também bg-slate-500 e apagava os selos escuros. */
+#main-tab-viewport [class~="bg-slate-50"],
+#main-tab-viewport [class~="bg-gray-50"] { background-color: #fff !important; }
 #main-tab-viewport :is([class~="border-slate-700"], [class~="border-slate-800"], [class~="border-slate-850"]) { border-color: #d7e0db !important; }
-#main-tab-viewport :is(input, select, textarea):not(.cv-hero-floresta *) {
+#main-tab-viewport :is(input, select, textarea) {
   border-color: #cbd7d1 !important;
   background-color: #fff !important;
   color: #10211c !important;
 }
-#main-tab-viewport :is(input, textarea):not(.cv-hero-floresta *)::placeholder { color: #839089 !important; }
+#main-tab-viewport :is(input, textarea)::placeholder { color: #839089 !important; }
 #main-tab-viewport :is(h1, h2, h3, h4, h5, p, label, dt, dd, td, th):is(
   [class~="text-white"], [class~="text-slate-100"], [class~="text-slate-200"], [class~="text-slate-300"]
-):not(.cv-hero-floresta *) { color: #10211c !important; }
+) { color: #10211c !important; }
 /* Texto branco dentro de botão de fundo escuro. O seletor precisa casar a
    classe inteira: [class*="bg-emerald"] também casava `hover:bg-emerald-50/40`
    e pintava de branco o rótulo de qualquer botão claro com hover verde — era
@@ -650,8 +885,25 @@ body.folha-imprimindo .ct-imprimir .space-y-4 > * + * { margin-top: 10px !import
 ) :is(span, strong, svg) { color: #fff !important; }
 
 /* Motion is deliberately visible but keeps operational controls steady. */
+@keyframes renea-white-reveal {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+#main-tab-viewport > :not(.erp-dashboard) > :is(section, article, div):nth-child(2) { animation-delay: 90ms; }
+#main-tab-viewport > * > :is(header, section, article),
+#main-tab-viewport > * > div > :is(header, section, article) {
+  animation: renea-white-reveal .5s cubic-bezier(.18,.8,.2,1) both;
+}
+#main-tab-viewport > * > :is(header, section, article):nth-child(2),
+#main-tab-viewport > * > div > :is(header, section, article):nth-child(2) { animation-delay: 70ms; }
+#main-tab-viewport > * > :is(header, section, article):nth-child(3),
+#main-tab-viewport > * > div > :is(header, section, article):nth-child(3) { animation-delay: 130ms; }
+#main-tab-viewport > * > :is(header, section, article):nth-child(4),
+#main-tab-viewport > * > div > :is(header, section, article):nth-child(4) { animation-delay: 190ms; }
 #main-tab-viewport button,
 #main-tab-viewport a { transition: color .2s ease, background-color .2s ease, border-color .2s ease, transform .2s cubic-bezier(.2,.8,.2,1); }
+#main-tab-viewport button:active,
+#main-tab-viewport a:active { transform: translateY(1px) scale(.99); }
 #main-tab-viewport :is(button, a, input, select, textarea, summary, [tabindex]):focus-visible { outline: 2px solid var(--renea-focus); outline-offset: 2px; }
 
 
@@ -737,7 +989,7 @@ body.folha-imprimindo .ct-imprimir .space-y-4 > * + * { margin-top: 10px !import
 
 .renea-page-header__copy :is(h1, h2) {
   font-size: clamp(1.45rem, 1.2rem + .5vw, 1.85rem);
-  font-weight: 600;
+  font-weight: 760;
 }
 
 .renea-page-header__copy p {
@@ -893,8 +1145,9 @@ body.folha-imprimindo .ct-imprimir .space-y-4 > * + * { margin-top: 10px !import
 /* O comando não repete a leitura de frota: os indicadores logo abaixo são a
    única fonte visual desses números. Light mode adjustments mantém o grid layout. */
 
-/* Pedra & Floresta operacional: fundo pedra mineral (#edf1ee) na área de trabalho
-   para que cartões, tabelas e indicadores brancos tenham contraste real. */
+/* Full white operacional. Mantém a sidebar aprovada em verde e neutraliza
+   somente os antigos fundos cinza/bege da área de trabalho. Cores semânticas
+   de alerta, sucesso e seleção continuam visíveis. */
 body,
 #app-root,
 .erp-shell,
@@ -902,7 +1155,7 @@ body,
 #main-workspace,
 #main-tab-viewport,
 #main-tab-viewport > * {
-  background-color: var(--cv-pedra, #edf1ee);
+  background-color: #fff;
 }
 
 /* Padrão transversal das 15 abas da sidebar: mesmo tamanho, mesmo respiro e
@@ -921,18 +1174,33 @@ body,
 
 #main-tab-viewport > .renea-route-motion > [id$="-tab"] {
   min-height: calc(100vh - 7rem);
-  background-color: transparent;
 }
 
 #main-tab-viewport .renea-filter-bar,
 #main-tab-viewport .renea-card {
-  border-radius: 10px;
+  border-radius: 8px;
 }
 
 #main-tab-viewport .renea-page-actions button,
 #main-tab-viewport .renea-filter-bar button,
 #main-tab-viewport .renea-button {
   min-height: 2.75rem;
+}
+
+#main-tab-viewport :is(
+  [class~="bg-[#f7f8f6]"],
+  [class~="bg-[#f4f7f5]"],
+  [class~="bg-[#f7f9f8]"],
+  [class~="bg-[#f5f8f6]"],
+  [class~="bg-[#f7f5ef]"],
+  [class~="bg-[#f0eee6]"],
+  [class~="bg-[#f2f4f1]"],
+  [class~="bg-[#f2f5f3]"],
+  [class~="bg-slate-50"],
+  [class~="bg-gray-50"],
+  [class~="bg-stone-50"]
+) {
+  background-color: #fff !important;
 }
 
 /* Master data is used repeatedly; keep selection, search and editing calm. */
@@ -947,7 +1215,7 @@ body,
 .renea-page-header { gap: .5rem 1rem; }
 .renea-page-header__copy :is(h1, h2) {
   font-size: clamp(1.2rem, 1.05rem + .35vw, 1.45rem);
-  font-weight: 600;
+  font-weight: 750;
   line-height: 1.2;
   letter-spacing: -.01em;
 }
@@ -1090,633 +1358,3 @@ body:has([data-lancamento]) #main-tab-viewport { --renea-topo: 0px; }
 
   #main-tab-viewport .renea-page-header .renea-page-actions > input.sr-only { flex: 0 0 0; width: 1px; }
 }
-
-/* Faixa de números (redesenho de 25/11/2026): os números do topo de uma aba
-   viram uma peça só, branca, com linha fina entre eles. Nada de fileira de
-   cartões soltos com ícone colorido (padrão do site, seção 4). */
-.renea-faixa-numeros {
-  display: grid;
-  gap: 1px;
-  overflow: hidden;
-  border: 1px solid #e2e8f0;
-  border-radius: .625rem;
-  background: #e9edf1;
-}
-.renea-faixa-numeros > * {
-  min-width: 0;
-  border: 0 !important;
-  border-radius: 0 !important;
-  background: #fff;
-  box-shadow: none !important;
-}
-.renea-faixa-numeros > button:hover { background: #f7faf8; }
-@media (max-width: 1023px) {
-  .renea-faixa-numeros.grid-cols-2 > :last-child:nth-child(odd) { grid-column: span 2; }
-}
-.renea-faixa-numeros > [aria-pressed="true"] { background: #fff7ed; box-shadow: inset 0 -3px 0 #f26a2e !important; }
-
-/* ==========================================================================
-   Padrão Cintravyse (aprovado pelo Deivid em 25/11/2026, maquete em
-   /mnt/project-files/frontend-erp/sistema-design-25-11/). Cara de app de
-   ERP: menu lateral cinza-claro fixo, barra do topo fina com o caminho,
-   cabeçalho de tela com título + ação principal e subtelas sublinhadas,
-   uma fonte só, linhas finas, cantos de 7 a 10 px, sem sombra pesada, sem
-   degradê e sem animação de entrada. Fica por último: vence as camadas
-   antigas. Guia: docs/PADRAO_DO_SITE.md.
-   ========================================================================== */
-:root {
-  --cv-menu: #f7f8f9;
-  --cv-linha: #e6e8eb;
-  --cv-linha-fraca: #eef0f2;
-  --cv-texto: #111827;
-  --cv-mudo: #6b7280;
-  --cv-verde: #176b4d;
-  --cv-verde-claro: #ecf5f0;
-  --cv-laranja: #c2410c;
-  --cv-laranja-claro: #fff4ec;
-  --font-sans: "Geist Variable", "Segoe UI Variable", "Aptos", ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-sans);
-}
-body { font-feature-settings: "tnum" 0; -webkit-font-smoothing: antialiased; }
-h1, h2, h3 { letter-spacing: -.01em; }
-
-/* Troca de tela: esmaece 120 ms e pronto (app, não site). */
-.renea-route-motion { animation: cv-troca 120ms ease-out; }
-@keyframes cv-troca { from { opacity: .35; } to { opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .renea-route-motion { animation: none; } }
-
-/* Menu lateral */
-#app-root .erp-sidebar, .erp-sidebar { background: var(--cv-menu); border-right: 1px solid var(--cv-linha); }
-.erp-sidebar > div:first-child { min-height: 3rem; border-bottom: 0; }
-.erp-sidebar .erp-sidebar__item { min-height: 2rem; transition: background-color .12s ease; }
-.erp-sidebar .erp-sidebar__item--ativo { background: #fff; box-shadow: 0 0 0 1px var(--cv-linha), 0 1px 2px rgb(16 24 40 / .05); }
-.erp-sidebar > div:last-child { border-top-color: var(--cv-linha); }
-
-/* Barra do topo: caminho à esquerda, salvamento à direita. */
-.erp-topbar { height: 3rem; min-height: 3rem; gap: .75rem; padding-inline: 1.25rem; border-bottom: 1px solid var(--cv-linha); }
-.erp-topbar__trilha { display: flex; min-width: 0; align-items: center; gap: .375rem; color: var(--cv-mudo); font-size: .8125rem; white-space: nowrap; }
-.erp-topbar__trilha strong { color: var(--cv-texto); font-weight: 600; }
-.erp-topbar .erp-topbar__status { gap: .375rem; padding: 0 .25rem; border: 0; background: none; color: var(--cv-mudo); font-size: .75rem; font-weight: 500; }
-.erp-topbar .erp-topbar__status span { width: .4375rem; height: .4375rem; background: #16a34a; }
-.erp-topbar .erp-topbar__status[data-offline] { background: none; color: #9a3412; }
-#main-tab-viewport { --renea-topo: 3rem; }
-#mobile-header { height: 3.25rem; border-bottom-color: var(--cv-linha); }
-
-/* Cabeçalho da tela: faixa de ponta a ponta, título e ação na 1ª linha,
-   subtelas sublinhadas na 2ª, linha fina embaixo. */
-#main-tab-viewport .renea-tela-cheia--raiz > .renea-tela-cheia__topo,
-#main-tab-viewport > .renea-route-motion > :not(.renea-tela-cheia) > .renea-page-header:first-child,
-#main-tab-viewport > .renea-route-motion > .renea-page-header:first-child {
-  margin: calc(-1 * var(--renea-respiro)) calc(-1 * var(--renea-respiro)) 0;
-  padding: 0 1.25rem;
-  border-bottom: 1px solid var(--cv-linha);
-  background: #fff;
-}
-@media (min-width: 1024px) {
-  #main-tab-viewport .renea-tela-cheia.renea-tela-cheia--raiz { height: calc(100dvh - var(--renea-topo) - var(--renea-respiro)); }
-}
-#main-tab-viewport .renea-page-header.renea-page-header,
-.renea-page-header {
-  display: flex;
-  justify-content: flex-start;
-  flex-direction: column;
-  flex-wrap: nowrap;
-  align-items: stretch;
-  gap: 0;
-  min-height: 0;
-  padding: 0;
-  border: 0;
-}
-.renea-page-header__linha { display: flex; width: 100%; min-height: 3.75rem; align-items: center; gap: .75rem 1rem; padding-block: .625rem; }
-.renea-page-header--com-abas .renea-page-header__linha { padding-bottom: .25rem; }
-#main-tab-viewport .renea-page-header .renea-page-header__copy { flex: 1 1 auto; min-width: 0; width: auto; margin: 0; }
-#main-tab-viewport .renea-page-header__copy :is(h1, h2) { color: var(--cv-texto); font-size: 1.125rem; font-weight: 600; line-height: 1.3; letter-spacing: -.01em; }
-#main-tab-viewport .renea-page-header__copy p { margin-top: .125rem; color: var(--cv-mudo); font-size: .8125rem; }
-#main-tab-viewport .renea-page-header .renea-page-actions { flex: 0 0 auto; flex-wrap: nowrap; justify-content: flex-end; gap: .5rem; width: auto; margin-left: auto; padding: 0; }
-.renea-page-header__abas { display: flex; min-width: 0; max-width: 100%; margin-bottom: -1px; overflow-x: auto; scrollbar-width: none; }
-.renea-page-header__abas::-webkit-scrollbar { display: none; }
-.renea-page-header .renea-abas-da-tela { flex-wrap: nowrap; gap: 1rem; }
-/* Celular: a linha das abas e a caixinha Ver ficam em linhas separadas, sem esmagar a lista. */
-@media (max-width: 767px) {
-  .renea-page-header .renea-abas-da-tela { flex-wrap: wrap; }
-}
-
-/* Subtelas sublinhadas (AbasDaTela). */
-.renea-abas.renea-abas { gap: 1.25rem; width: auto; padding: 0; border-radius: 0; background: transparent; box-shadow: none; overflow-x: auto; flex-wrap: nowrap; }
-.renea-abas > [role="tab"] { flex: none; min-height: 2.5rem; gap: .375rem; padding: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--cv-mudo); font-size: .8125rem; font-weight: 500; }
-.renea-abas > [role="tab"]:hover { background: transparent; color: var(--cv-texto); }
-.renea-abas > [role="tab"][aria-selected="true"] { border-bottom-color: var(--cv-texto); background: transparent; color: var(--cv-texto); }
-.renea-abas > [role="tab"] svg { display: none; }
-
-/* Botões e campos: 36 px no computador, canto de 7 px, peso 500. */
-@media (min-width: 1024px) {
-  #main-tab-viewport :is(.renea-page-actions, .renea-filter-bar, .renea-tela-cheia__faixa) :is(button, summary, a[role="button"]):not([role="tab"]):not([role="menuitem"]),
-  #main-tab-viewport .renea-button {
-    min-height: 2.25rem;
-    border-radius: .4375rem;
-    font-size: .8125rem;
-    font-weight: 500;
-  }
-  #main-tab-viewport :is(input, select):not([type="checkbox"]):not([type="radio"]):not([type="range"]) { min-height: 2.25rem; }
-}
-#main-tab-viewport :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):not([type="range"]) { border-radius: .4375rem; border-color: #dfe2e6 !important; }
-#main-tab-viewport :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]):focus { border-color: var(--cv-verde) !important; box-shadow: 0 0 0 3px rgb(23 107 77 / .12); }
-#main-tab-viewport .renea-button { font-weight: 500; }
-#main-tab-viewport kbd { border: 0; border-radius: .25rem; background: rgb(255 255 255 / .18); font: 500 .75rem/1.2 var(--font-sans); padding: .0625rem .3125rem; }
-
-/* Cartões e blocos: linha fina, canto de 10 px, sem sombra. */
-#main-tab-viewport .renea-card { border-color: var(--cv-linha); border-radius: .625rem; box-shadow: none; }
-#main-tab-viewport .renea-card:hover { border-color: #d5d9de; }
-
-/* Tabelas densas: cabeçalho cinza-claro de 34 px, linhas de 40 px. */
-#main-tab-viewport table thead th { height: 2.125rem; background: #fafbfb; color: var(--cv-mudo); font-size: .75rem; font-weight: 500; text-transform: none; letter-spacing: 0; border-bottom: 1px solid var(--cv-linha); }
-#main-tab-viewport table tbody td { border-color: var(--cv-linha-fraca); }
-#main-tab-viewport table tbody tr:hover > td { background: #f8faf9; }
-
-/* Faixa de números no tom do padrão. */
-.renea-faixa-numeros { border-color: var(--cv-linha); border-radius: .625rem; background: var(--cv-linha-fraca); }
-@media (max-width: 767px) {
-  .renea-page-header__linha { flex-wrap: wrap; min-height: 0; padding-block: .75rem .5rem; }
-  #main-tab-viewport .renea-tela-cheia--raiz > .renea-tela-cheia__topo,
-  #main-tab-viewport > .renea-route-motion > :not(.renea-tela-cheia) > .renea-page-header:first-child { padding-inline: 1rem; }
-}
-#main-tab-viewport table thead th :is(span, button, div) { text-transform: none; letter-spacing: 0; }
-
-/* Barra de atalhos do celular (MobileBottomNav) e botão principal fixo. */
-.erp-barra-celular { position: fixed; inset: auto 0 0 0; z-index: 45; display: none; grid-auto-columns: 1fr; grid-auto-flow: column; height: calc(3.875rem + env(safe-area-inset-bottom)); padding-bottom: env(safe-area-inset-bottom); border-top: 1px solid var(--cv-linha); background: #fff; }
-.erp-barra-celular button { display: flex; min-height: 0; flex-direction: column; align-items: center; justify-content: center; gap: .1875rem; border: 0; background: none; color: var(--cv-mudo); font-size: .75rem; font-weight: 500; cursor: pointer; }
-.erp-barra-celular button svg { width: 1.25rem; height: 1.25rem; }
-.erp-barra-celular button[data-ativo] { color: var(--cv-verde); }
-@media (max-width: 1023px) {
-  .erp-barra-celular { display: grid; }
-  #main-tab-viewport { padding-bottom: calc(5rem + env(safe-area-inset-bottom)) !important; }
-  body:has([data-lancamento]) .erp-barra-celular { display: none; }
-}
-
-/* Dashboards (DashboardsTab + dashboards/Graficos), padrão Cintravyse. */
-.cv-periodo { display: inline-flex; gap: .25rem; padding: .1875rem; border: 1px solid var(--cv-linha); border-radius: .5rem; background: #fff; }
-#main-tab-viewport .cv-periodo button { min-height: 1.875rem; padding: 0 .75rem; border: 0; border-radius: .375rem; background: none; color: var(--cv-mudo); font-size: .8125rem; font-weight: 500; }
-#main-tab-viewport .cv-periodo button[aria-pressed="true"] { background: var(--cv-verde-claro); color: var(--cv-verde); }
-.cv-graficos { display: grid; gap: .875rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr)); }
-@media (min-width: 1024px) { .cv-graficos { grid-template-columns: 1.5fr 1fr; } }
-.cv-grafico { min-width: 0; padding: .875rem 1rem 1rem; border: 1px solid var(--cv-linha); border-radius: .625rem; background: #fff; }
-.cv-grafico > header { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; margin-bottom: .75rem; }
-.cv-grafico h2 { color: var(--cv-texto); font-size: .875rem; font-weight: 600; }
-.cv-grafico header p { color: var(--cv-mudo); font-size: .75rem; }
-#main-tab-viewport .cv-grafico header button { min-height: 1.75rem; padding: 0 .5rem; border: 0; border-radius: .375rem; background: none; color: var(--cv-mudo); font-size: .75rem; font-weight: 500; }
-#main-tab-viewport .cv-grafico header button:hover { background: var(--cv-linha-fraca); color: var(--cv-texto); }
-.cv-grafico__vazio { display: grid; min-height: 9rem; place-items: center; color: var(--cv-mudo); font-size: .8125rem; }
-.cv-pizza { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; }
-.cv-pizza svg { width: 9.5rem; flex: none; }
-.cv-pizza__fatia { transition: stroke-width .12s ease; cursor: pointer; }
-.cv-pizza__total { fill: var(--cv-texto); font-size: 22px; font-weight: 600; }
-.cv-pizza__rotulo { fill: var(--cv-mudo); font-size: 12px; }
-.cv-legenda { flex: 1 1 10rem; min-width: 0; list-style: none; }
-#main-tab-viewport .cv-legenda button { display: grid; width: 100%; min-height: 1.875rem; grid-template-columns: .5rem 1fr auto 2.5rem; align-items: center; gap: .5rem; border: 0; border-radius: .375rem; background: none; padding: 0 .375rem; color: var(--cv-texto); font-size: .8125rem; text-align: left; }
-.cv-legenda li[data-foco] button { background: var(--cv-linha-fraca); }
-.cv-legenda i { width: .5rem; height: .5rem; border-radius: 50%; }
-.cv-legenda span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.cv-legenda b { font-weight: 600; font-variant-numeric: tabular-nums; }
-.cv-legenda small { color: var(--cv-mudo); font-size: .75rem; text-align: right; font-variant-numeric: tabular-nums; }
-.cv-tempo { position: relative; }
-.cv-tempo svg { display: block; width: 100%; height: auto; overflow: visible; }
-.cv-tempo__grade { stroke: var(--cv-linha-fraca); stroke-width: 1; }
-.cv-tempo__eixo { fill: var(--cv-mudo); font-size: 12px; font-variant-numeric: tabular-nums; }
-.cv-tempo__mira { stroke: #c9ced4; stroke-width: 1; stroke-dasharray: 3 3; }
-.cv-dica { position: absolute; top: 0; transform: translateX(-50%); display: flex; gap: .5rem; padding: .25rem .5rem; border: 1px solid var(--cv-linha); border-radius: .375rem; background: #fff; box-shadow: 0 4px 12px rgb(16 24 40 / .08); font-size: .75rem; white-space: nowrap; pointer-events: none; }
-.cv-dica span { color: var(--cv-mudo); }
-.cv-dica b { font-weight: 600; font-variant-numeric: tabular-nums; }
-.cv-ranking { display: grid; gap: .5rem; list-style: none; }
-.cv-ranking li { display: grid; grid-template-columns: 5.5rem 1fr 5rem; align-items: center; gap: .75rem; font-size: .8125rem; }
-.cv-ranking span { overflow: hidden; font-family: ui-monospace, "JetBrains Mono", monospace; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.cv-ranking div { height: .5rem; border-radius: 999px; background: var(--cv-linha-fraca); }
-.cv-ranking i { display: block; height: 100%; border-radius: 999px; background: var(--cv-verde); }
-.cv-ranking b { font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
-
-/* Relatórios (RelatoriosTab): lista de todos os relatórios, por área. */
-.cv-relatorios__grupo h2 { margin: .25rem 0 .5rem; color: var(--cv-mudo); font-size: .75rem; font-weight: 500; }
-.cv-relatorios__grupo ul { overflow: hidden; border: 1px solid var(--cv-linha); border-radius: .625rem; list-style: none; }
-.cv-relatorios__grupo li + li { border-top: 1px solid var(--cv-linha-fraca); }
-#main-tab-viewport .cv-relatorios__grupo button { display: grid; width: 100%; min-height: 3.75rem; grid-template-columns: 2rem 1fr auto auto; align-items: center; gap: .875rem; padding: .625rem 1rem; border: 0; background: #fff; text-align: left; }
-#main-tab-viewport .cv-relatorios__grupo button:hover { background: #f8faf9; }
-.cv-relatorios__icone { display: grid; width: 2rem; height: 2rem; place-items: center; color: var(--cv-mudo); }
-.cv-relatorios__grupo strong { display: block; color: var(--cv-texto); font-size: .875rem; font-weight: 600; }
-.cv-relatorios__grupo small { display: block; overflow: hidden; color: var(--cv-mudo); font-size: .8125rem; text-overflow: ellipsis; white-space: nowrap; }
-.cv-relatorios__formatos { display: flex; gap: .25rem; }
-.cv-relatorios__formatos em { padding: .0625rem .4375rem; border-radius: .3125rem; background: var(--cv-linha-fraca); color: #374151; font-size: .75rem; font-style: normal; font-weight: 500; }
-.cv-relatorios__abrir { color: var(--cv-mudo); font-size: .8125rem; font-weight: 500; }
-@media (max-width: 767px) {
-  #main-tab-viewport .cv-relatorios__grupo button { grid-template-columns: 2rem 1fr; }
-  .cv-relatorios__grupo small { white-space: normal; }
-  .cv-relatorios__formatos { grid-column: 2; }
-  .cv-relatorios__abrir { display: none; }
-}
-
-/* ==========================================================================
-   Minimalismo (pedido do Deivid em 25/11/2026, tarde: "minimalista e bonito,
-   tudo mesmo"). Uma regra para o site todo, por cima das telas antigas:
-   peso de letra no máximo 600, nada de MAIÚSCULAS espaçadas, sem sombra
-   nos blocos, cantos de 10 px e mais respiro entre as partes.
-   ========================================================================== */
-:is(.font-black, .font-extrabold, .font-bold) { font-weight: 600; }
-:is(#main-tab-viewport, [role="dialog"]) :is(.uppercase) { text-transform: none; }
-:is(#main-tab-viewport, [role="dialog"]) :is(.tracking-wide, .tracking-wider, .tracking-widest) { letter-spacing: 0; }
-:is(#main-tab-viewport, [role="dialog"]) [class*="tracking-[0."] { letter-spacing: 0; }
-#main-tab-viewport :is(.shadow-sm, .shadow, .shadow-md, .shadow-lg, .shadow-xl):not([role="menu"], [role="listbox"], [role="dialog"], [role="tooltip"]) { --tw-shadow: 0 0 #0000; }
-#main-tab-viewport :is(.rounded-2xl, .rounded-3xl, .rounded-\[1\.5rem\], .rounded-\[2rem\]) { border-radius: .625rem; }
-#main-tab-viewport :is(.active\:scale-95, .active\:scale-\[0\.98\], .active\:scale-\[0\.97\]):active { scale: none; }
-#main-tab-viewport .renea-indicador { border-radius: 0; }
-#main-tab-viewport .renea-tela-cheia--raiz > .renea-tela-cheia__topo,
-#main-tab-viewport > .renea-route-motion > :not(.renea-tela-cheia) > .renea-page-header:first-child,
-#main-tab-viewport > .renea-route-motion > .renea-page-header:first-child { padding-inline: var(--renea-respiro); }
-#main-tab-viewport .renea-page-header__linha { min-height: 4rem; }
-#main-tab-viewport .renea-page-header__copy :is(h1, h2) { font-size: 1.25rem; font-weight: 600; }
-/* Faixa só com caixas vazias (sem texto, campo ou botão) some: não deixa buraco acima da lista. */
-.renea-tela-cheia__faixa:empty,
-.renea-tela-cheia__faixa:not(:has(:not(div))) { display: none; }
-.font-semibold { font-weight: 500; }
-:is(h1, h2, h3, strong, b, th) { font-weight: 600; }
-@media (max-width: 767px) {
-  /* Celular: título e ações na mesma linha; as ações só descem quando não cabem. */
-  #main-tab-viewport .renea-page-header .renea-page-header__copy { flex: 1 1 9rem; }
-  #main-tab-viewport .renea-page-header .renea-page-actions { flex: 0 1 auto; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
-  #main-tab-viewport .renea-page-header__copy :is(h1, h2) { font-size: 1.125rem; }
-}
-
-/* Sem título repetido (25/11/2026): o nome da tela fica no caminho do topo.
-   O título continua no código só para o leitor de tela. Subtelas à
-   esquerda e ações à direita, numa linha só. */
-.renea-page-header .renea-page-header__titulo { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-#main-tab-viewport .renea-page-header .renea-page-header__copy { position: absolute; flex: none; width: 1px; height: 1px; overflow: hidden; }
-#main-tab-viewport .renea-page-header__linha { min-height: 3rem; padding-block: .375rem 0; align-items: flex-end; }
-#main-tab-viewport .renea-page-header .renea-page-header__abas { flex: 1 1 auto; align-self: stretch; display: flex; align-items: flex-end; }
-#main-tab-viewport .renea-page-header .renea-page-actions { align-self: center; padding-bottom: .375rem; }
-#main-tab-viewport .renea-page-header:not(.renea-page-header--com-abas) .renea-page-header__linha { align-items: center; justify-content: flex-end; padding-block: .5rem; }
-#main-tab-viewport .renea-page-header.renea-page-header--vazio { display: contents; }
-#main-tab-viewport .renea-page-header.renea-page-header--vazio .renea-page-header__linha { display: contents; }
-@media (max-width: 767px) {
-  #main-tab-viewport .renea-page-header__linha { flex-wrap: wrap-reverse; align-items: center; }
-  #main-tab-viewport .renea-page-header .renea-page-header__abas { flex-basis: 100%; }
-  #main-tab-viewport .renea-page-header .renea-page-actions { flex: 1 1 100%; justify-content: flex-end; padding-bottom: 0; }
-}
-
-/* Painel (Visão geral), 25/11/2026: saudação discreta, 4 números, o que
-   pede atenção ao lado da frota e as equipes do dia. Blocos (cv-bloco)
-   com linha fina, título pequeno e "Abrir" à direita. */
-.cv-saudacao { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; }
-.cv-saudacao strong { color: var(--cv-texto); font-size: 1rem; font-weight: 600; }
-.cv-saudacao span { color: var(--cv-mudo); font-size: .8125rem; }
-.cv-painel { display: grid; gap: 1.25rem; }
-@media (min-width: 1024px) { .cv-painel { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); } }
-#main-tab-viewport .cv-bloco { min-width: 0; padding: 1rem 1.25rem 1.25rem; border: 1px solid var(--cv-linha); border-radius: .625rem; background: #fff; box-shadow: none; }
-.cv-bloco__topo { display: flex; min-height: 2rem; align-items: center; gap: .5rem; margin-bottom: .75rem; }
-.cv-bloco__topo h2 { color: var(--cv-texto); font-size: .9375rem; font-weight: 600; letter-spacing: 0; }
-.cv-bloco__topo > span { padding: 0 .4375rem; border-radius: 999px; background: var(--cv-laranja-claro); color: var(--cv-laranja); font-size: .75rem; font-weight: 600; line-height: 1.25rem; }
-#main-tab-viewport .cv-bloco__abrir { display: inline-flex; align-items: center; gap: .125rem; min-height: 1.75rem; margin-left: auto; padding: 0 .375rem; border: 0; border-radius: .375rem; background: none; color: var(--cv-mudo); font-size: .8125rem; font-weight: 500; cursor: pointer; }
-#main-tab-viewport .cv-bloco__abrir:hover { background: var(--cv-linha-fraca); color: var(--cv-texto); }
-.cv-bloco__abrir svg { width: 1rem; height: 1rem; }
-.cv-bloco__vazio { padding: 1.5rem 0; color: var(--cv-mudo); font-size: .875rem; }
-.cv-pendencias { list-style: none; }
-.cv-pendencias li + li { border-top: 1px solid var(--cv-linha-fraca); }
-#main-tab-viewport .cv-pendencias button { display: grid; width: 100%; min-height: 3rem; grid-template-columns: 2.25rem 1fr 1rem; align-items: center; gap: .75rem; padding: 0 .25rem; border: 0; background: none; color: var(--cv-texto); font-size: .875rem; text-align: left; cursor: pointer; }
-#main-tab-viewport .cv-pendencias button:hover { background: #f8faf9; }
-.cv-pendencias b { color: var(--cv-laranja); font-size: 1.125rem; font-weight: 600; font-variant-numeric: tabular-nums; }
-.cv-pendencias svg { width: 1rem; height: 1rem; color: #9ca3af; }
-#main-tab-viewport .dashboard-detail-grid { display: block; }
-
-/* Relatório aberto pela guia Relatórios: caminho de volta no lugar das subtelas. */
-.cv-voltar-relatorios { display: flex; min-height: 2.5rem; align-items: center; gap: .5rem; color: var(--cv-mudo); font-size: .875rem; }
-#main-tab-viewport .cv-voltar-relatorios button { display: inline-flex; min-height: 2rem; align-items: center; gap: .125rem; padding: 0 .375rem 0 .125rem; border: 0; border-radius: .375rem; background: none; color: var(--cv-mudo); font-size: .875rem; font-weight: 500; cursor: pointer; }
-#main-tab-viewport .cv-voltar-relatorios button:hover { background: var(--cv-linha-fraca); color: var(--cv-texto); }
-.cv-voltar-relatorios svg { width: 1rem; height: 1rem; }
-.cv-voltar-relatorios strong { color: var(--cv-texto); font-weight: 600; }
-
-/* Uma aba só não é escolha: some da vista, fica para o leitor de tela (26/11/2026). */
-.renea-abas-da-tela--unica {
-  position: absolute; width: 1px; height: 1px; overflow: hidden;
-  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
-}
-
-/* ==========================================================================
-   Pedra & Floresta — Redesign Estrutural do Cintravyse ERP (28/11/2026).
-   Casca Inset Flutuante: moldura externa verde-floresta (#0a1914) envolvendo
-   a folha operacional arredondada (#edf1ee) com cartões brancos elevados,
-   faixas de comando Floresta (.cv-hero-floresta) e sub-abas em cápsula
-   segmentada em todas as 14 telas. Sem blur, sem overrides forçados.
-   ========================================================================== */
-:root {
-  --cv-menu-escuro: #0a1914;
-  --cv-menu-linha: rgb(255 255 255 / .08);
-  --cv-menu-texto: #d4e2dc;
-  --cv-menu-mudo: #8ba59a;
-  --cv-pedra: #edf1ee;
-  --cv-borda-pedra: #d5ddd8;
-  --cv-sombra-pedra: 0 1px 2px rgb(11 27 22 / .06), 0 4px 12px rgb(11 27 22 / .04);
-}
-
-/* Casca Inset Flutuante no computador: moldura floresta + folha operacional arredondada. */
-@media (min-width: 1024px) {
-  #app-root,
-  .erp-shell {
-    background: var(--cv-menu-escuro);
-  }
-  #main-workspace.erp-workspace {
-    min-height: calc(100dvh - 1rem);
-    margin: .5rem .5rem .5rem 0;
-    overflow: hidden;
-    border-radius: .875rem;
-    background: var(--cv-pedra);
-    box-shadow: 0 18px 44px rgb(0 0 0 / .32), 0 0 0 1px rgb(255 255 255 / .08);
-  }
-  #main-tab-viewport .renea-tela-cheia.renea-tela-cheia--raiz {
-    height: calc(100dvh - var(--renea-topo) - var(--renea-respiro) - 1rem);
-  }
-}
-
-/* Faixa de comando Floresta (Painel, Presença, Estacas, Relatórios, Dashboards). */
-.cv-hero-floresta {
-  background-color: #0d261e;
-  background-image:
-    radial-gradient(circle at 92% 16%, rgb(74 210 149 / .18), transparent 44%),
-    linear-gradient(135deg, #0d261e 0%, #091c16 100%);
-  border: 1px solid rgb(74 210 149 / .22);
-  color: #f4faf7;
-  box-shadow: 0 10px 24px rgb(10 25 20 / .16);
-}
-#main-tab-viewport .cv-hero-floresta :is(h1, h2, h3, strong) { color: #ffffff; }
-#app-root #main-tab-viewport .cv-hero-floresta input:not([type="checkbox"]):not([type="radio"]) {
-  background: rgb(255 255 255 / .12);
-  border-color: rgb(255 255 255 / .22);
-  color: #ffffff;
-}
-#app-root #main-tab-viewport .cv-hero-floresta input::placeholder { color: #95baa9; }
-#app-root #main-tab-viewport .cv-hero-floresta input:not([type="checkbox"]):focus {
-  background: rgb(255 255 255 / .18);
-  border-color: #4ad295;
-}
-
-#app-root .erp-sidebar, .erp-sidebar {
-  width: 13.25rem;
-  min-width: 13.25rem;
-  background: var(--cv-menu-escuro);
-  border-right: 0;
-  color: var(--cv-menu-texto);
-}
-.erp-sidebar > div:first-child { min-height: 2.875rem; border-bottom: 1px solid var(--cv-menu-linha); }
-.erp-sidebar > div:last-child { border-top: 1px solid var(--cv-menu-linha); }
-.erp-sidebar nav section > p { padding-top: .75rem; color: var(--cv-menu-mudo); font-size: .75rem; font-weight: 600; }
-.erp-sidebar nav section + section { border-top-color: var(--cv-menu-linha); }
-.erp-sidebar .erp-sidebar__item { min-height: 1.9375rem; border-radius: .5rem; font-size: .78125rem; color: var(--cv-menu-texto); }
-.erp-sidebar .erp-sidebar__item svg { width: .9375rem; height: .9375rem; color: var(--cv-menu-mudo); }
-.erp-sidebar .erp-sidebar__item:hover { background: rgb(255 255 255 / .07); color: #fff; }
-.erp-sidebar .erp-sidebar__item--ativo, .erp-sidebar .erp-sidebar__item--ativo:hover {
-  background: rgb(23 107 77 / .38);
-  box-shadow: inset 0 0 0 1px rgb(74 210 149 / .28), inset 3px 0 0 #4ad295;
-  color: #fff;
-  font-weight: 600;
-}
-.erp-sidebar .erp-sidebar__item--ativo svg { color: #7ae5b5; }
-.erp-sidebar > div:first-child button, .erp-sidebar > button { color: var(--cv-menu-mudo); }
-.erp-sidebar > div:first-child button:hover, .erp-sidebar > button:hover { background: rgb(255 255 255 / .08); color: #fff; }
-.erp-sidebar > div:last-child strong { color: #fff; font-size: .78125rem; }
-.erp-sidebar > div:last-child span, .erp-sidebar > div:last-child button { color: var(--cv-menu-mudo); }
-.erp-sidebar > div:last-child button:hover { background: rgb(255 255 255 / .06); color: #fff; }
-.erp-sidebar > div:last-child [class*="rounded-full"] { border-radius: .5rem; }
-.erp-sidebar nav > p { color: var(--cv-menu-mudo); }
-
-/* Área de trabalho pedra mineral (#edf1ee) com topo branco fino (44 px). */
-#main-tab-viewport,
-#main-tab-viewport > .renea-route-motion,
-#main-tab-viewport > .renea-route-motion > [id$="-tab"] {
-  background-color: var(--cv-pedra);
-}
-.erp-topbar { height: 2.75rem; min-height: 2.75rem; border-bottom-color: var(--cv-borda-pedra); background: #fff; }
-.erp-topbar .erp-topbar__status {
-  padding: .1875rem .625rem;
-  border-radius: 999px;
-  border: 1px solid #cce6d8;
-  background: #e8f5ee;
-  color: #145c43;
-  font-size: .75rem;
-  font-weight: 600;
-}
-.erp-topbar .erp-topbar__status span { width: .4375rem; height: .4375rem; background: #16a34a; }
-.erp-topbar .erp-topbar__status[data-offline] {
-  border-color: #f4d5b6;
-  background: #fff4e8;
-  color: #b45309;
-}
-.erp-topbar .erp-topbar__status[data-offline] span { background: #d97706; }
-
-#main-tab-viewport .renea-tela-cheia--raiz > .renea-tela-cheia__topo,
-#main-tab-viewport > .renea-route-motion > :not(.renea-tela-cheia) > .renea-page-header:first-child,
-#main-tab-viewport > .renea-route-motion > .renea-page-header:first-child {
-  border-bottom-color: var(--cv-borda-pedra);
-  background: #f6f9f7;
-}
-
-/* Sub-abas em cápsula segmentada Pedra & Floresta em TODAS as 14 telas. */
-#main-tab-viewport .renea-page-header__copy :is(h1, h2) { font-size: 1.0625rem; font-weight: 600; letter-spacing: -.015em; }
-.renea-page-header__linha { min-height: 3.125rem; align-items: center; padding-block: .4375rem; }
-#main-tab-viewport .renea-page-header .renea-page-header__abas { align-items: center; margin-bottom: 0; }
-#main-tab-viewport .renea-page-header .renea-page-actions { padding-bottom: 0; }
-.renea-abas.renea-abas {
-  display: inline-flex;
-  gap: .1875rem;
-  padding: .25rem;
-  border-radius: .625rem;
-  border: 1px solid #cdd8d1;
-  background: #e7ede9;
-}
-.renea-abas > [role="tab"] {
-  min-height: 1.875rem;
-  padding: 0 .75rem;
-  border: 0;
-  border-radius: .4375rem;
-  background: transparent;
-  color: #46574f;
-  font-size: .78125rem;
-  font-weight: 500;
-  transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
-}
-.renea-abas > [role="tab"]:hover { background: rgb(255 255 255 / .72); color: #10211c; }
-.renea-abas > [role="tab"][aria-selected="true"] {
-  border-bottom: 0;
-  background: #0d261e;
-  color: #ffffff;
-  font-weight: 600;
-  box-shadow: 0 1px 3px rgb(10 25 20 / .24);
-}
-.renea-abas > [role="tab"][aria-selected="true"] svg { color: #7ae5b5; }
-.renea-abas > [role="tab"][aria-selected="true"] span[aria-hidden="true"] {
-  background: rgb(255 255 255 / .18);
-  color: #ffffff;
-}
-#main-tab-viewport .renea-abas-ver {
-  min-height: 2.375rem;
-  border-radius: .625rem;
-  border: 1px solid #cdd8d1;
-  background: #fff;
-  box-shadow: 0 1px 2px rgb(11 27 22 / .04);
-}
-
-/* Saudação e blocos compactos do Painel. */
-.cv-saudacao { gap: .25rem .625rem; }
-.cv-saudacao strong { color: #10211c; font-size: 1rem; font-weight: 600; letter-spacing: -.015em; }
-.cv-saudacao span { color: #54645c; font-size: .78125rem; }
-.cv-painel { gap: .875rem; }
-#main-tab-viewport .cv-bloco { padding: .875rem 1rem 1rem; border: 1px solid var(--cv-borda-pedra); border-radius: .75rem; background: #fff; box-shadow: var(--cv-sombra-pedra); }
-.cv-bloco__topo { min-height: 1.75rem; margin-bottom: .5rem; }
-.cv-bloco__topo h2 { font-size: .84375rem; font-weight: 600; color: #10211c; }
-.cv-bloco__topo > span { padding: 0 .4375rem; border-radius: 999px; background: #fff3e8; color: #c2410c; font-size: .75rem; font-weight: 600; line-height: 1.125rem; }
-#main-tab-viewport .cv-pendencias button { min-height: 2.5rem; padding: 0 .5rem; border-radius: .5rem; font-size: .8125rem; transition: background-color 160ms ease; }
-#main-tab-viewport .cv-pendencias button:hover { background: #eef6f2; }
-.cv-pendencias b { display: inline-grid; min-width: 1.75rem; height: 1.375rem; place-items: center; padding: 0 .375rem; border-radius: .375rem; background: #fff3e8; color: #c2410c; font-size: .75rem; font-weight: 600; }
-
-/* Tabelas de sistema compactas e legíveis (escala ERP 12–13 px). */
-#main-tab-viewport table { background: #fff; }
-#main-tab-viewport table thead th { height: 2.25rem; background: #f1f5f2; color: #46574f; font-size: .75rem; font-weight: 600; border-bottom-color: var(--cv-borda-pedra); }
-#main-tab-viewport table tbody tr:nth-child(even) > td { background: #fbfcfc; }
-#main-tab-viewport table tbody tr:hover > td { background: #eaf5ef; }
-#main-tab-viewport table tbody td { font-size: .8125rem; font-variant-numeric: tabular-nums; }
-
-/* Cartões, gráficos e faixa de números elevados sobre o fundo pedra mineral. */
-#main-tab-viewport .renea-card,
-#main-tab-viewport .cv-grafico,
-#main-tab-viewport .cv-relatorios__grupo ul,
-#main-tab-viewport [data-cartao-painel],
-#main-tab-viewport .renea-tela-cheia__dados > :is(section, div, article)[class*="bg-white"][class*="border"],
-#main-tab-viewport .renea-tela-cheia__dados > div > :is(section, div, article)[class*="bg-white"][class*="border"] {
-  border-color: var(--cv-borda-pedra);
-  border-radius: .75rem;
-  background: #fff;
-  box-shadow: var(--cv-sombra-pedra);
-}
-#main-tab-viewport .cv-hero-floresta[data-cartao-painel],
-#main-tab-viewport .cv-hero-floresta.renea-card {
-  background-color: #0d261e;
-  border-color: rgb(74 210 149 / .22);
-}
-#main-tab-viewport .renea-tela-cheia--raiz > .renea-tela-cheia__topo {
-  box-shadow: 0 1px 2px rgb(11 27 22 / .03);
-}
-
-/* Faixa de indicadores redesenhada: cartões individuais elevados com filete lateral. */
-.renea-faixa-numeros {
-  display: grid;
-  gap: .625rem;
-  overflow: visible;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-.renea-faixa-numeros > * {
-  border: 1px solid var(--cv-borda-pedra);
-  border-left: 3px solid #176b4d;
-  border-radius: .75rem;
-  background: #fff;
-  box-shadow: var(--cv-sombra-pedra);
-}
-.renea-faixa-numeros > button:hover {
-  background: #f2f8f5;
-  border-color: #b7ccc0;
-  border-left-color: #0d261e;
-}
-.renea-faixa-numeros > [aria-pressed="true"] {
-  background: #e8f5ee;
-  border-color: #176b4d;
-  border-left-color: #0d261e;
-  box-shadow: inset 0 -2px 0 #0d261e;
-}
-
-/* Relatórios (RelatoriosTab): bento denso em 2 colunas sem lacunas no computador. */
-.cv-relatorios__grupo h2 {
-  margin: .375rem 0 .5rem;
-  color: #4b5c54;
-  font-size: .75rem;
-  font-weight: 600;
-}
-.cv-relatorios__grupo ul {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-auto-flow: dense;
-  gap: 1px;
-  background: var(--cv-borda-pedra);
-}
-@media (min-width: 1024px) {
-  .cv-relatorios__grupo ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-.cv-relatorios__grupo li + li { border-top: 0; }
-#main-tab-viewport .cv-relatorios__grupo button {
-  min-height: 3.5rem;
-  padding: .625rem .875rem;
-  gap: .75rem;
-  background: #fff;
-  transition: background-color 150ms ease;
-}
-#main-tab-viewport .cv-relatorios__grupo button:hover { background: #f2f8f5; }
-.cv-relatorios__icone {
-  width: 2rem;
-  height: 2rem;
-  border-radius: .5rem;
-  background: #eaf5ef;
-  color: #176b4d;
-}
-.cv-relatorios__grupo strong { font-size: .84375rem; color: #10211c; }
-.cv-relatorios__grupo small { font-size: .75rem; color: #54645c; }
-.cv-relatorios__formatos em {
-  padding: .125rem .4375rem;
-  border-radius: .3125rem;
-  background: #eef3f0;
-  color: #284438;
-  font-size: .75rem;
-  font-weight: 600;
-}
-.cv-relatorios__abrir { color: #176b4d; font-size: .78125rem; font-weight: 600; }
-
-/* Dashboards (DashboardsTab): bento denso, seletor refinado e estado vazio composto. */
-.cv-periodo { padding: .1875rem; border-color: var(--cv-borda-pedra); border-radius: .5rem; background: #e8eeea; }
-#main-tab-viewport .cv-periodo button { min-height: 1.75rem; padding: 0 .6875rem; font-size: .78125rem; color: #4b5c54; }
-#main-tab-viewport .cv-periodo button[aria-pressed="true"] { background: #fff; color: #176b4d; font-weight: 600; box-shadow: 0 1px 2px rgb(11 27 22 / .08); }
-.cv-graficos { grid-auto-flow: dense; gap: .875rem; }
-.cv-grafico__vazio {
-  min-height: 7.5rem;
-  border: 1px dashed #cdd8d2;
-  border-radius: .5rem;
-  background: #f8faf9;
-  color: #54645c;
-  font-size: .8125rem;
-}
-
-/* Rodapé de tabela e barra de filtros unificadas no padrão Pedra & Floresta. */
-#main-tab-viewport [data-tabela-rodape] {
-  border-top-color: var(--cv-borda-pedra);
-  background: #f4f7f5;
-}
-#main-tab-viewport .renea-filter-bar {
-  padding: .5rem .625rem;
-  border: 1px solid var(--cv-borda-pedra);
-  border-radius: .75rem;
-  background: #fff;
-  box-shadow: 0 1px 2px rgb(11 27 22 / .04);
-}
-
-/* Presença: listas de efetivo como linhas de tabela compactas. */
-#main-tab-viewport [data-cartao-painel] .divide-y > button, #main-tab-viewport [data-cartao-painel] .divide-y > li > button { min-height: 2.25rem; }
-
-
-/* Guia Relatórios (30/11/2026, "pra que um espaço vazio?"): o relatório é um
-   cartão só, do tamanho do conteúdo. Some o topo vazio da tela do módulo e os
-   cartões de dentro perdem a borda (nada de cartão dentro de cartão). */
-[data-testid="relatorio-painel"] .renea-tela-cheia__topo:not(:has(button, input, select)) { display: none; }
-[data-testid="relatorio-painel"] .renea-tela-cheia,
-[data-testid="relatorio-painel"] .renea-tela-cheia__dados { gap: 0.75rem; }
-#main-tab-viewport [data-testid="relatorio-painel"] .renea-tela-cheia :is(section, article, header, div)[class*="border"]:is([class*="bg-white"], [class*="rounded-"]) {
-  border-color: transparent;
-  box-shadow: none;
-  background: transparent;
-  padding: 0;
-}
-[data-testid="relatorio-painel"] .xl\:flex-nowrap { flex-wrap: wrap; }
-#main-tab-viewport [data-testid="relatorio-painel"] #mapa-de-chuvas > header { padding: 0; border: 0; }

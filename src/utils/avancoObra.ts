@@ -5,7 +5,6 @@
  */
 import { diasDeTrabalho, ehDomingo, producaoDaAtividade, somarDias, type ResumoAtividade } from './programacao';
 import type { RegistroProducao } from '../types';
-import { compararComNumeros } from './compararTexto';
 
 /** Uma estaca tem 20 metros. */
 export const ESTACA_M = 20;
@@ -116,7 +115,7 @@ export interface AvancoDoServico {
   folga?: number;
 }
 
-const ordemTexto = (a: string, b: string) => compararComNumeros(a, b);
+const ordemTexto = (a: string, b: string) => a.localeCompare(b, 'pt-BR', { numeric: true });
 
 /**
  * Avanço por serviço (camada), somando as frentes: é a conta que o engenheiro

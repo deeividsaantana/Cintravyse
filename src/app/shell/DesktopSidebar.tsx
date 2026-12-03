@@ -1,21 +1,16 @@
-import { useState } from 'react';
-import { ChevronsLeft, ChevronsRight, LogOut } from 'lucide-react';
-import { Avatar } from '../../shared/ui/Avatar';
+import { useRef, useState } from 'react';
+import gsap from 'gsap';
+import { useGSAP } from '@gsap/react';
+import { ChevronsLeft, ChevronsRight } from 'lucide-react';
 import type { NavigationGroupView } from './NavigationMenu';
-import { MarcaProduto, SimboloProduto } from '../../shared/ui/MarcaProduto';
-import { APP_VERSION_LABEL, CARIMBO_DO_BUILD } from '../version';
-import { FOCO } from '../../components/cadastros/estilos';
+import { CartaoAmbiente, MarcaProduto, SimboloProduto } from '../../shared/ui/MarcaProduto';
+import { APP_VERSION_LABEL } from '../version';
+import { FOCO, reduzMovimento } from '../../components/cadastros/estilos';
 
 interface DesktopSidebarProps {
   activeTab: string;
   groups: NavigationGroupView[];
   onNavigate: (tab: string) => void;
-  /** Quem entrou: aparece no rodapé do menu, com o botão de sair. */
-  pessoa?: { nome: string; foto?: string | null; cor?: string | null; papel?: string };
-  onAbrirPerfil?: () => void;
-  onSair?: () => void;
-  /** Mantido por compatibilidade; a busca global (Ctrl K) fica na barra superior. */
-  onPesquisar?: () => void;
 }
 
 const COLLAPSE_KEY = 'renea_sidebar_recolhido';
@@ -35,13 +30,17 @@ const readCollapsed = () => {
 };
 
 /**
- * Menu lateral Pedra & Floresta: fundo verde-floresta profundo (#0a1914) com
- * a marca original Cintravyse no topo, navegação agrupada limpa sem busca
- * duplicada (Ctrl K na barra superior) e perfil compacto no rodapé.
+ * Menu lateral do computador (redesenho de 11/11/2026, pedido do Deivid:
+ * "deixar profissional"). Fundo branco como o resto do sistema, grupos
+ * sempre abertos com o nome discreto (sem setas para abrir e fechar), item
+ * aberto em verde-claro com a barrinha verde à esquerda, e o ambiente do
+ * cliente num cartão compacto logo abaixo da marca. O projeto também aparece
+ * na barra superior.
  */
-export function DesktopSidebar({ activeTab, groups, onNavigate, pessoa, onAbrirPerfil, onSair }: DesktopSidebarProps) {
+export function DesktopSidebar({ activeTab, groups, onNavigate }: DesktopSidebarProps) {
   const [collapsed, setCollapsed] = useState(readCollapsed);
-  
+  const navRef = useRef<HTMLElement>(null);
+
   // Só grava quando a pessoa aperta o botão: o padrão pela largura da tela
   // não vira escolha guardada.
   const mudarRecolhido = (valor: boolean) => {
@@ -53,8 +52,17 @@ export function DesktopSidebar({ activeTab, groups, onNavigate, pessoa, onAbrirP
     }
   };
 
-  // Versão e a hora do build à vista: diz na hora se o site no ar é o mais novo.
-  const versao = `${APP_VERSION_LABEL.split(' — ')[0]}${CARIMBO_DO_BUILD ? ` · ${CARIMBO_DO_BUILD.split(' · ')[0]}` : ''}`;
+  // Só na primeira carga: uma entrada leve dos itens, uma vez só.
+  useGSAP(() => {
+    if (!navRef.current || reduzMovimento()) return;
+    gsap.fromTo(
+      navRef.current.querySelectorAll('[data-sidebar-item]'),
+      { opacity: 0, x: -4 },
+      { opacity: 1, x: 0, duration: .3, stagger: .015, ease: 'power2.out', clearProps: 'transform' },
+    );
+  }, { scope: navRef, dependencies: [] });
+
+  const versao = APP_VERSION_LABEL.split(' — ')[0];
 
   return (
     <aside
@@ -62,7 +70,7 @@ export function DesktopSidebar({ activeTab, groups, onNavigate, pessoa, onAbrirP
       aria-label="Navegação principal"
     >
       <div className={`flex min-h-[3.25rem] items-center border-b border-slate-200 ${collapsed ? 'justify-center px-2' : 'justify-between pl-4 pr-2'}`}>
-        {collapsed ? <SimboloProduto className="size-8" claro /> : <MarcaProduto claro />}
+        {collapsed ? <SimboloProduto className="size-8" /> : <MarcaProduto />}
         {!collapsed && (
           <button
             type="button"
@@ -76,7 +84,7 @@ export function DesktopSidebar({ activeTab, groups, onNavigate, pessoa, onAbrirP
         )}
       </div>
 
-      {collapsed && (
+      {collapsed ? (
         <button
           type="button"
           onClick={() => mudarRecolhido(false)}
@@ -86,13 +94,17 @@ export function DesktopSidebar({ activeTab, groups, onNavigate, pessoa, onAbrirP
         >
           <ChevronsRight className="size-4" strokeWidth={ICON_STROKE} />
         </button>
+      ) : (
+        <div className="px-3 pt-3">
+          <CartaoAmbiente />
+        </div>
       )}
 
-      <nav className={`flex-1 overflow-y-auto pb-3 pt-1 ${collapsed ? 'px-2' : 'px-3'}`}>
+      <nav ref={navRef} className={`flex-1 overflow-y-auto pb-3 pt-1 ${collapsed ? 'px-2' : 'px-3'}`}>
         {groups.map((group, index) => (
           <section key={group.label} aria-label={group.label} className={index > 0 && collapsed ? 'mt-2 border-t border-slate-100 pt-2' : ''}>
             {!collapsed && (
-              <p className="px-2.5 pb-1 pt-3.5 text-xs font-medium text-slate-500">{group.label}</p>
+              <p className="px-2.5 pb-1 pt-4 text-xs font-semibold text-slate-500">{group.label}</p>
             )}
             <div className="space-y-0.5">
               {group.items.map(item => {
@@ -106,11 +118,14 @@ export function DesktopSidebar({ activeTab, groups, onNavigate, pessoa, onAbrirP
                     onClick={() => onNavigate(item.id)}
                     aria-current={active ? 'page' : undefined}
                     title={item.label}
-                    className={`erp-sidebar__item relative flex w-full items-center gap-2.5 rounded-md text-left text-[0.8125rem] font-medium ${FOCO} ${
-                      active ? 'erp-sidebar__item--ativo text-slate-950' : 'text-slate-700 hover:bg-[#eef0f2] hover:text-slate-950'
+                    className={`relative flex min-h-9 w-full items-center gap-2.5 rounded-lg text-left text-sm transition-colors ${FOCO} ${
+                      active
+                        ? 'bg-[#eef6f1] font-semibold text-[#176b4d]'
+                        : 'font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-950'
                     } ${collapsed ? 'justify-center px-0' : 'px-2.5'}`}
                   >
-                    <Icon className={`size-4 shrink-0 ${active ? 'text-[#176b4d]' : 'text-slate-500'}`} strokeWidth={ICON_STROKE} aria-hidden="true" />
+                    {active && !collapsed && <span aria-hidden="true" className="absolute inset-y-2 left-0 w-[3px] rounded-full bg-[#176b4d]" />}
+                    <Icon className={`size-[18px] shrink-0 ${active ? 'text-[#176b4d]' : 'text-slate-500'}`} strokeWidth={ICON_STROKE} aria-hidden="true" />
                     {!collapsed && <span className="truncate">{item.label}</span>}
                   </button>
                 );
@@ -123,24 +138,8 @@ export function DesktopSidebar({ activeTab, groups, onNavigate, pessoa, onAbrirP
         )}
       </nav>
 
-      <div className={`flex items-center gap-2 border-t border-slate-200 py-2 ${collapsed ? 'flex-col px-2' : 'px-3'}`} title={CARIMBO_DO_BUILD ? `${APP_VERSION_LABEL} — montado em ${CARIMBO_DO_BUILD}` : APP_VERSION_LABEL}>
-        {pessoa && (
-          <button type="button" onClick={onAbrirPerfil} title="Meu perfil: trocar nome e foto" className={`flex min-w-0 flex-1 items-center gap-2 rounded-md p-1 text-left hover:bg-[#eef0f2] ${FOCO}`}>
-            <Avatar nome={pessoa.nome} foto={pessoa.foto ?? undefined} cor={pessoa.cor ?? undefined} />
-            {!collapsed && (
-              <span className="min-w-0 leading-tight">
-                <strong className="block truncate text-[0.8125rem] font-semibold text-slate-900">{pessoa.nome}</strong>
-                <span className="block truncate text-xs text-slate-500">{pessoa.papel ? `${pessoa.papel} · ` : ''}{versao.replace(/^ERP\s*/, '')}</span>
-              </span>
-            )}
-          </button>
-        )}
-        {onSair && (
-          <button type="button" onClick={onSair} title="Sair da conta" aria-label="Sair da conta" className={`grid size-8 shrink-0 place-items-center rounded-md text-slate-500 hover:bg-[#eef0f2] hover:text-slate-900 ${FOCO}`}>
-            <LogOut className="size-4" strokeWidth={ICON_STROKE} />
-          </button>
-        )}
-        {!pessoa && !onSair && <span className="text-xs text-slate-500">{versao.replace(/^ERP\s*/, '')}</span>}
+      <div className={`border-t border-slate-200 py-2.5 text-xs text-slate-500 ${collapsed ? 'text-center' : 'px-5'}`} title={APP_VERSION_LABEL}>
+        {versao.replace(/^ERP\s*/, '')}
       </div>
     </aside>
   );
