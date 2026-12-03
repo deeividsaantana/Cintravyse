@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { CalendarClock, Hammer, Pencil, Target, TrendingUp } from 'lucide-react';
+import { CalendarClock, Hammer, Pencil, Ruler, Target, TrendingUp } from 'lucide-react';
 import type { CravacaoEstaca } from '../../types';
 import {
   estaCravada,
@@ -10,6 +10,7 @@ import {
   type FrenteEstacas,
 } from '../../modules/estacas/avancoEstacas';
 import { formatarData, numero } from '../../utils/formato';
+import { CartaoIndicador, CountUp } from '../../shared/ui';
 import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CARTAO, FOCO } from '../cadastros/estilos';
 import CortinaEstacas from './CortinaEstacas';
 
@@ -24,9 +25,23 @@ interface Props {
   onPlanejar: (frente?: string) => void;
 }
 
+/** Anel de porcentagem do concluído. */
+function Anel({ valor }: { valor: number }) {
+  const raio = 30;
+  const volta = 2 * Math.PI * raio;
+  const parte = Math.max(0, Math.min(100, valor));
+  return (
+    <svg viewBox="0 0 76 76" className="size-20 shrink-0 -rotate-90" aria-hidden="true">
+      <circle cx="38" cy="38" r={raio} fill="none" strokeWidth="9" className="cortina-anel-fundo" />
+      <circle cx="38" cy="38" r={raio} fill="none" strokeWidth="9" strokeLinecap="round" className="cortina-anel" strokeDasharray={volta} strokeDashoffset={volta * (1 - parte / 100)} />
+    </svg>
+  );
+}
+
 /**
- * Visão geral: a cortina desenhada da frente escolhida (com quantas faltam) e
- * o ritmo dos últimos 14 dias. Os números da obra toda ficam na guia Relatórios.
+ * Visão geral: os quatro números que a obra pergunta (quantas tem que cravar,
+ * quantas já foram, quantas faltam e a porcentagem), a cortina desenhada da
+ * frente escolhida e o ritmo dos últimos 14 dias.
  */
 export default function VisaoEstacas({ hoje, estacas, frentes, frenteAtual, onFrente, onCravar, onEditar, onPlanejar }: Props) {
   const [escolhidaId, setEscolhidaId] = useState<string | null>(null);
@@ -39,46 +54,50 @@ export default function VisaoEstacas({ hoje, estacas, frentes, frenteAtual, onFr
 
   if (!estacas.length) {
     return (
-      <section data-estacas-reveal className="overflow-hidden rounded-2xl border border-[#d5ddd8] bg-white shadow-[0_1px_2px_rgba(11,27,22,0.06)]">
-        <div className="cv-hero-floresta flex flex-wrap items-center justify-between gap-4 border-0 px-5 py-5">
-          <div className="flex items-center gap-3.5">
-            <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-white/12 text-[#7ae5b5] ring-1 ring-inset ring-white/15">
-              <Target className="size-5" aria-hidden="true" />
-            </span>
-            <div>
-              <h2 className="text-[16px] font-semibold tracking-[-0.015em] text-white">Nenhuma estaca lançada ainda</h2>
-              <p className="mt-0.5 text-[12.5px] text-[#a5c6b7]">Comece dizendo quantas estacas a frente precisa. Depois é só marcar cada uma quando for cravada.</p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => onPlanejar()}
-            className={`inline-flex h-9 items-center gap-1.5 rounded-lg bg-white px-4 text-[13px] font-semibold text-[#0d261e] shadow-xs transition hover:bg-[#e8f5ee] ${FOCO}`}
-          >
-            <Target className="size-4" aria-hidden="true" /> Informar quantas estacas
-          </button>
-        </div>
-        <div className="grid gap-3 bg-[#f7faf8] p-4 sm:grid-cols-3">
-          {[
-            { n: '01', titulo: 'Planejar cortina', texto: 'Informe a frente e a quantidade total prevista de estacas.' },
-            { n: '02', titulo: 'Registrar cravação', texto: 'Marque cada estaca cravada com metragem real e data.' },
-            { n: '03', titulo: 'Conferir recebimentos', texto: 'Concilie lotes entregues por nota fiscal e acompanhe o avanço.' },
-          ].map(passo => (
-            <div key={passo.n} className="rounded-2xl border border-[#d5ddd8] bg-white p-3.5">
-              <span className="inline-flex rounded-md bg-[#e8f5ee] px-2 py-0.5 text-xs font-semibold tabular-nums text-[#176b4d]">{passo.n}</span>
-              <p className="mt-2 text-[13px] font-semibold text-[#10211c]">{passo.titulo}</p>
-              <p className="mt-0.5 text-[12px] text-[#54645c]">{passo.texto}</p>
-            </div>
-          ))}
+      <section data-estacas-reveal className={`${CARTAO} p-6 text-center sm:p-10`}>
+        <Target className="mx-auto size-10 text-[#176b4d]" aria-hidden="true" />
+        <h2 className="mt-3 text-lg font-bold text-slate-900">Nenhuma estaca lançada ainda</h2>
+        <p className="mx-auto mt-1 max-w-md text-sm text-slate-600">Comece dizendo quantas estacas a frente precisa. Depois é só marcar cada uma quando for cravada.</p>
+        <div className="mt-5 flex flex-wrap justify-center gap-2">
+          <button type="button" onClick={() => onPlanejar()} className={BOTAO_PRIMARIO}><Target className="size-5" aria-hidden="true" /> Informar quantas estacas</button>
         </div>
       </section>
     );
   }
 
+  const cartoes = [
+    { nome: 'Total a cravar', valor: total.previstas, ajuda: 'Estacas previstas em todas as frentes', Icone: Target, tom: 'neutro' as const },
+    { nome: 'Já cravadas', valor: total.cravadas, ajuda: `${numero(total.metrosCravados, 1)} m dentro da terra`, Icone: Hammer, tom: 'verde' as const },
+    { nome: 'Faltam', valor: total.faltam, ajuda: total.metrosACravar ? `${numero(total.metrosACravar, 1)} m de estaca` : 'Estacas ainda a cravar', Icone: Ruler, tom: total.faltam ? 'laranja' as const : 'verde' as const },
+  ];
+
   return (
     // relative: os textos só para leitor de tela (sr-only) ficam presos aqui
     // dentro e não esticam a página atrás da área que rola.
     <div className="relative space-y-4">
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <div data-estacas-reveal className={`${CARTAO} estacas-vivo flex items-center gap-4 p-4 col-span-2 xl:col-span-1`}>
+          <Anel valor={total.porcentagem} />
+          <div className="min-w-0">
+            <p className="text-sm font-semibold text-slate-600">Concluído</p>
+            <p className="text-3xl font-black tabular-nums text-slate-900"><CountUp value={total.porcentagem} format={valor => numero(valor, 1)} suffix="%" /></p>
+            <p className="text-xs text-slate-500">{total.cravadas.toLocaleString('pt-BR')} de {total.previstas.toLocaleString('pt-BR')} estacas</p>
+          </div>
+        </div>
+        {cartoes.map(({ nome, valor, ajuda, Icone, tom }) => (
+          <CartaoIndicador
+            key={nome}
+            className={`estacas-vivo ${nome === 'Faltam' ? 'max-sm:col-span-2' : ''}`}
+            dados={{ 'data-estacas-reveal': true }}
+            rotulo={nome}
+            valor={<CountUp value={valor} />}
+            detalhe={ajuda}
+            icone={Icone}
+            tom={tom}
+          />
+        ))}
+      </div>
+
       {frente && (
         <section data-estacas-reveal className={`${CARTAO} p-4 sm:p-5`} aria-labelledby="estacas-cortina-titulo">
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -102,7 +121,7 @@ export default function VisaoEstacas({ hoje, estacas, frentes, frenteAtual, onFr
                   type="button"
                   aria-pressed={item.frente === frente.frente}
                   onClick={() => { onFrente(item.frente); setEscolhidaId(null); }}
-                  className={`min-h-10 shrink-0 rounded-full border px-4 text-sm font-semibold transition duration-200 ${FOCO} ${item.frente === frente.frente ? 'border-slate-400 bg-slate-100 text-slate-900' : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-500'}`}
+                  className={`min-h-10 shrink-0 rounded-full border px-4 text-sm font-semibold transition duration-200 ${FOCO} ${item.frente === frente.frente ? 'border-[#176b4d] bg-[#176b4d] text-white' : 'border-slate-200 bg-white text-slate-700 hover:border-emerald-500'}`}
                 >
                   {item.frente} <span className="tabular-nums opacity-80">{numero(item.porcentagem, 0)}%</span>
                 </button>

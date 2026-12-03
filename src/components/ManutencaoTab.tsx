@@ -43,14 +43,12 @@ import {
   type PeriodValue,
 } from '../shared/ui';
 import { TelaCheia } from '../shared/ui/TelaCheia';
-import { SoParaGerar } from '../shared/ui/RelatorioNaAba';
 import { useAtalhoNovo } from '../shared/hooks/useAtalhoNovo';
 import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, CAMPO } from './cadastros/estilos';
 import { Campo, Conferencia, Conferido, Etapa } from '../shared/ui/Lancamento';
 import { ManutencaoHoje } from './manutencao/ManutencaoHoje';
 import { ConferenciaManutencao } from './manutencao/ConferenciaManutencao';
 import { RelatorioManutencaoDia } from './manutencao/RelatorioManutencaoDia';
-import { compararComNumeros } from '../utils/compararTexto';
 
 export interface ManutencaoTabProps {
   ordensServico: OrdemServico[];
@@ -86,9 +84,7 @@ export interface ManutencaoTabProps {
   abas: ReactNode;
   /** Escolha da tela dentro da seção (Paradas de hoje / Ordens / Conferir 10 h). */
   seletor?: ReactNode;
-  idAbaAtiva?: string;
-  /** Aberta pela guia Relatórios: sem o Abrir OS. */
-  emRelatorio?: boolean;
+  idAbaAtiva: string;
 }
 
 const TIPOS: OrdemServico['tipo'][] = ['Corretiva', 'Preventiva', 'Preditiva', 'Revisão'];
@@ -140,7 +136,6 @@ export default function ManutencaoTab({
   abas,
   seletor,
   idAbaAtiva,
-  emRelatorio = false,
 }: ManutencaoTabProps) {
   const escopo = useRef<HTMLElement>(null);
   // As horas do dia correm com o relógio: refaz a conta a cada minuto.
@@ -169,7 +164,7 @@ export default function ManutencaoTab({
   const [avisoExport, setAvisoExport] = useState('');
   const equipamentoFieldRef = useRef<HTMLSelectElement>(null);
 
-  useAtalhoNovo(() => abrirNova(), !emRelatorio && !formAberto && podeEditar);
+  useAtalhoNovo(() => abrirNova(), !formAberto && podeEditar);
 
   /** O que já aconteceu com as ordens — abertura, edição e liberação. */
   const historico = useMemo(() => historicoDaManutencao(historyLogs), [historyLogs]);
@@ -461,10 +456,12 @@ export default function ManutencaoTab({
         title="Frotas e Manutenção"
         abas={abas}
         actions={<>
-          {exportaExcel && <SoParaGerar><button type="button" onClick={() => void exportarExcel()} disabled={exportando || semNadaParaExportar} className={BOTAO_SECUNDARIO}>
-            <FileSpreadsheet className="h-4 w-4" aria-hidden="true" /> {exportando ? 'Gerando...' : 'Exportar Excel'}
-          </button></SoParaGerar>}
-          {podeEditar && !emRelatorio && (
+          {exportaExcel && (
+            <button type="button" onClick={() => void exportarExcel()} disabled={exportando || semNadaParaExportar} className={BOTAO_SECUNDARIO}>
+              <FileSpreadsheet className="h-4 w-4" aria-hidden="true" /> {exportando ? 'Gerando...' : 'Exportar Excel'}
+            </button>
+          )}
+          {podeEditar && (
             <button type="button" onClick={abrirNova} className={BOTAO_PRIMARIO}>
               <Plus className="h-4 w-4" aria-hidden="true" /> Abrir OS
             </button>
@@ -632,7 +629,7 @@ export default function ManutencaoTab({
                   <select id="os-equipamento" ref={equipamentoFieldRef} value={form.equipamentoId} onChange={event => setForm({ ...form, equipamentoId: event.target.value })} className={CAMPO}>
                     <option value="">Escolha</option>
                     {[...equipamentos]
-                      .sort((a, b) => compararComNumeros(a.prefixo, b.prefixo))
+                      .sort((a, b) => a.prefixo.localeCompare(b.prefixo, 'pt-BR', { numeric: true }))
                       .map(item => <option key={item.id} value={item.id}>{item.prefixo} · {item.nome}</option>)}
                   </select>
                 </Campo>

@@ -37,15 +37,6 @@ const DentroDaTelaCheia = createContext(false);
 /** true quando o componente está na área de dados de uma TelaCheia. */
 export const useDentroDaTelaCheia = () => useContext(DentroDaTelaCheia);
 
-/**
- * Marca o conteúdo como embutido numa TelaCheia mesmo quando ele é desenhado
- * por portal (o contexto do React segue a árvore, não o DOM). Usado pelo
- * relatório que aparece ao lado da lista na guia Relatórios.
- */
-export function EmbutirNaTelaCheia({ children }: { children: ReactNode }) {
-  return <DentroDaTelaCheia.Provider value>{children}</DentroDaTelaCheia.Provider>;
-}
-
 interface TelaCheiaProps {
   /** id da aba (termina em "-tab", como as outras telas). */
   id: string;
@@ -88,7 +79,7 @@ export function TelaCheia({
 
   return (
     <section ref={ref} id={id} aria-label={rotulo} data-testid={testId} data-tela-cheia=""
-      className={cn('renea-tela-cheia flex w-full min-w-0 max-w-none flex-col gap-4 lg:gap-5', embutida ? 'renea-tela-cheia--embutida' : 'renea-tela-cheia--raiz', className)}>
+      className={cn('renea-tela-cheia flex w-full min-w-0 max-w-none flex-col gap-2 lg:gap-3', embutida ? 'renea-tela-cheia--embutida' : 'renea-tela-cheia--raiz', className)}>
       {cabecalho && <div className="renea-tela-cheia__topo shrink-0">{cabecalho}</div>}
       {faixa && <div className="renea-tela-cheia__faixa shrink-0">{faixa}</div>}
       <div

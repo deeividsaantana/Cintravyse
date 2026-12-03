@@ -1,7 +1,6 @@
 import type { Abastecimento } from '../../types';
 import { getFuelRecordCompetence } from './fuelReport';
 import { periodoDaCompetencia } from './consumoPorEquipamento';
-import { compararComNumeros } from '../../utils/compararTexto';
 
 /**
  * Histórico do diesel no modelo da planilha: abas por mês, ordem por coluna,
@@ -32,20 +31,19 @@ export const intervaloDaAba = (aba: AbaHistorico): { dataInicio: string; dataFim
   return { dataInicio, dataFim };
 };
 
-/** As colunas da planilha FORNECIMENTO DIESEL, na ordem dela, e duas a mais que o app guarda.
- *  Na tela os nomes são curtos para o cabeçalho caber numa linha; o Excel usa os nomes da planilha (planilhaDiesel.ts). */
+/** As colunas da planilha FORNECIMENTO DIESEL, na ordem dela, e duas a mais que o app guarda. */
 export type ColunaHistorico = 'data' | 'prefixo' | 'descricao' | 'km' | 'horimetro' | 'litros' | 'hora' | 'comboio' | 'combustivel' | 'empresa' | 'bombaInicial' | 'bombaFinal' | 'responsavel' | 'observacao';
 
 export const COLUNAS_HISTORICO: ReadonlyArray<{ id: ColunaHistorico; rotulo: string; padrao: boolean; ordenavel?: boolean }> = [
   { id: 'data', rotulo: 'Data', padrao: true, ordenavel: true },
   { id: 'prefixo', rotulo: 'Prefixo', padrao: true, ordenavel: true },
-  { id: 'descricao', rotulo: 'Equipamento', padrao: true },
-  { id: 'km', rotulo: 'KM', padrao: true, ordenavel: true },
+  { id: 'descricao', rotulo: 'Descrição do equipamento', padrao: true },
+  { id: 'km', rotulo: 'KM inicial', padrao: true, ordenavel: true },
   { id: 'horimetro', rotulo: 'Horímetro', padrao: true, ordenavel: true },
   { id: 'litros', rotulo: 'Litros', padrao: true, ordenavel: true },
   { id: 'hora', rotulo: 'Hora', padrao: false },
   { id: 'comboio', rotulo: 'Comboio', padrao: false, ordenavel: true },
-  { id: 'combustivel', rotulo: 'Combustível', padrao: true },
+  { id: 'combustivel', rotulo: 'Tipo de combustível', padrao: true },
   { id: 'empresa', rotulo: 'Empresa', padrao: true, ordenavel: true },
   { id: 'bombaInicial', rotulo: 'Bomba inicial', padrao: false },
   { id: 'bombaFinal', rotulo: 'Bomba final', padrao: false },
@@ -83,7 +81,7 @@ export const ordenarHistorico = (itens: readonly Abastecimento[], ordem: OrdemHi
   return [...itens].sort((a, b) => {
     const va = valor(a);
     const vb = valor(b);
-    const comparacao = typeof va === 'number' && typeof vb === 'number' ? va - vb : compararComNumeros(String(va), String(vb));
+    const comparacao = typeof va === 'number' && typeof vb === 'number' ? va - vb : String(va).localeCompare(String(vb), 'pt-BR', { numeric: true });
     // Empate fica do mais recente para o mais antigo.
     return comparacao * sinal || momento(b).localeCompare(momento(a));
   });

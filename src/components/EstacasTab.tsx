@@ -11,7 +11,7 @@ import type { ControleEstacas, CravacaoEstaca, LoteEstaca, ObraLocal } from '../
 import { estacasPorFrente, estaCravada, frenteDaEstaca, nomeDaEstaca, resumirEstacas } from '../modules/estacas/avancoEstacas';
 import { reconcileStakeInvoice } from '../utils/stakeOperations';
 import { inativar, somenteAtivos } from '../utils/inativacao';
-import { PageHeader, VoltarAosRelatorios, isoDay, type ModoRelatorio } from '../shared/ui';
+import { PageHeader, isoDay } from '../shared/ui';
 import { AbasDaTela, idDaAba } from '../shared/ui/AbasDaTela';
 import { TelaCheia } from '../shared/ui/TelaCheia';
 import { MaisAcoes } from '../shared/ui/MaisAcoes';
@@ -19,7 +19,6 @@ import { BOTAO_PRIMARIO, BOTAO_SECUNDARIO, FOCO } from './cadastros/estilos';
 import { abasEstacas, type SecaoEstacas } from './estacas/abasEstacas';
 import VisaoEstacas from './estacas/VisaoEstacas';
 import FormCravacao, { type PedidoDeCravacao } from './estacas/FormCravacao';
-import { useTelaLarga } from '../shared/hooks/useTelaLarga';
 import ListaEstacas from './estacas/ListaEstacas';
 import RelatoriosEstacas from './estacas/RelatoriosEstacas';
 import RecebimentosEstacas from './estacas/RecebimentosEstacas';
@@ -34,16 +33,14 @@ type Props = {
   onChange: (next: ControleEstacas, description: string) => void;
   /** Quem fica registrado no lançamento e na inativação. */
   responsavel?: string;
-  /** Aberto pela guia Relatórios: mostra só o relatório de estacas. */
-  relatorio?: ModoRelatorio;
+  /** Parte que abre primeiro; a aba Relatórios pede 'relatorios'. */
+  secaoInicial?: SecaoEstacas;
 };
 
-export default function EstacasTab({ controle, obras, onChange, responsavel = 'Sistema', relatorio }: Props) {
+export default function EstacasTab({ controle, obras, onChange, responsavel = 'Sistema', secaoInicial = 'visao' }: Props) {
   const hoje = isoDay(new Date());
-  const [secao, setSecao] = useState<SecaoEstacas>(relatorio ? 'relatorios' : 'visao');
+  const [secao, setSecao] = useState<SecaoEstacas>(secaoInicial);
   const [pedido, setPedido] = useState<PedidoDeCravacao>({});
-  // 30/11/2026 (Pedra & Floresta): no computador largo, cortina e cravação lado a lado.
-  const painel = useTelaLarga('(min-width: 1280px)') && !relatorio;
   const [frenteAtual, setFrenteAtual] = useState('');
   const [planejando, setPlanejando] = useState<{ frente?: string } | null>(null);
   const [aviso, setAviso] = useState('');
@@ -67,7 +64,7 @@ export default function EstacasTab({ controle, obras, onChange, responsavel = 'S
 
   const abrirCravacao = (estaca?: CravacaoEstaca, frente?: string) => {
     setPedido({ estacaId: estaca?.id, frente: frente ?? (estaca ? frenteDaEstaca(estaca) : frenteAtual || frentes[0]?.frente) });
-    escolherSecao(painel ? 'visao' : 'cravar');
+    escolherSecao('cravar');
   };
 
   const salvarCravacao = (estaca: CravacaoEstaca, anteriorId?: string) => {
@@ -142,8 +139,8 @@ export default function EstacasTab({ controle, obras, onChange, responsavel = 'S
             className="estacas-header"
             eyebrow="Operação"
             title="Estacas prancha"
-            abas={relatorio ? <VoltarAosRelatorios relatorio={relatorio} /> : <AbasDaTela id="estacas" rotulo="Subtelas de estacas" abas={abas} ativa={secao} onTrocar={escolherSecao} idPainel="estacas-dados" testId="estacas-secao" />}
-            actions={relatorio ? undefined : (
+            abas={<AbasDaTela id="estacas" rotulo="Subtelas de estacas" abas={abas} ativa={secao} onTrocar={escolherSecao} idPainel="estacas-dados" testId="estacas-secao" />}
+            actions={(
               <>
                 {/* Na Visão geral o cartão da frente já traz Total previsto. */}
                 {secao !== 'visao' && (
@@ -180,45 +177,18 @@ export default function EstacasTab({ controle, obras, onChange, responsavel = 'S
         </div>
       ) : undefined}
     >
-      {secao === 'visao' && (painel ? (
-        <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_25rem]" data-testid="estacas-lado-a-lado">
-          <div className="min-w-0">
-            <VisaoEstacas
-              hoje={hoje}
-              estacas={estacas}
-              frentes={frentes}
-              frenteAtual={frenteAtual}
-              onFrente={f => { setFrenteAtual(f); if (painel) setPedido({ frente: f }); }}
-              onCravar={abrirCravacao}
-              onEditar={estaca => abrirCravacao(estaca)}
-              onPlanejar={frente => setPlanejando({ frente })}
-            />
-          </div>
-          <section aria-label="Lançar cravação" className="min-w-0 xl:sticky xl:top-0 xl:max-h-[calc(100dvh-8rem)] xl:overflow-y-auto" data-testid="estacas-painel-cravar">
-            <FormCravacao
-              hoje={hoje}
-              controle={{ lotes, cravacoes: estacas }}
-              obras={obras}
-              responsavel={responsavel}
-              pedido={pedido}
-              onSalvar={salvarCravacao}
-              onCancelar={() => setPedido({ frente: frenteAtual || undefined })}
-              painel
-            />
-          </section>
-        </div>
-      ) : (
+      {secao === 'visao' && (
         <VisaoEstacas
           hoje={hoje}
           estacas={estacas}
           frentes={frentes}
           frenteAtual={frenteAtual}
-          onFrente={f => { setFrenteAtual(f); if (painel) setPedido({ frente: f }); }}
+          onFrente={setFrenteAtual}
           onCravar={abrirCravacao}
           onEditar={estaca => abrirCravacao(estaca)}
           onPlanejar={frente => setPlanejando({ frente })}
         />
-      ))}
+      )}
 
       {secao === 'cravar' && (
         <FormCravacao

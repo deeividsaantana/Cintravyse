@@ -61,7 +61,7 @@ import DailyRecordForm from './fleet/DailyRecordForm';
 import FleetReportLayout from './fleet/FleetReportLayout';
 import FleetImportPreviewModal, { type FleetImportPreviewRow } from './fleet/FleetImportPreviewModal';
 import ImportacaoSge from './fleet/ImportacaoSge';
-import { ConfirmDialog, CountUp, Modal, PageHeader, SoParaGerar, SoParaVer } from '../shared/ui';
+import { ConfirmDialog, CountUp, Modal, PageHeader } from '../shared/ui';
 import { TelaCheia } from '../shared/ui/TelaCheia';
 import { TabelaPadrao, type ColunaTabela } from '../shared/ui/TabelaPadrao';
 import { useEntradaDeLista } from '../shared/hooks/useEntradaDeLista';
@@ -98,9 +98,7 @@ export interface ControleFrotaProps {
   abas: React.ReactNode;
   /** Escolha da tela dentro da seção (Lançados / Faltando...), no começo da tela. */
   seletor?: React.ReactNode;
-  idAbaAtiva?: string;
-  /** Aberta pela guia Relatórios: só o dia; sem Mais ações nem Novo. */
-  emRelatorio?: boolean;
+  idAbaAtiva: string;
   /** Dia aberto na moldura: volta o mesmo dia ao trocar de Manutenção para Frotas. */
   diaInicial?: string;
   onDia?: (dia: string) => void;
@@ -240,7 +238,6 @@ export default function ControleEquipamentosDiarioTab({
   abas,
   seletor,
   idAbaAtiva,
-  emRelatorio = false,
   diaInicial,
   onDia,
   onRelacaoMudou,
@@ -432,7 +429,7 @@ export default function ControleEquipamentosDiarioTab({
     setFormOpen(true);
   };
   useEffect(() => {
-    if (atalhosAberto || emRelatorio) return undefined;
+    if (atalhosAberto) return undefined;
     const handleShortcut = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       const isTyping = target?.matches('input, textarea, select, [contenteditable="true"]');
@@ -453,7 +450,7 @@ export default function ControleEquipamentosDiarioTab({
     };
     window.addEventListener('keydown', handleShortcut);
     return () => window.removeEventListener('keydown', handleShortcut);
-  }, [atalhosAberto, activeView, emRelatorio]);
+  }, [atalhosAberto, activeView]);
   const openEdit = (state: FleetCurrentState) => {
     const raw = registros.find(record => record.id === state.recordId) as FleetPersistedRecord | undefined;
     if (!raw) {
@@ -696,7 +693,6 @@ export default function ControleEquipamentosDiarioTab({
               <button type="button" onClick={() => updateFilter('date', shiftIsoDate(filters.date, 1))} aria-label="Próximo dia" title="Próximo dia" className={`${BOTAO_SECUNDARIO} shrink-0 px-0 min-w-11 lg:min-w-10`} data-testid="frota-dia-seguinte"><ChevronRight className="size-5" aria-hidden="true" /></button>
               {filters.date !== hoje && <button type="button" onClick={() => updateFilter('date', hoje)} className={`${BOTAO_SECUNDARIO} shrink-0 px-3`} data-testid="frota-hoje">Hoje</button>}
             </div>
-            {!emRelatorio && <>
             <input ref={inputRef} type="file" accept=".xlsx,.xlsm,.xls" className="hidden" onChange={readImport}/>
             {/* ⋮ Mais ações, igual ao de toda aba (padrão do site, seção 2). */}
             <details className="erp-fleet-menu group relative shrink-0" data-testid="frota-relatorios">
@@ -718,6 +714,9 @@ export default function ControleEquipamentosDiarioTab({
                   gatilho={abrir => <button type="button" onClick={abrir} className={ITEM_MENU}><Database className="size-4" aria-hidden="true" />Importar apontamento do SGE</button>}
                 />
                 <hr className="my-1 border-slate-100" />
+                {/* Imprimir e baixar ficam juntos em Relatórios (24/11/2026); aqui só o atalho. */}
+                <button type="button" onClick={() => setActiveView('history')} className={ITEM_MENU} data-testid="frota-ir-relatorios"><Printer className="size-4" aria-hidden="true" />Imprimir relatórios</button>
+                <hr className="my-1 border-slate-100" />
                 <p className={ROTULO_GRUPO_MENU}>Cadastro e tela</p>
                 <button type="button" onClick={() => setActiveView('registry')} className={ITEM_MENU} data-testid="frota-abrir-motoristas"><Users className="size-4" aria-hidden="true" />Motoristas</button>
                 <button type="button" onClick={handleRefresh} className={ITEM_MENU}><RefreshCw className="size-4" aria-hidden="true" />Limpar filtros e seleção</button>
@@ -729,7 +728,6 @@ export default function ControleEquipamentosDiarioTab({
               <span className="max-sm:hidden">Novo lançamento</span><span className="sm:hidden">Novo</span>
               <kbd className="hidden rounded-md bg-white/15 px-1.5 font-mono text-xs xl:inline">N</kbd>
             </button>
-            </>}
           </>}
         />
       </div>}
@@ -761,7 +759,7 @@ export default function ControleEquipamentosDiarioTab({
           {/* Redesign de 24/11/2026: tudo o que se imprime da frota fica aqui,
               em três cartões com nome claro. O dia é o do topo; tocar num dia
               da lista troca o dia dos cartões. */}
-          <SoParaGerar><h2 id="frota-historico-titulo" className="text-base font-bold text-slate-900">Imprimir ou baixar</h2>
+          <h2 id="frota-historico-titulo" className="text-base font-bold text-slate-900">Imprimir ou baixar</h2>
           <div className="grid shrink-0 gap-3 md:grid-cols-3" data-testid="frota-imprimir">
             <article className={`${CARTAO} flex flex-col gap-3 p-4`}>
               <div>
@@ -769,7 +767,7 @@ export default function ControleEquipamentosDiarioTab({
                 <p className="mt-0.5 text-sm text-[#5b6870]"><span className="font-semibold text-slate-800 first-letter:uppercase">{diaPorExtenso}</span>: cada máquina, quem operou e a situação. Sai numa folha A4.</p>
               </div>
               <div className="mt-auto grid grid-cols-[minmax(0,1fr)_auto] gap-2 [&>button]:whitespace-nowrap">
-                <button type="button" disabled={Boolean(exporting) || !temLancamentoNoDia} onClick={() => void handlePdf()} className={BOTAO_SECUNDARIO} data-testid="frota-relatorio-pdf"><Printer className="size-4" aria-hidden="true" />{exporting === 'pdf' ? 'Gerando…' : 'Imprimir (PDF)'}</button>
+                <button type="button" disabled={Boolean(exporting) || !temLancamentoNoDia} onClick={() => void handlePdf()} className={BOTAO_PRIMARIO} data-testid="frota-relatorio-pdf"><Printer className="size-4" aria-hidden="true" />{exporting === 'pdf' ? 'Gerando…' : 'Imprimir (PDF)'}</button>
                 <button type="button" disabled={Boolean(exporting) || !temLancamentoNoDia} onClick={() => void handleExcel()} className={BOTAO_SECUNDARIO} data-testid="frota-relatorio-excel"><FileSpreadsheet className="size-4" aria-hidden="true" />{exporting === 'excel' ? 'Gerando…' : 'Excel'}</button>
               </div>
               {!temLancamentoNoDia && <p className="text-xs font-semibold text-[#5b6870]">Nada lançado neste dia. Troque o dia no topo ou toque num dia da lista.</p>}
@@ -791,8 +789,8 @@ export default function ControleEquipamentosDiarioTab({
                 <button type="button" disabled={Boolean(exporting) || !weeklyReport.records.length} onClick={() => void handleWeeklyExcel()} className={BOTAO_SECUNDARIO} data-testid="frota-semana-excel"><FileSpreadsheet className="size-4" aria-hidden="true"/>{exporting === 'weekly-excel' ? 'Gerando…' : 'Excel'}</button>
               </div>
             </article>
-          </div></SoParaGerar>
-          <SoParaVer><div ref={escopoHistorico} className="flex min-h-[16rem] flex-1 flex-col">
+          </div>
+          <div ref={escopoHistorico} className="flex min-h-[16rem] flex-1 flex-col">
             <TabelaPadrao
               titulo="Dias lançados: toque num dia para imprimir ele"
               testId="frota-historico"
@@ -804,7 +802,7 @@ export default function ControleEquipamentosDiarioTab({
               onAbrirLinha={item => updateFilter('date', item.date)}
               vazio="Nenhum dia lançado ainda."
             />
-          </div></SoParaVer>
+          </div>
         </section>
       )}
       {activeView === 'registry' && <section data-fleet-view className="flex min-h-0 flex-1 flex-col gap-3 xl:grid xl:grid-cols-[minmax(260px,0.6fr)_minmax(0,1.4fr)] xl:grid-rows-[minmax(0,1fr)]">

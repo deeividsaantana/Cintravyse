@@ -3,11 +3,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { lazy, Suspense, useState, useEffect, useMemo, useRef, useCallback } from 'react';
-import { migrarEfetivoObra3 } from './utils/migracaoEfetivoObra3';
-import { TabErrorBoundary } from './app/providers/AppProviders';
+import React, { lazy, Suspense, useState, useEffect, useMemo, useRef, useCallback } from 'react';import { migrarEfetivoObra3 } from './utils/migracaoEfetivoObra3';
 
-import { PularParaConteudo, RouteMotion, PageHeader, NoPainelDoRelatorio } from './shared/ui';
+import { PularParaConteudo, RouteMotion, PageHeader } from './shared/ui';
 import { 
   Empresa, 
   ObraLocal, 
@@ -105,8 +103,6 @@ import {
 
 // Subcomponents Imports
 const Dashboard = lazy(() => import('./components/Dashboard'));
-const DashboardsTab = lazy(() => import('./components/DashboardsTab'));
-const RelatoriosTab = lazy(() => import('./components/RelatoriosTab'));
 const CadastrosTab = lazy(() => import('./components/CadastrosTab'));
 const LancamentosTab = lazy(() => import('./components/LancamentosTab'));
 const ControlePresencaTab = lazy(() => import('./components/ControlePresencaTab'));
@@ -130,7 +126,8 @@ import { PresencaPublicaLink } from './components/presenca/PresencaPublicaLink';
 import { EscalaSabado } from './components/presenca/EscalaSabado';
 
 // Motion and Logo Import
-import { MarcaProduto } from './shared/ui/MarcaProduto';
+import { CartaoAmbiente, MarcaProduto } from './shared/ui/MarcaProduto';
+import { CLIENTE } from './config/marca';
 
 
 
@@ -159,7 +156,6 @@ import { juntarPresencaBaixada, presenceBusinessKey, presencasFaltantes, resumoR
 import { captureCloudBaseline, mergeCloudTable, normalizeCloudBaseline, type CloudBaseline } from './cloudMerge';
 import { CHAVES_LOCAIS_REMOVIDAS, apagarDeVez, aplicarExclusoes, criarExclusao, marcaRestaurada, restaurarExclusao, semTabelasRemovidas, type ExclusaoRegistro } from './cloud/exclusoes';
 import { protegerContraEncolhimento } from './cloud/protecaoEncolhimento';
-import { manterSeIgual, prepararTrocaDeListas, reaproveitarIguais, type MemoriaDoDownload } from './cloud/reaproveitarIguais';
 import { MENSAGEM_NUVEM_OCUPADA, esperaDoReenvio } from './cloud/esperaReenvio';
 import { criarEnvioSerializado } from './cloud/envioSerializado';
 import { descreverSalvamento } from './cloud/estadoSalvamento';
@@ -207,13 +203,10 @@ import {
   roleFromMembership,
   type UserRole,
 } from './app/navigation/navigation';
-import type { ParteRelatorioFrota, VistaFrotaManutencao } from './components/frotaManutencao/abasFrotaManutencao';
-import type { RelatorioDoCatalogo } from './components/RelatoriosTab';
+import type { VistaFrotaManutencao } from './components/frotaManutencao/abasFrotaManutencao';
 import { navigationSyncTrigger } from './app/navigation/navigationSyncPolicy';
 import { NavigationMenu } from './app/shell/NavigationMenu';
 import { DesktopTopBar } from './app/shell/DesktopTopBar';
-import { MobileBottomNav } from './app/shell/MobileBottomNav';
-import { PERFIS_DE_ACESSO } from './components/perfil/perfisDeAcesso';
 import { usePerfis } from './app/perfil/usePerfis';
 import { PessoasProvider } from './app/perfil/PessoasContext';
 import { MeuPerfilModal } from './components/perfil/MeuPerfilModal';
@@ -245,8 +238,11 @@ import {
 
 // Icons Import
 import {
+  Menu,
   X,
   LogOut,
+  FolderPlus,
+  Search,
 } from 'lucide-react';
 
 
@@ -405,11 +401,12 @@ const getInitialTabFromUrl = () => {
   return params.get('tab') || params.get('aba') || 'dashboard';
 };
 
-const getCombustivelViewFromUrl = (): 'novo' | 'historico' | undefined => {
+const getCombustivelViewFromUrl = (): 'novo' | 'historico' | 'relatorios' | undefined => {
   if (typeof window === 'undefined') return undefined;
   const view = new URLSearchParams(window.location.search).get('combustivel');
   if (view === 'novo') return 'novo';
-  // Endereços antigos (relatórios, resumo, por máquina) caem na lista.
+  if (view === 'relatorios' || view === 'relatorio') return 'relatorios';
+  // Endereços antigos (resumo, por máquina) caem na lista.
   return view ? 'historico' : undefined;
 };
 
@@ -447,14 +444,6 @@ export default function App() {
 
   // Navigation State
   const [activeTab, setActiveTab] = useState<string>(() => getInitialTabFromUrl());
-  // Relatório escolhido: em Relatórios só gera (filtros + PDF/Excel); em Dashboards > Por área só mostra (30/11/2026). Navegar fecha.
-  const [relatorioAberto, setRelatorioAberto] = useState<RelatorioDoCatalogo | null>(null);
-  const relAberto = activeTab === 'relatorios' || activeTab === 'dashboards' ? relatorioAberto : null;
-  const [painelRelatorio, setPainelRelatorio] = useState<HTMLElement | null>(null); // relatório ao lado da lista (28/11/2026)
-  /** Modo relatório da tela (undefined fora da guia Relatórios). */
-  const modoRelatorio = <P extends string>(tab: string) => (relAberto?.aba === tab
-    ? { nome: relAberto.nome, parte: relAberto.parte as P, onVoltar: () => setRelatorioAberto(null) }
-    : undefined);
   const combustivelUrlView = getCombustivelViewFromUrl();
   const combustivelListaSomente = isCombustivelListOnlyUrl();
   const combustivelViewInicial = combustivelListaSomente ? 'historico' : combustivelUrlView;
@@ -550,7 +539,6 @@ export default function App() {
   // persistida: sem ela, recarregar a página apagava a memória da exclusão e a
   // mesclagem seguinte trazia o registro remoto de volta.
   const cloudBaselineRef = useRef<CloudBaseline | undefined>(readPersistedCloudBaseline());
-  const ultimoDownloadRef = useRef<MemoriaDoDownload>(new Map());
   const [isAutoSyncEnabled, setIsAutoSyncEnabled] = useState<boolean>(true);
   const [lastCloudSync, setLastCloudSync] = useState<string>('');
   currentUserRoleRef.current = currentUserRole;
@@ -614,18 +602,10 @@ export default function App() {
   // que é o que vai para o armazenamento e para a nuvem.
   const canteirosNomes = useMemo(() => canteiros.map(item => item.nome), [canteiros]);
   const abastecimentosAtivos = useMemo(() => somenteAtivos(abastecimentos), [abastecimentos]);
-  const abastecimentosOperacionais = useMemo(
-    () => abastecimentosAtivos.filter(item => String(item.status || '').toLowerCase() !== 'cancelado'),
-    [abastecimentosAtivos],
-  );
   const presencasLinkAtivas = useMemo(() => somenteAtivos(presencasLink), [presencasLink]);
   const presencasLinkInativas = useMemo(() => presencasLink.filter(item => !estaAtivo(item)), [presencasLink]);
   const [historicoPresencas, setHistoricoPresencas] = useState<HistoricoPresenca[]>([]);
   const [controleEquipamentosDiario, setControleEquipamentosDiario] = useState<ControleEquipamentoDiario[]>([]);
-  const controleEquipamentosDiarioAtivos = useMemo(
-    () => controleEquipamentosDiario.filter(item => !item.excluido),
-    [controleEquipamentosDiario],
-  );
   // As regras automáticas da manutenção (fechar no limite, continuidade) só
   // gravam depois que esta sessão igualou com a nuvem pelo menos uma vez.
   const [baixouDaNuvemNestaSessao, setBaixouDaNuvemNestaSessao] = useState(false);
@@ -654,6 +634,7 @@ export default function App() {
   const [presencaPublicaAutenticado, setPresencaPublicaAutenticado] = useState<Funcionario | null>(null);
   const [mostrarModalEscalaSabado, setMostrarModalEscalaSabado] = useState(false);
 
+  const nomeDaTelaAtual = ALL_NAVIGATION_ITEMS.find(item => item.id === activeTab)?.label;
 
   useEffect(() => {
     if (!isLoggedIn || !currentUser || externalPresenceToken) return;
@@ -1001,7 +982,7 @@ export default function App() {
     };
   }, [isLoggedIn]);
 
-  // Check the real Supabase connection only after authentication.
+  // Check the real Firestore connection only after authentication.
   useEffect(() => {
     setIsAutoSyncEnabled(true);
     writeStoredFlag(localStorage, STORAGE_KEYS.autoSync, true);
@@ -1305,16 +1286,14 @@ export default function App() {
         // está nele é semente ou sobra de uma cópia que perdeu as marcas. Vale a
         // nuvem como está; manter "novidades" daqui repetia lançamentos na nuvem.
         const copiaLocalConfiavel = !localStorage.getItem(AGUARDANDO_PRIMEIRO_DOWNLOAD);
-        // Lida uma vez só para as duas regras abaixo (cada leitura decodificava ~17 MB).
-        const copiaLocalGuardada = copiaLocalConfiavel ? comMarcasLocaisDaNuvem(readStoredCloudTables(), remoteExclusoes, marcasSoDaNuvem(currentUserRoleRef.current)) : {};
         // O que este aparelho criou e ainda não subiu fica, e sobe logo depois (C5).
         const { retrato: comNovidades, mantidas: novidadesMantidas } = copiaLocalConfiavel
-          ? manterNovidadesLocais(data, copiaLocalGuardada, cloudBaselineRef.current)
+          ? manterNovidadesLocais(data, comMarcasLocaisDaNuvem(readStoredCloudTables(), remoteExclusoes, marcasSoDaNuvem(currentUserRoleRef.current)), cloudBaselineRef.current)
           : { retrato: data, mantidas: [] };
         Object.assign(data, comNovidades);
         // O que foi editado aqui e ainda não subiu fica com a versão daqui (A13).
         const { retrato: comEdicoes, editadas: edicoesMantidas } = copiaLocalConfiavel
-          ? manterEdicoesLocais(data, copiaLocalGuardada, assinaturasConhecidas)
+          ? manterEdicoesLocais(data, comMarcasLocaisDaNuvem(readStoredCloudTables(), remoteExclusoes, marcasSoDaNuvem(currentUserRoleRef.current)), assinaturasConhecidas)
           : { retrato: data, editadas: [] };
         Object.assign(data, comEdicoes);
         // O que volta para a versão da nuvem (gestão, no aparelho do operador) não é anunciado como mantido.
@@ -1342,12 +1321,15 @@ export default function App() {
           ? new Date().toLocaleString('pt-BR')
           : syncDate.toLocaleString('pt-BR');
         
-        const { textos: textosBaixados, trocar: trocarLista } = prepararTrocaDeListas(data, CLOUD_STORAGE_KEYS.map(([chave]) => chave), ultimoDownloadRef.current);
         // Grava primeiro como um único conjunto recuperável. Se o navegador
         // estiver sem espaço, nenhuma tabela é deixada pela metade.
         try {
           commitStorageBatch(localStorage, [
-            ...CLOUD_STORAGE_KEYS.flatMap(([dataKey, key]) => (textosBaixados.has(dataKey) ? [{ key, value: textosBaixados.get(dataKey)! }] : [])),
+            ...CLOUD_STORAGE_KEYS.flatMap(([dataKey, storageKey]) => (
+              Array.isArray(data[dataKey])
+                ? [{ key: storageKey, value: JSON.stringify(data[dataKey]) }]
+                : []
+            )),
             ...(Array.isArray(data.estacaLotes) || Array.isArray(data.estacaCravacoes)
               ? [{
                   key: 'renea_controle_estacas',
@@ -1369,145 +1351,145 @@ export default function App() {
 
         // Só atualiza o React depois de toda a persistência local concluir.
         if (Object.hasOwn(data, 'empresas')) {
-          setEmpresas(atual => trocarLista('empresas', atual, normalizeRuntimeCollection<Empresa>(data.empresas)));
+          setEmpresas(normalizeRuntimeCollection<Empresa>(data.empresas));
         }
         if (Object.hasOwn(data, 'obras')) {
-          setObras(atual => trocarLista('obras', atual, normalizeRuntimeCollection<ObraLocal>(data.obras)));
+          setObras(normalizeRuntimeCollection<ObraLocal>(data.obras));
         }
         if (Object.hasOwn(data, 'equipamentos')) {
-          setEquipamentos(atual => trocarLista('equipamentos', atual, normalizeRuntimeCollection<Equipamento>(data.equipamentos)));
+          setEquipamentos(normalizeRuntimeCollection<Equipamento>(data.equipamentos));
         }
         if (Object.hasOwn(data, 'funcionarios')) {
-          setFuncionarios(atual => trocarLista('funcionarios', atual, normalizeRuntimeCollection<Funcionario>(data.funcionarios)));
+          setFuncionarios(normalizeRuntimeCollection<Funcionario>(data.funcionarios));
         }
         if (Object.hasOwn(data, 'motoristasOperacionais')) {
-          setMotoristasOperacionais(atual => trocarLista('motoristasOperacionais', atual, normalizeRuntimeCollection<Funcionario>(data.motoristasOperacionais)));
+          setMotoristasOperacionais(normalizeRuntimeCollection<Funcionario>(data.motoristasOperacionais));
         }
         if (Object.hasOwn(data, 'comboios')) {
-          setComboios(atual => trocarLista('comboios', atual, normalizeRuntimeCollection<Comboio>(data.comboios)));
+          setComboios(normalizeRuntimeCollection<Comboio>(data.comboios));
         }
         if (Object.hasOwn(data, 'canteiros')) {
-          setCanteiros(atual => trocarLista('canteiros', atual, normalizeRuntimeCollection<Canteiro>(data.canteiros)));
+          setCanteiros(normalizeRuntimeCollection<Canteiro>(data.canteiros));
         }
         if (Object.hasOwn(data, 'combustiveis')) {
-          setCombustiveis(atual => trocarLista('combustiveis', atual, normalizeRuntimeCollection<TipoCombustivel>(data.combustiveis)));
+          setCombustiveis(normalizeRuntimeCollection<TipoCombustivel>(data.combustiveis));
         }
         if (Object.hasOwn(data, 'lubrificantes')) {
-          setLubrificantes(atual => trocarLista('lubrificantes', atual, normalizeRuntimeCollection<ProdutoLubrificacao>(data.lubrificantes)));
+          setLubrificantes(normalizeRuntimeCollection<ProdutoLubrificacao>(data.lubrificantes));
         }
         if (Object.hasOwn(data, 'etapas')) {
-          setEtapas(atual => trocarLista('etapas', atual, normalizeRuntimeCollection<EtapaServico>(data.etapas)));
+          setEtapas(normalizeRuntimeCollection<EtapaServico>(data.etapas));
         }
         if (Object.hasOwn(data, 'abastecimentos')) {
-          setAbastecimentos(atual => trocarLista('abastecimentos', atual, normalizeRuntimeCollection<Abastecimento>(data.abastecimentos)));
+          setAbastecimentos(normalizeRuntimeCollection<Abastecimento>(data.abastecimentos));
         }
         if (Object.hasOwn(data, 'lubrificacoes')) {
-          setLubrificacoes(atual => trocarLista('lubrificacoes', atual, normalizeRuntimeCollection<Lubrificacao>(data.lubrificacoes)));
+          setLubrificacoes(normalizeRuntimeCollection<Lubrificacao>(data.lubrificacoes));
         }
         if (Object.hasOwn(data, 'listasPresenca')) {
-          setListasPresenca(atual => trocarLista('listasPresenca', atual, normalizePresenceLists(data.listasPresenca)));
+          setListasPresenca(normalizePresenceLists(data.listasPresenca));
         }
         if (Object.hasOwn(data, 'ordensServico')) {
-          setOrdensServico(atual => trocarLista('ordensServico', atual, normalizeRuntimeCollection<OrdemServico>(data.ordensServico)));
+          setOrdensServico(normalizeRuntimeCollection<OrdemServico>(data.ordensServico));
         }
         if (Object.hasOwn(data, 'checklists')) {
-          setChecklists(atual => trocarLista('checklists', atual, normalizeRuntimeCollection<ChecklistEquipamento>(data.checklists)));
+          setChecklists(normalizeRuntimeCollection<ChecklistEquipamento>(data.checklists));
         }
         if (Object.hasOwn(data, 'apontamentosOperacionais')) {
-          setApontamentosOperacionais(atual => trocarLista('apontamentosOperacionais', atual, normalizeRuntimeCollection<ApontamentoOperacional>(data.apontamentosOperacionais)));
+          setApontamentosOperacionais(normalizeRuntimeCollection<ApontamentoOperacional>(data.apontamentosOperacionais));
         }
         if (Object.hasOwn(data, 'registrosDds')) {
-          setRegistrosDds(atual => trocarLista('registrosDds', atual, normalizeRuntimeCollection<RegistroDDS>(data.registrosDds)));
+          setRegistrosDds(normalizeRuntimeCollection<RegistroDDS>(data.registrosDds));
         }
         if (Object.hasOwn(data, 'treinamentos')) {
-          setTreinamentos(atual => trocarLista('treinamentos', atual, normalizeRuntimeCollection<Treinamento>(data.treinamentos)));
+          setTreinamentos(normalizeRuntimeCollection<Treinamento>(data.treinamentos));
         }
         if (Object.hasOwn(data, 'frentesServico')) {
-          setFrentesServico(atual => trocarLista('frentesServico', atual, normalizeRuntimeCollection<FrenteServico>(data.frentesServico)));
+          setFrentesServico(normalizeRuntimeCollection<FrenteServico>(data.frentesServico));
         }
         if (Object.hasOwn(data, 'cargos')) {
-          setCargos(atual => trocarLista('cargos', atual, normalizeRuntimeCollection<Cargo>(data.cargos)));
+          setCargos(normalizeRuntimeCollection<Cargo>(data.cargos));
         }
         if (Object.hasOwn(data, 'diariosObra')) {
-          setDiariosObra(atual => trocarLista('diariosObra', atual, normalizeRuntimeCollection<DiarioObra>(data.diariosObra)));
+          setDiariosObra(normalizeRuntimeCollection<DiarioObra>(data.diariosObra));
         }
         if (Object.hasOwn(data, 'solicitacoes')) {
-          setSolicitacoes(atual => trocarLista('solicitacoes', atual, normalizeRuntimeCollection<Solicitacao>(data.solicitacoes)));
+          setSolicitacoes(normalizeRuntimeCollection<Solicitacao>(data.solicitacoes));
         }
         if (Object.hasOwn(data, 'pessoasSuprimentos')) {
-          setPessoasSuprimentos(atual => trocarLista('pessoasSuprimentos', atual, normalizeRuntimeCollection<PessoaSuprimentos>(data.pessoasSuprimentos)));
+          setPessoasSuprimentos(normalizeRuntimeCollection<PessoaSuprimentos>(data.pessoasSuprimentos));
         }
         if (Object.hasOwn(data, 'servicosObra')) {
-          setServicosObra(atual => trocarLista('servicosObra', atual, normalizeRuntimeCollection<ServicoObra>(data.servicosObra)));
+          setServicosObra(normalizeRuntimeCollection<ServicoObra>(data.servicosObra));
         }
         if (Object.hasOwn(data, 'producaoRegistros')) {
-          setProducaoRegistros(atual => trocarLista('producaoRegistros', atual, normalizeRuntimeCollection<RegistroProducao>(data.producaoRegistros)));
+          setProducaoRegistros(normalizeRuntimeCollection<RegistroProducao>(data.producaoRegistros));
         }
         if (Object.hasOwn(data, 'planejamentoItens')) {
-          setPlanejamentoItens(atual => trocarLista('planejamentoItens', atual, normalizeRuntimeCollection<PlanejamentoItem>(data.planejamentoItens)));
+          setPlanejamentoItens(normalizeRuntimeCollection<PlanejamentoItem>(data.planejamentoItens));
         }
         if (Object.hasOwn(data, 'modelosFvs')) {
-          setModelosFvs(atual => trocarLista('modelosFvs', atual, normalizeRuntimeCollection<ModeloFvs>(data.modelosFvs)));
+          setModelosFvs(normalizeRuntimeCollection<ModeloFvs>(data.modelosFvs));
         }
         if (Object.hasOwn(data, 'fichasFvs')) {
-          setFichasFvs(atual => trocarLista('fichasFvs', atual, normalizeRuntimeCollection<FichaVerificacaoServico>(data.fichasFvs)));
+          setFichasFvs(normalizeRuntimeCollection<FichaVerificacaoServico>(data.fichasFvs));
         }
         if (Object.hasOwn(data, 'inspecoes')) {
-          setInspecoes(atual => trocarLista('inspecoes', atual, normalizeRuntimeCollection<Inspecao>(data.inspecoes)));
+          setInspecoes(normalizeRuntimeCollection<Inspecao>(data.inspecoes));
         }
         if (Object.hasOwn(data, 'naoConformidades')) {
-          setNaoConformidades(atual => trocarLista('naoConformidades', atual, normalizeRuntimeCollection<NaoConformidade>(data.naoConformidades)));
+          setNaoConformidades(normalizeRuntimeCollection<NaoConformidade>(data.naoConformidades));
         }
         if (Object.hasOwn(data, 'medicoes')) {
-          setMedicoes(atual => trocarLista('medicoes', atual, normalizeRuntimeCollection<Medicao>(data.medicoes)));
+          setMedicoes(normalizeRuntimeCollection<Medicao>(data.medicoes));
         }
         if (Object.hasOwn(data, 'documentos')) {
-          setDocumentos(atual => trocarLista('documentos', atual, normalizeRuntimeCollection<DocumentoArquivo>(data.documentos)));
+          setDocumentos(normalizeRuntimeCollection<DocumentoArquivo>(data.documentos));
         }
         if (Object.hasOwn(data, 'ocorrencias')) {
-          setOcorrencias(atual => trocarLista('ocorrencias', atual, normalizeRuntimeCollection<Ocorrencia>(data.ocorrencias)));
+          setOcorrencias(normalizeRuntimeCollection<Ocorrencia>(data.ocorrencias));
         }
         if (Object.hasOwn(data, 'lancamentosCusto')) {
-          setLancamentosCusto(atual => trocarLista('lancamentosCusto', atual, normalizeRuntimeCollection<LancamentoCusto>(data.lancamentosCusto)));
+          setLancamentosCusto(normalizeRuntimeCollection<LancamentoCusto>(data.lancamentosCusto));
         }
         if (Object.hasOwn(data, 'orcamentoItens')) {
-          setOrcamentoItens(atual => trocarLista('orcamentoItens', atual, normalizeRuntimeCollection<OrcamentoItem>(data.orcamentoItens)));
+          setOrcamentoItens(normalizeRuntimeCollection<OrcamentoItem>(data.orcamentoItens));
         }
         if (Object.hasOwn(data, 'modelosChecklist')) {
           const modelosNuvem = normalizeRuntimeCollection<ModeloChecklist>(data.modelosChecklist);
-          if (modelosNuvem[0]) setModeloChecklist(atual => manterSeIgual(atual, modelosNuvem[0]));
+          if (modelosNuvem[0]) setModeloChecklist(modelosNuvem[0]);
         }
         if (Object.hasOwn(data, 'gruposEquipe')) {
-          setGruposEquipe(atual => trocarLista('gruposEquipe', atual, normalizeTeamGroups(data.gruposEquipe)));
+          setGruposEquipe(normalizeTeamGroups(data.gruposEquipe));
         }
         if (Object.hasOwn(data, 'presencasLink')) {
-          setPresencasLink(atual => trocarLista('presencasLink', atual, normalizeRuntimeCollection<PresencaApontamento>(data.presencasLink)));
+          setPresencasLink(normalizeRuntimeCollection<PresencaApontamento>(data.presencasLink));
         }
         if (Object.hasOwn(data, 'historicoPresencas')) {
-          setHistoricoPresencas(atual => trocarLista('historicoPresencas', atual, normalizeRuntimeCollection<HistoricoPresenca>(data.historicoPresencas)));
+          setHistoricoPresencas(normalizeRuntimeCollection<HistoricoPresenca>(data.historicoPresencas));
         }
         if (Object.hasOwn(data, 'controleEquipamentosDiario')) {
-          setControleEquipamentosDiario(atual => trocarLista('controleEquipamentosDiario', atual, normalizeRuntimeCollection<ControleEquipamentoDiario>(data.controleEquipamentosDiario)));
+          setControleEquipamentosDiario(normalizeRuntimeCollection<ControleEquipamentoDiario>(data.controleEquipamentosDiario));
         }
         if (Object.hasOwn(data, 'periodosArquivados')) {
-          setPeriodosArquivados(atual => trocarLista('periodosArquivados', atual, normalizeRuntimeCollection<PeriodoArquivado>(data.periodosArquivados)));
+          setPeriodosArquivados(normalizeRuntimeCollection<PeriodoArquivado>(data.periodosArquivados));
         }
         if (Array.isArray(data.estacaLotes) || Array.isArray(data.estacaCravacoes)) {
-          setControleEstacas(atual => manterSeIgual(atual, {
+          setControleEstacas({
             lotes: Array.isArray(data.estacaLotes) ? data.estacaLotes : [],
             cravacoes: Array.isArray(data.estacaCravacoes) ? data.estacaCravacoes : [],
-          }));
+          });
         }
       if (Object.hasOwn(data, 'historyLogs')) {
         const restoredHistory = normalizeRuntimeCollection<HistoryLog>(data.historyLogs);
-        setHistoryLogs(atual => trocarLista('historyLogs', atual, restoredHistory));
+        setHistoryLogs(restoredHistory);
         writeStorageValue(localStorage, 'renea_history_logs', JSON.stringify(restoredHistory));
       }
       if (Array.isArray(data.exclusoes)) {
-        setExclusoes(atual => trocarLista('exclusoes', atual, data.exclusoes as ExclusaoRegistro[]));
+        setExclusoes(data.exclusoes as ExclusaoRegistro[]);
       }
       if (Array.isArray(data.vinculosOperadorEquipamento)) {
-        setVinculosOperadorEquipamento(atual => reaproveitarIguais(atual, data.vinculosOperadorEquipamento as VinculoOperadorEquipamento[]));
+        setVinculosOperadorEquipamento(data.vinculosOperadorEquipamento);
         writeStorageValue(localStorage, 'renea_vinculos_operador_equipamento', JSON.stringify(data.vinculosOperadorEquipamento));
       }
         
@@ -2002,8 +1984,8 @@ export default function App() {
     travados: Array<{ id: string; rotulo: string; usos: UsoRegistro[] }>;
     mensagem?: string;
   } => {
-    if (!meuAcesso.ehDev) {
-      return { excluidos: [], travados: [], mensagem: 'Só o dono do sistema pode excluir cadastros.' };
+    if (!pode(currentUserRole, 'cadastros', 'excluir')) {
+      return { excluidos: [], travados: [], mensagem: 'Só o administrador pode excluir cadastros.' };
     }
     const alvo = tabelasCadastro()[tabela];
     if (!alvo) return { excluidos: [], travados: [], mensagem: 'Este tipo de cadastro não pode ser excluído por aqui.' };
@@ -2024,7 +2006,7 @@ export default function App() {
 
   const handleExcluirCadastro = (tabela: string, id: string, rotulo: string): { ok: true; exclusaoId: string } | { ok: false; usos: UsoRegistro[]; mensagem?: string } => {
     const alvo = tabelasCadastro()[tabela];
-    if (meuAcesso.ehDev && !alvo?.lista.some(x => x.id === id)) {
+    if (pode(currentUserRole, 'cadastros', 'excluir') && !alvo?.lista.some(x => x.id === id)) {
       return { ok: false, usos: [], mensagem: 'Este cadastro não existe mais neste aparelho.' };
     }
     const resultado = handleExcluirCadastros(tabela, [{ id, rotulo }]);
@@ -2099,8 +2081,8 @@ export default function App() {
    * para nenhum aparelho publicar o cadastro de volta. Não tem desfazer.
    */
   const handleApagarDeVez = (exclusaoIds: string[]): { ok: boolean; mensagem: string } => {
-    if (!meuAcesso.ehDev) {
-      return { ok: false, mensagem: 'Só o dono do sistema pode excluir de vez.' };
+    if (!pode(currentUserRole, 'cadastros', 'excluir')) {
+      return { ok: false, mensagem: 'Só o administrador pode excluir de vez.' };
     }
     const pedidos = new Set(exclusaoIds);
     const alvos = exclusoes.filter(item => pedidos.has(item.id) && !marcaRestaurada(item) && !item.apagadoEm);
@@ -2713,7 +2695,7 @@ export default function App() {
    * quem não pode; a recusa aqui vale para qualquer outro caminho até a ação.
    */
   const podeExcluirLancamento = pode(currentUserRole, 'lancamentos', 'excluir');
-  const podeExcluirCadastro = meuAcesso.ehDev;
+  const podeExcluirCadastro = pode(currentUserRole, 'cadastros', 'excluir');
   const exclusaoRecusada = (permitido: boolean) => {
     if (permitido) return false;
     registrarFalha('Exclusão não permitida', 'Só o administrador pode excluir. Peça a ele.');
@@ -4084,7 +4066,6 @@ export default function App() {
 
   const navigateTo = (tab: string, closeMobile = false, options: { explicitRefresh?: boolean } = {}) => {
     setPedidoFrota(atual => (atual.vista ? { vez: atual.vez } : atual));
-    setRelatorioAberto(null);
     setPedidoNovoColaborador(0);
     setPedidoEquipes(0);
     // A busca do menu não fica filtrada depois de escolher a tela (B6).
@@ -4115,31 +4096,71 @@ export default function App() {
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900 antialiased font-sans" id="app-root">
       <PularParaConteudo />
 
-      {/* Topo do celular no padrão Cintravyse (25/11/2026): marca à esquerda;
-          à direita a bolinha do salvamento e a lupa. A marca RENEA fica só no
-          login e nos PDFs (26/11/2026). O menu completo abre pela barra de baixo. */}
-      <header className="lg:hidden flex items-center justify-between gap-2 h-[3.25rem] bg-white border-b border-slate-200 px-4 text-slate-900 print:hidden shrink-0" id="mobile-header">
-        <MarcaProduto />
-        <div className="flex items-center gap-1">
-          {(activeTab === 'dev' || salvamento.ponto !== 'verde') && <div
+      {/* Mobile navigation header */}
+      <header className="lg:hidden flex items-center justify-between h-[4.25rem] bg-white border-b border-slate-200 px-4 text-slate-900 print:hidden shrink-0" id="mobile-header">
+        {/* No celular não há menu nem trilha à vista: o nome da tela embaixo
+            da marca diz onde a pessoa está sem precisar abrir o menu. */}
+        <div className="flex min-w-0 flex-col justify-center gap-1">
+          <MarcaProduto cliente={nomeDaTelaAtual || CLIENTE.nome} />
+        </div>
+
+        <div className="flex items-center gap-1.5">
+          <div
             role="status"
             aria-live="polite"
-            className="grid size-9 place-items-center"
+            className="flex size-8 items-center justify-center rounded-full border border-slate-200 bg-white"
             title={`${salvamento.detalhe} ${lastCloudSync ? `Última sincronização: ${lastCloudSync}` : 'Ainda sem sincronização nesta sessão.'}`}
           >
-            <span aria-hidden="true" className={`size-2.5 rounded-full ${salvamento.ponto === 'verde' ? 'bg-emerald-500' : 'bg-amber-500'}`} />
-            <span className="px-1 text-xs font-semibold text-amber-800">{salvamento.curto}</span>
-          </div>}
+            <span aria-hidden="true" className={`size-3 rounded-full shrink-0 ${salvamento.ponto === 'verde' ? 'bg-emerald-500' : 'bg-amber-500'}`} />
+            <span className="sr-only">{salvamento.rotulo}</span>
+          </div>
           {salvamento.tentarNovamente && (
             <button type="button" onClick={tentarNovamenteEnvio} className="min-h-11 rounded-full border border-slate-300 bg-white px-3 text-xs font-bold text-slate-800">
               Tentar novamente
             </button>
           )}
-          {pendingCount > 0 && (
-            <span className="rounded-full border border-amber-300 bg-amber-50 px-2 py-1 text-xs font-bold text-amber-700" title={`${pendingCount} pendência(s) offline aguardando envio`} aria-live="polite">
-              {pendingCount}
-            </span>
+        </div>
+        {pendingCount > 0 && (
+          <span
+            className="flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-1 text-xs font-bold text-amber-700"
+            title={`${pendingCount} pendência(s) offline aguardando envio`}
+            aria-live="polite"
+          >
+            Pendente: {pendingCount}
+          </span>
+        )}
+
+        <div className="flex items-center gap-1">
+          {/* No celular não há atalho de teclado: a lupa abre a mesma pesquisa (M8). */}
+          <button
+            type="button"
+            onClick={() => setPesquisaAberta(true)}
+            title="Pesquisar em todo o sistema"
+            aria-label="Pesquisar em todo o sistema"
+            className="cursor-pointer rounded-xl p-2.5 text-slate-600 hover:bg-emerald-50 hover:text-emerald-800"
+          >
+            <Search className="w-5 h-5" />
+          </button>
+
+          {allowedTabs.includes('cadastros') && (
+            <button
+              type="button"
+              onClick={() => navigateTo('cadastros', true)}
+              title="Abrir cadastros auxiliares"
+              aria-label="Abrir cadastros auxiliares"
+              className={`p-2.5 rounded-xl border transition-all cursor-pointer ${activeTab === 'cadastros' ? 'bg-emerald-700 border-emerald-700 text-white' : 'bg-white border-slate-200 text-slate-600 hover:bg-emerald-50 hover:text-emerald-800 hover:border-emerald-200'}`}
+            >
+              <FolderPlus className="w-5 h-5" />
+            </button>
           )}
+
+          <button 
+            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+            aria-label={isMobileMenuOpen ? 'Fechar menu de navegação' : 'Abrir menu de navegação'}
+            className="cursor-pointer rounded-xl p-2.5 text-slate-600 hover:bg-emerald-50 hover:text-emerald-800"
+          >
+            {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+          </button>
         </div>
       </header>
 
@@ -4158,6 +4179,7 @@ export default function App() {
                 <X className="w-5 h-5" />
               </button>
             </div>
+            <CartaoAmbiente />
             <button
               type="button"
               onClick={() => { setIsMobileMenuOpen(false); setPerfilAberto(true); }}
@@ -4189,21 +4211,20 @@ export default function App() {
           activeTab={activeTab}
           groups={filteredNavigationGroups}
           onNavigate={tab => navigateTo(tab)}
-          pessoa={{ nome: meuNome, foto: meuAvatar?.foto, cor: meuAvatar?.cor, papel: PERFIS_DE_ACESSO.find(perfil => perfil.value === currentUserRole)?.label }}
-          onAbrirPerfil={() => setPerfilAberto(true)}
-          onSair={() => void handleLogout()}
-          onPesquisar={() => setPesquisaAberta(true)}
         />}
         <main className="erp-workspace" id="main-workspace">
         {!combustivelListaSomente && <DesktopTopBar
-          activeTab={activeTab}
+          currentUser={currentUser}
+          meuAvatar={meuAvatar}
+          onAbrirPerfil={() => setPerfilAberto(true)}
           isCloudConnected={isCloudConnected}
           salvamento={salvamento}
           onRetryUpload={tentarNovamenteEnvio}
           lastCloudSync={lastCloudSync}
           pendingCount={pendingCount}
-          isRetryingPending={isRetryingPending} onRetryPending={() => void handleRetryPending()}
-          onPesquisar={() => setPesquisaAberta(true)}
+          isRetryingPending={isRetryingPending}
+          onRetryPending={() => void handleRetryPending()}
+          onLogout={() => void handleLogout()}
         />}
         {/* Task 8: Rota presenca-publica fora do padrão de abas */}
         {activeTab === 'presenca-publica' && (
@@ -4227,12 +4248,10 @@ export default function App() {
         {/* Área das abas: o recuo vem de --renea-respiro (index.css), a mesma
             medida que a TelaCheia desconta para caber na altura da tela. */}
         <div id="main-tab-viewport" tabIndex={-1} className={`flex-1 overflow-x-clip w-full max-w-none p-[var(--renea-respiro)] print:p-0 print:m-0${combustivelListaSomente ? ' renea-viewport--solta' : ''}`}>
-          <TabErrorBoundary resetKey={activeTab}>
           <Suspense fallback={<ScreenLoadingFallback />}>
             <RouteMotion key={activeTab}>
             {activeTab === 'dashboard' && (
               <Dashboard
-                nomePessoa={meuNome}
                 empresas={empresas}
                 obras={obras}
                 equipamentos={equipamentos}
@@ -4240,14 +4259,14 @@ export default function App() {
                 comboios={comboios}
                 combustiveis={combustiveis}
                 lubrificantes={lubrificantes}
-                abastecimentos={abastecimentosOperacionais}
+                abastecimentos={abastecimentosAtivos}
                 lubrificacoes={lubrificacoes}
                 historyLogs={historyLogs}
                 listasPresenca={listasPresenca}
                 ordensServico={ordensServico}
                 estacas={controleEstacas}
                 presencasLink={presencasLinkAtivas}
-                controlesEquipamentos={controleEquipamentosDiarioAtivos}
+                controlesEquipamentos={controleEquipamentosDiario}
                 gruposEquipe={gruposEquipe}
                 planejamento={planejamentoItens}
                 producao={producaoRegistros}
@@ -4264,21 +4283,6 @@ export default function App() {
               />
             )}
 
-            {activeTab === 'dashboards' && (
-              <DashboardsTab
-                abastecimentos={abastecimentosOperacionais}
-                equipamentos={equipamentos}
-                controlesEquipamentos={controleEquipamentosDiarioAtivos}
-                presencasLink={presencasLinkAtivas}
-                diariosObra={diariosObra}
-                solicitacoes={solicitacoes}
-                podeVer={podeAbrir}
-                onNavigate={navigateTo} aberto={relAberto} onAbrir={setRelatorioAberto} onPainel={setPainelRelatorio}
-              />
-            )}
-
-            {activeTab === 'relatorios' && <RelatoriosTab podeVer={podeAbrir} aberto={relAberto} onAbrir={setRelatorioAberto} onPainel={setPainelRelatorio} />}
-
             {activeTab === 'cadastros' && allowedTabs.includes('cadastros') && (
               <CadastrosTab
                 empresas={empresas}
@@ -4293,7 +4297,7 @@ export default function App() {
                 historyLogs={historyLogs}
                 exclusoes={exclusoes}
                 podeEditar={pode(currentUserRole, 'cadastros', 'editar')}
-                podeExcluir={meuAcesso.ehDev}
+                podeExcluir={pode(currentUserRole, 'cadastros', 'excluir')}
                 pedidoNovoColaborador={pedidoNovoColaborador}
                 pedidoEquipes={pedidoEquipes}
                 gruposEquipe={gruposEquipe}
@@ -4330,8 +4334,7 @@ export default function App() {
               />
             )}
 
-            <NoPainelDoRelatorio ativo={!!relAberto} alvo={painelRelatorio} modo={activeTab === 'relatorios' ? 'gerar' : 'ver'}>{/* com a guia Relatórios (ou Dashboards > Por área) aberta, só o módulo escolhido desenha aqui */}
-            {(activeTab === 'lancamentos' || relAberto?.aba === 'lancamentos') && (
+            {activeTab === 'lancamentos' && (
               <LancamentosTab
                 empresas={empresas}
                 equipamentos={equipamentos}
@@ -4356,11 +4359,10 @@ export default function App() {
                 onOpenControle={allowedTabs.includes('controle-equipamentos') ? () => navigateTo('controle-equipamentos') : undefined}
                 combustivelInicial={combustivelViewInicial}
                 combustivelListaSomente={combustivelListaSomente}
-                relatorio={modoRelatorio<'resumo' | 'consumo'>('lancamentos')}
               />
             )}
 
-            {(activeTab === 'solicitacoes' || relAberto?.aba === 'solicitacoes') && (
+            {activeTab === 'solicitacoes' && (
               <SolicitacoesTab
                 solicitacoes={solicitacoes}
                 pessoas={pessoasSuprimentos}
@@ -4372,31 +4374,23 @@ export default function App() {
                 podeApagar={meuAcesso.ehDev}
                 apagadas={solicitacoesApagadas}
                 onExcluir={handleExcluirSolicitacao}
-                relatorio={modoRelatorio('solicitacoes')}
               />
             )}
 
-            {(activeTab === 'contratacao' || relAberto?.aba === 'contratacao') && <ContratacaoTab relatorio={modoRelatorio('contratacao')} />}
-            {activeTab === 'dev' && allowedTabs.includes('dev') && <DevTab pessoasCompras={pessoasSuprimentos} onSalvarPessoasCompras={handleSavePessoasSuprimentos} gruposEquipe={gruposEquipe} onSalvarLinkDaEquipe={grupo => handleSaveGrupoEquipe(grupo, false)} />}
-            {activeTab === 'dev' && !allowedTabs.includes('dev') && (
-              <section role="status" className="mx-auto mt-10 grid max-w-md gap-2 rounded-xl border border-slate-200 bg-white p-6 text-center">
-                <h2 className="text-base font-semibold text-slate-900">Acesso restrito</h2>
-                <p className="text-sm text-slate-600">A aba Dev é só para o dono do sistema. Se você precisa dela, fale com o administrador.</p>
-              </section>
-            )}
+            {activeTab === 'contratacao' && <ContratacaoTab />}
+            {activeTab === 'dev' && allowedTabs.includes('dev') && <DevTab pessoasCompras={pessoasSuprimentos} onSalvarPessoasCompras={handleSavePessoasSuprimentos} />}
 
-            {(activeTab === 'pluviometro' || relAberto?.aba === 'pluviometro') && (
+            {activeTab === 'pluviometro' && (
               <PluviometroTab
                 diarios={diariosObra}
                 obras={obras}
                 responsavel={activeUserName}
                 podeEditar={pode(currentUserRole, 'diario-obra', 'editar') || pode(currentUserRole, 'pluviometro', 'editar')}
                 onSave={handleSaveDiarioObra}
-                relatorio={modoRelatorio('pluviometro')}
               />
             )}
 
-            {(activeTab === 'programacao' || relAberto?.aba === 'programacao') && (
+            {activeTab === 'programacao' && (
               <ProgramacaoTab
                 planejamento={planejamentoItens}
                 producao={producaoRegistros}
@@ -4407,7 +4401,6 @@ export default function App() {
                 onSaveProducao={handleSaveProducao}
                 podeApagar={meuAcesso.ehDev}
                 onApagarProducao={handleApagarProducao}
-                relatorio={modoRelatorio<'avanco' | 'producao' | 'lista'>('programacao')}
               />
             )}
 
@@ -4427,10 +4420,9 @@ export default function App() {
               />
             )}
 
-            {(activeTab === 'controle-equipamentos' || activeTab === 'manutencao' || relAberto?.aba === 'controle-equipamentos' || relAberto?.aba === 'manutencao') && (
+            {(activeTab === 'controle-equipamentos' || activeTab === 'manutencao') && (
               <FrotaManutencao
-                key={relAberto ? `relatorio-${relAberto.id}` : `frota-${pedidoFrota.vez}`}
-                relatorio={modoRelatorio<ParteRelatorioFrota>('controle-equipamentos') ?? modoRelatorio<ParteRelatorioFrota>('manutencao')}
+                key={`frota-${pedidoFrota.vez}`}
                 vistaInicial={activeTab === 'manutencao' ? 'ordens' : pedidoFrota.vista}
                 manutencao={podeAbrir('manutencao') ? {
                   ordensServico,
@@ -4481,7 +4473,7 @@ export default function App() {
                     onSave={handleSaveControleEquipamentoDiario}
                     onSaveMany={handleSaveControleEquipamentosEmLote}
                     onDeleteMany={podeExcluirLancamento ? ids => handleDeleteControleEquipamentosDiario(ids, true) : undefined}
-                    podeRemover={meuAcesso.ehDev}
+                    podeRemover={pode(currentUserRole, 'cadastros', 'excluir')}
                     onRemoverEquipamentos={handleRemoverEquipamentosDoQuadro}
                     onNavigate={navigateTo}
                     podeAbrir={podeAbrir}
@@ -4494,7 +4486,7 @@ export default function App() {
               />
             )}
 
-            {(activeTab === 'presenca' || relAberto?.aba === 'presenca') && (
+            {activeTab === 'presenca' && (
               <ControlePresencaTab
                 funcionarios={funcionarios}
                 empresas={empresas}
@@ -4514,38 +4506,25 @@ export default function App() {
                 onGerenciarEquipes={() => { navigateTo('cadastros'); setPedidoEquipes(atual => atual + 1); }}
                 ehAdmin={currentUserRole === 'admin'}
                 onSalvarLinkDaEquipe={grupo => handleSaveGrupoEquipe(grupo, false)}
-                relatorio={modoRelatorio('presenca')}
               />
             )}
 
-            {(activeTab === 'estacas' || relAberto?.aba === 'estacas') && (
+            {activeTab === 'estacas' && (
               <EstacasTab
                 controle={controleEstacas}
                 obras={obras}
                 onChange={handleChangeControleEstacas}
                 responsavel={activeUserName}
-                relatorio={modoRelatorio('estacas')}
               />
-            )}</NoPainelDoRelatorio>
+            )}
 
             </RouteMotion>
           </Suspense>
-          </TabErrorBoundary>
         </div>
         </>
         )}
         </main>
       </div>
-
-      {isLoggedIn && !combustivelListaSomente && activeTab !== 'presenca-publica' && (
-        <MobileBottomNav
-          activeTab={activeTab}
-          allowedTabs={allowedTabs}
-          onNavigate={tab => navigateTo(tab, true)}
-          onAbrirMenu={() => setIsMobileMenuOpen(aberto => !aberto)}
-          menuAberto={isMobileMenuOpen}
-        />
-      )}
 
       {/* Task 8: Global BuscaColaborador */}
       {isLoggedIn && activeTab !== 'presenca-publica' && (

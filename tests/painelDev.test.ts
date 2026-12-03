@@ -145,7 +145,7 @@ test('API: "Quem assina" do Dev usa os papéis da Contratação (RH, 2º e 3º g
 });
 
 test('banco: dev conferido nas funções, histórico só cresce e desfaz uma vez só', () => {
-  const sql = fs.readFileSync('supabase/migrations/202611160003_painel_dev_acessos.sql', 'utf8');
+  const sql = fs.readFileSync('supabase/migrations/202611160001_painel_dev_acessos.sql', 'utf8');
   assert.match(sql, /before update or delete on public\.erp_access_audit/);
   assert.match(sql, /unique index if not exists erp_access_audit_desfaz_uma_vez/);
   assert.match(sql, /você não pode esconder uma aba de si mesmo/);
@@ -159,12 +159,4 @@ test('banco: dev conferido nas funções, histórico só cresce e desfaz uma vez
   }
   assert.doesNotMatch(sql, /grant (insert|update|delete)[^;]*to authenticated/);
   assert.doesNotMatch(sql, /grant execute[^;]*to authenticated/);
-});
-
-test('aba Dev mostra o link de presença com botão de copiar', () => {
-  const devTab = fs.readFileSync('src/components/DevTab.tsx', 'utf8');
-  const app = fs.readFileSync('src/App.tsx', 'utf8');
-  assert.match(devTab, /\{ id: 'link', rotulo: 'Link de presença'/);
-  assert.match(devTab, /<LinkPresenca gruposEquipe=\{gruposEquipe\} onSalvarLink=\{onSalvarLinkDaEquipe\} \/>/);
-  assert.match(app, /<DevTab [^>]*gruposEquipe=\{gruposEquipe\}[^>]*onSalvarLinkDaEquipe=/);
 });

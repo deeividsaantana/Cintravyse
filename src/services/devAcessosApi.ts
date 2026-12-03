@@ -4,7 +4,6 @@ import type { UserRole } from '../app/navigation/navigation';
 
 /** Painel Dev de acessos: tudo passa por /api/dev-acessos, que confere no banco se é o dev. */
 export type PapelContratacaoDev = 'rh' | 'gerente_1' | 'gerente_2' | 'auxiliar';
-export type PapelComprasDev = 'aprovador' | 'suprimentos' | 'solicitante' | 'recebedor' | 'visualizador';
 
 export interface PessoaDev {
   user_id: string;
@@ -12,7 +11,6 @@ export interface PessoaDev {
   email: string;
   membership: string;
   claimed_role: string;
-  procurement_role?: PapelComprasDev | null;
   active: boolean;
   last_sign_in_at: string | null;
   dev: boolean;
@@ -23,7 +21,7 @@ export interface MudancaDeAcesso {
   actor_name: string;
   target_user_id: string;
   target_name: string;
-  kind: 'aba' | 'perfil' | 'situacao' | 'contratacao' | 'compras' | 'criacao' | 'senha';
+  kind: 'aba' | 'perfil' | 'situacao' | 'contratacao' | 'criacao' | 'senha';
   item: string;
   before: string | null;
   after: string | null;
@@ -69,5 +67,4 @@ export const liberarSenhaNova = (userId: string) =>
 export const mudarPerfilDaPessoa = (userId: string, value: UserRole) => enviar({ action: 'perfil', user_id: userId, value });
 export const mudarSituacaoDaPessoa = (userId: string, ativo: boolean) => enviar({ action: 'situacao', user_id: userId, value: ativo ? 'ativo' : 'inativo' });
 export const mudarContratacaoDaPessoa = (userId: string, role: PapelContratacaoDev, active: boolean) => enviar({ action: 'contratacao', user_id: userId, role, active });
-export const mudarComprasDaPessoa = (userId: string, role: PapelComprasDev | null) => enviar({ action: 'compras', user_id: userId, role });
 export const desfazerMudanca = (id: number) => enviar({ action: 'desfazer', id });

@@ -343,21 +343,28 @@ test('colaborador: mudar a situação pede data e motivo', async ({ page }) => {
   }
 });
 
-// A equipe que não usou o link não pode ficar sem apontamento: a lista lateral
-// mostra as pendentes e o lançamento acontece direto no painel ao lado.
-test('presença: a equipe pendente é lançada direto no painel lado a lado, com Marcar todos presentes', async ({ page }) => {
+// A equipe que não usou o link não pode ficar sem apontamento: o painel avisa
+// que faltou e é dali mesmo que sai o lançamento manual.
+test('presença: a equipe que não enviou pode ser lançada pelo painel', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/?screen=presenca-admin');
 
-  const painel = page.getByTestId('presenca-painel-equipe');
-  await expect(painel).toBeVisible();
-  await expect(painel.getByText(/marcado como feito pelo painel/i)).toBeVisible();
+  const lancar = page.getByRole('button', { name: /Lançar presença/i }).first();
+  await expect(lancar).toBeVisible();
+  await lancar.click();
 
-  const salvar = painel.getByTestId('presenca-lancar-salvar');
-  await expect(salvar).toBeDisabled();
+  const dialogo = page.getByRole('dialog');
+  await expect(dialogo).toBeVisible();
+  // O lançamento tem de deixar claro que foi feito pelo painel, e não no campo.
+  await expect(dialogo.getByText(/marcado como feito pelo painel/i)).toBeVisible();
+  await expect(dialogo.locator('input[type="date"]')).toBeVisible();
 
-  await painel.getByTestId('presenca-todos-presentes').click();
-  await expect(salvar).toBeEnabled();
+  // Sem conferir ninguém, não dá para lançar.
+  const confirmar = dialogo.getByRole('button', { name: 'Lançar presença', exact: true });
+  await expect(confirmar).toBeDisabled();
+
+  await dialogo.getByRole('button', { name: 'Presente', exact: true }).first().click();
+  await expect(confirmar).toBeEnabled();
 });
 
 // O mapa de chuvas é o quadro que justifica prazo em contrato. Ele lê o
@@ -380,25 +387,37 @@ test('mapa de chuvas soma o pluviômetro do diário e marca o dia sem lançament
   await expect(mapa.getByRole('button', { name: 'PDF' })).toBeVisible();
 });
 
-test('painel de presença: busca filtra a lista lateral e Esc limpa', async ({ page }) => {
+// Nota paga sem material na obra é a conversa mais cara do almoxarifado: o
+// painel precisa dizer o que falta, de qual nota e de qual solicitação.
+
+// "Tudo interativo": o número do painel não é só leitura, é o caminho. Clicar
+// numa frente recorta o painel inteiro por ela, e clicar de novo desfaz.
+test('painel de presença: clicar numa frente recorta o painel e clicar de novo desfaz', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/?screen=presenca-admin');
 
-  await page.keyboard.press('/');
-  const busca = page.getByTestId('presenca-busca-equipe');
-  await expect(busca).toBeFocused();
-  await busca.fill('equipe-inexistente-xyz');
-  await expect(page.getByText('Nenhuma equipe encontrada.')).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(busca).toHaveValue('');
+  const frentes = page.locator('article').filter({ hasText: 'Onde falta gente' });
+  await expect(frentes).toBeVisible();
+
+  const primeira = frentes.getByRole('button').first();
+  await expect(primeira).toHaveAttribute('aria-pressed', 'false');
+
+  await primeira.click();
+  await expect(primeira).toHaveAttribute('aria-pressed', 'true');
+  // O recorte passa a valer no painel inteiro: o botão de filtros mostra o crachá.
+  await expect(page.getByRole('button', { name: /^Filtros/ })).toContainText('1');
+
+  await primeira.click();
+  await expect(primeira).toHaveAttribute('aria-pressed', 'false');
 });
 
-test('painel de presença: no celular a lista lateral vira seletor no topo', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+test('painel de presença: quem falta sempre leva aos registros da pessoa', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/?screen=presenca-admin');
 
-  await expect(page.getByTestId('presenca-equipe-seletor')).toBeVisible();
-  await expect(page.getByTestId('presenca-painel-equipe')).toBeVisible();
+  const cartao = page.locator('article').filter({ hasText: 'Quem falta sempre' });
+  await expect(cartao).toBeVisible();
+  await expect(cartao.getByRole('combobox')).toBeVisible();
 });
 
 test('Quadro e Manutenção se abrem um no outro dentro da mesma aba, já buscando o prefixo', async ({ page }) => {

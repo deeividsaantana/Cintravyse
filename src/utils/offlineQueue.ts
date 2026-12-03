@@ -43,24 +43,14 @@ const openDatabase = () => new Promise<IDBDatabase>((resolve, reject) => {
   request.onerror = () => reject(request.error || new Error('Falha ao abrir fila offline'));
 });
 
-const stableSerialize = (value: unknown): string => {
-  if (value === null || typeof value !== 'object') return JSON.stringify(value);
-  if (Array.isArray(value)) return `[${value.map(stableSerialize).join(',')}]`;
-  const entries = Object.entries(value as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b));
-  return `{${entries.map(([key, item]) => `${JSON.stringify(key)}:${stableSerialize(item)}`).join(',')}}`;
-};
-
 export const createIdempotencyKey = (kind: string, payload: unknown) => {
-  const raw = `${kind}|${stableSerialize(payload)}`;
-  let hashA = 2166136261;
-  let hashB = 5381;
+  const raw = `${kind}|${JSON.stringify(payload)}|${Date.now()}|${Math.random()}`;
+  let hash = 2166136261;
   for (let index = 0; index < raw.length; index += 1) {
-    const code = raw.charCodeAt(index);
-    hashA ^= code;
-    hashA = Math.imul(hashA, 16777619);
-    hashB = Math.imul(hashB, 33) ^ code;
+    hash ^= raw.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
   }
-  return `${kind}-${(hashA >>> 0).toString(16)}-${(hashB >>> 0).toString(16)}`;
+  return `${kind}-${(hash >>> 0).toString(16)}-${Date.now().toString(36)}`;
 };
 
 export const listOfflineCommands = async (): Promise<OfflineCommand[]> => {
@@ -76,7 +66,18 @@ export const listOfflineCommands = async (): Promise<OfflineCommand[]> => {
   }
 };
 
-const persistOfflineCommand = async <T>(command: OfflineCommand<T>) => {
+export const enqueueOfflineCommand = async <T>(kind: string, payload: T) => {
+  const existing = (await listOfflineCommands()).find(item => item.kind === kind);
+  if (existing) return existing as OfflineCommand<T>;
+  const idempotencyKey = createIdempotencyKey(kind, payload);
+  const command: OfflineCommand<T> = {
+    id: idempotencyKey,
+    idempotencyKey,
+    kind,
+    payload,
+    createdAt: new Date().toISOString(),
+    attempts: 0,
+  };
   try {
     const database = await openDatabase();
     await new Promise<void>((resolve, reject) => {
@@ -87,24 +88,7 @@ const persistOfflineCommand = async <T>(command: OfflineCommand<T>) => {
   } catch {
     fallbackWrite([...fallbackRead().filter(item => item.id !== command.id), command]);
   }
-};
-
-export const enqueueOfflineCommand = async <T>(kind: string, payload: T) => {
-  const idempotencyKey = createIdempotencyKey(kind, payload);
-  const existing = (await listOfflineCommands()).find(item => item.idempotencyKey === idempotencyKey);
-  if (existing) return existing as OfflineCommand<T>;
-  const command: OfflineCommand<T> = {
-    id: idempotencyKey,
-    idempotencyKey,
-    kind,
-    payload,
-    createdAt: new Date().toISOString(),
-    attempts: 0,
-  };
-  await persistOfflineCommand(command);
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('renea-offline-queue-change'));
-  }
+  window.dispatchEvent(new CustomEvent('renea-offline-queue-change'));
   return command;
 };
 
@@ -119,16 +103,13 @@ export const removeOfflineCommand = async (id: string) => {
   } catch {
     fallbackWrite(fallbackRead().filter(item => item.id !== id));
   }
-  if (typeof window !== 'undefined') {
-    window.dispatchEvent(new CustomEvent('renea-offline-queue-change'));
-  }
+  window.dispatchEvent(new CustomEvent('renea-offline-queue-change'));
 };
 
 export const flushOfflineCommands = async (
   handlers: Record<string, (command: OfflineCommand) => Promise<void>>
 ) => {
-  const commands = (await listOfflineCommands())
-    .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const commands = await listOfflineCommands();
   const result = { processed: 0, failed: 0, pending: commands.length };
   for (const command of commands) {
     const handler = handlers[command.kind];
@@ -138,14 +119,8 @@ export const flushOfflineCommands = async (
       await removeOfflineCommand(command.id);
       result.processed += 1;
       result.pending -= 1;
-    } catch (error) {
+    } catch {
       result.failed += 1;
-      const lastError = error instanceof Error ? error.message : String(error || 'Falha ao sincronizar comando offline.');
-      await persistOfflineCommand({
-        ...command,
-        attempts: (command.attempts || 0) + 1,
-        lastError,
-      });
     }
   }
   return result;

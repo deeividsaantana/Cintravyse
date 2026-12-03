@@ -128,7 +128,7 @@ function LinhaDeAbas({ botoes, rotulo, testId }: { botoes: BotaoDaLinha[]; rotul
       onKeyDown={teclar}
       data-testid={testId}
       className={cn(
-        'renea-abas flex basis-full w-full max-w-full min-w-0 items-center gap-1 overflow-x-auto overscroll-x-contain rounded-xl bg-white p-1 ring-1 ring-inset ring-slate-200 [scrollbar-width:thin] md:w-auto lg:flex-wrap lg:overflow-visible',
+        'renea-abas flex w-full max-w-full min-w-0 items-center gap-1 overflow-x-auto overscroll-x-contain rounded-xl bg-white p-1 ring-1 ring-inset ring-slate-200 [scrollbar-width:thin] md:w-auto lg:flex-wrap lg:overflow-visible',
       )}
     >
       {botoes.map(botao => {
@@ -219,9 +219,7 @@ export function AbasDaTela<T extends string>({ abas, ativa, onTrocar, rotulo, id
   });
 
   return (
-    // Uma aba só não é escolha: fica para o leitor de tela, some da vista
-    // (o nome já está no caminho do topo; padrão Cintravyse, 26/11/2026).
-    <div className={cn('renea-abas-da-tela flex min-w-0 max-w-full flex-wrap items-center gap-2', primeiraLinha.length === 1 && 'renea-abas-da-tela--unica', className)}>
+    <div className={cn('renea-abas-da-tela flex min-w-0 max-w-full flex-wrap items-center gap-2', className)}>
       <LinhaDeAbas botoes={primeiraLinha} rotulo={rotulo} testId={testId} />
       {grupoAtivo && grupoAtivo.abas.length > 1 && (
         <SeletorVer abas={grupoAtivo.abas} ativa={ativa} onTrocar={onTrocar} rotulo={`${rotulo}: ${grupoAtivo.rotulo}`} testId={testId ? `${testId}-grupo` : undefined} />
@@ -239,7 +237,7 @@ function SeletorVer<T extends string>({ abas, ativa, onTrocar, rotulo, testId }:
   abas: ReadonlyArray<AbaDaTela<T>>; ativa: T; onTrocar: (id: T) => void; rotulo: string; testId?: string;
 }) {
   return (
-    <label className="renea-abas-ver flex min-h-11 basis-full w-full shrink-0 items-center gap-2 rounded-xl bg-white pl-3 ring-1 ring-inset ring-slate-200 sm:inline-flex sm:w-auto lg:min-h-10">
+    <label className="renea-abas-ver flex min-h-11 w-full shrink-0 items-center gap-2 rounded-xl bg-white pl-3 ring-1 ring-inset ring-slate-200 sm:inline-flex sm:w-auto lg:min-h-10">
       <span className="text-sm font-semibold text-slate-600">Ver</span>
       <select
         value={ativa}

@@ -1,7 +1,6 @@
 import type { ControleEquipamentoDiario } from '../types';
 import { normalizePrefix } from '../utils/canonicalIdentity';
 import { normalizeDriverCode, normalizeDriverName } from './operationalDriverReference';
-import { compararComNumeros } from '../utils/compararTexto';
 
 /**
  * Trava de lançamento repetido no Controle de Frotas: cada equipamento tem um
@@ -83,7 +82,7 @@ export const repetidosPorDia = (records: readonly ControleEquipamentoDiario[]): 
   const saida = new Map<string, string[]>();
   contagem.forEach((doDia, data) => {
     const repetidos = [...doDia.entries()].filter(([, total]) => total > 1).map(([prefixo]) => prefixo);
-    if (repetidos.length) saida.set(data, repetidos.sort((left, right) => compararComNumeros(left, right)));
+    if (repetidos.length) saida.set(data, repetidos.sort((left, right) => left.localeCompare(right, 'pt-BR', { numeric: true })));
   });
   return saida;
 };

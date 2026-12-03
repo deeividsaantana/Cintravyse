@@ -16,10 +16,7 @@ import QuadroFrota from '../src/components/quadroFrota/QuadroFrota';
 import ColaboradoresTab from '../src/components/ColaboradoresTab';
 import PluviometroTab from '../src/components/PluviometroTab';
 import DiarioObraTab from '../src/components/DiarioObraTab';
-import { SolicitacoesPreview, exemplo as exemploSolicitacoes } from './solicitacoesPreview';
-import DashboardsTab from '../src/components/DashboardsTab';
-import RelatoriosTab, { type RelatorioDoCatalogo } from '../src/components/RelatoriosTab';
-import { NoPainelDoRelatorio, type ModoDoPainel } from '../src/shared/ui';
+import { SolicitacoesPreview } from './solicitacoesPreview';
 import ContratacaoTab from '../src/components/ContratacaoTab';
 import { ContratacaoPeloLink } from '../src/components/contratacao/ContratacaoPeloLink';
 import DevTab from '../src/components/DevTab';
@@ -28,24 +25,14 @@ import { PESSOAS_INICIAIS } from '../src/utils/solicitacoes';
 /** Dev no preview com os papéis de Compras em memória (como no app). */
 function DevComCompras() {
   const [pessoas, setPessoas] = React.useState(PESSOAS_INICIAIS);
-  const [grupos, setGrupos] = React.useState<GrupoEquipe[]>(() => [{ ...fx.grupo, tokenGeral: 'geral-exemplo' }]);
-  return (
-    <DevTab
-      pessoasCompras={pessoas}
-      onSalvarPessoasCompras={setPessoas}
-      gruposEquipe={grupos}
-      onSalvarLinkDaEquipe={grupo => setGrupos(atual => atual.map(item => (item.id === grupo.id ? grupo : item)))}
-    />
-  );
+  return <DevTab pessoasCompras={pessoas} onSalvarPessoasCompras={setPessoas} />;
 }
 import ProgramacaoTab from '../src/components/ProgramacaoTab';
 import { INITIAL_PROGRAMACAO } from '../src/utils/initialProgramacaoData';
 import { cargosQueFaltam, novosCargos } from '../src/utils/hierarquia';
 import type { Funcionario, GrupoEquipe } from '../src/types';
 import { DesktopSidebar } from '../src/app/shell/DesktopSidebar';
-import PrototipoErp from './prototipoErp';
 import { DesktopTopBar } from '../src/app/shell/DesktopTopBar';
-import { MobileBottomNav } from '../src/app/shell/MobileBottomNav';
 import { MeuPerfilModal } from '../src/components/perfil/MeuPerfilModal';
 import type { MeuAvatar } from '../src/app/perfil/usePerfis';
 import { PRIMARY_MODULE_IDS, ROLE_ACCESS, SIDEBAR_NAVIGATION_GROUPS, destinoDaAba } from '../src/app/navigation/navigation';
@@ -86,7 +73,7 @@ const noopImportAbastecimentos = (items: unknown[] = []) => ({
  * Frotas e Manutenção com estado (aba única, 23/11/2026): liberar, entrar,
  * conferir e abrir OS voltam para a tela, como no app.
  */
-function FrotaManutencaoPreview({ vistaInicial, soManutencao = false, relatorio }: { vistaInicial?: VistaFrotaManutencao; soManutencao?: boolean; relatorio?: React.ComponentProps<typeof FrotaManutencao>['relatorio'] }) {
+function FrotaManutencaoPreview({ vistaInicial, soManutencao = false }: { vistaInicial?: VistaFrotaManutencao; soManutencao?: boolean }) {
   const [registros, setRegistros] = React.useState(() => {
     const base = [...fx.controlesEquipamentos, ...fx.controlesBasculantes, ...fx.controlesManutencao];
     // ?muitos=60: repete a frota por 60 dias, perto do volume real (uns 2 mil lançamentos).
@@ -110,7 +97,6 @@ function FrotaManutencaoPreview({ vistaInicial, soManutencao = false, relatorio 
   };
   return (
     <FrotaManutencao
-      relatorio={relatorio}
       vistaInicial={vistaInicial ?? (buscaDaUrl ? 'quadro' : undefined)}
       manutencao={{
         ordensServico: ordens,
@@ -520,85 +506,15 @@ function CombustivelVivo() {
 }
 
 /**
- * Menu do preview com "Meu perfil" de verdade: tocar no nome (rodapé do menu)
- * abre o diálogo e salvar troca a bolinha na hora (sem nuvem). ?perfil=1 abre
- * já aberto.
+ * Topo do preview com "Meu perfil" de verdade: tocar no nome abre o diálogo e
+ * salvar troca a bolinha na hora (sem nuvem). ?perfil=1 abre já aberto.
  */
-// Guia Relatórios (modo 'gerar') e Dashboards > Por área (modo 'ver') com o
-// módulo escolhido aberto ao lado da lista (28/11 e 30/11/2026).
-function PainelDoModuloPreview({ aberto, painel, modo }: { aberto: RelatorioDoCatalogo | null; painel: HTMLElement | null; modo: ModoDoPainel }) {
-  const rel = aberto ? { nome: aberto.nome, onVoltar: noop } : null;
-  return (
-    <NoPainelDoRelatorio ativo={Boolean(aberto)} alvo={painel} modo={modo}>
-      {rel && aberto?.aba === 'pluviometro' && <PluviometroTab diarios={fx.diariosChuva} obras={fx.obras} responsavel="Deivid Santana" podeEditar onSave={noop} relatorio={rel} />}
-      {rel && aberto?.aba === 'contratacao' && <ContratacaoTab relatorio={rel} />}
-      {rel && aberto?.aba === 'lancamentos' && <DieselPreview relatorio={{ ...rel, parte: aberto.parte as 'resumo' | 'consumo' }} />}
-      {rel && (aberto?.aba === 'controle-equipamentos' || aberto?.aba === 'manutencao') && <FrotaManutencaoPreview key={aberto.id} relatorio={{ ...rel, parte: aberto.parte as 'fechamento' | 'manutencao-dia' }} />}
-    </NoPainelDoRelatorio>
-  );
-}
-
-function RelatoriosPreview() {
-  const [aberto, setAberto] = React.useState<RelatorioDoCatalogo | null>(null);
-  const [painel, setPainel] = React.useState<HTMLElement | null>(null);
-  return (
-    <>
-      <RelatoriosTab podeVer={() => true} aberto={aberto} onAbrir={setAberto} onPainel={setPainel} />
-      <PainelDoModuloPreview aberto={aberto} painel={painel} modo="gerar" />
-    </>
-  );
-}
-
-function DashboardsPreview() {
-  const [aberto, setAberto] = React.useState<RelatorioDoCatalogo | null>(null);
-  const [painel, setPainel] = React.useState<HTMLElement | null>(null);
-  return (
-    <>
-      <DashboardsTab
-        abastecimentos={[...fx.abastecimentos, ...fx.abastecimentosConsumo] as never[]}
-        equipamentos={fx.equipamentos}
-        controlesEquipamentos={fx.controlesEquipamentos}
-        presencasLink={fx.presencasHistorico}
-        diariosObra={fx.diariosChuva}
-        solicitacoes={exemploSolicitacoes()}
-        podeVer={() => true}
-        onNavigate={noop}
-        aberto={aberto}
-        onAbrir={setAberto}
-        onPainel={setPainel}
-      />
-      <PainelDoModuloPreview aberto={aberto} painel={painel} modo="ver" />
-    </>
-  );
-}
-
-function DieselPreview({ relatorio }: { relatorio: React.ComponentProps<typeof LancamentosTab>['relatorio'] }) {
-  return (
-    <LancamentosTab
-      empresas={fx.empresas}
-      comboios={fx.comboios}
-      combustiveis={fx.combustiveis}
-      lubrificantes={fx.lubrificantes}
-      abastecimentos={fx.abastecimentosConsumo}
-      lubrificacoes={fx.lubrificacoes}
-      equipamentos={fx.equipamentosQuadro}
-      registrosFrota={fx.controlesQuadro}
-      usuario="Deivid"
-      onOpenControle={noop}
-      onSaveAbastecimento={noop}
-      onImportAbastecimentos={noopImportAbastecimentos}
-      onSaveLubrificacao={noop}
-      relatorio={relatorio}
-    />
-  );
-}
-
-function SidebarPreview(props: Omit<React.ComponentProps<typeof DesktopSidebar>, 'pessoa' | 'onAbrirPerfil' | 'onSair' | 'onPesquisar'>) {
+function TopoPreview(props: Omit<React.ComponentProps<typeof DesktopTopBar>, 'meuAvatar' | 'onAbrirPerfil'>) {
   const [aberto, setAberto] = React.useState(new URLSearchParams(location.search).get('perfil') === '1');
   const [avatar, setAvatar] = React.useState<MeuAvatar>({ nome: 'Deivid Santana', cor: '#176b4d', foto: null });
   return (
     <>
-      <DesktopSidebar {...props} pessoa={{ ...avatar, papel: 'Administrador' }} onAbrirPerfil={() => setAberto(true)} onSair={noop} onPesquisar={noop} />
+      <DesktopTopBar {...props} meuAvatar={avatar} onAbrirPerfil={() => setAberto(true)} />
       <MeuPerfilModal
         open={aberto}
         perfil={{ nome: avatar.nome, email: 'deivid@renea.com.br', papel: 'gestor', cor: avatar.cor, foto: avatar.foto }}
@@ -636,20 +552,28 @@ function ProgramacaoPreview() {
 }
 
 const screens: Record<string, React.ReactNode> = {
-  'prototipo-erp': <PrototipoErp />,
   molde: <MoldePreview />,
   programacao: <ProgramacaoPreview />,
   sidebar: (
     <div className="erp-shell" style={{ height: '100dvh' }}>
-      <SidebarPreview activeTab="presenca" groups={previewGroups} onNavigate={noop} />
+      <DesktopSidebar
+        activeTab="presenca"
+        groups={previewGroups}
+        onNavigate={noop}
+      />
       <main style={{ flex: 1, background: '#fff' }} />
     </div>
   ),
   topbar: (
     <div className="erp-shell" style={{ height: '100dvh' }}>
-      <SidebarPreview activeTab="dashboard" groups={previewGroups} onNavigate={noop} />
+      <DesktopSidebar activeTab="dashboard" groups={previewGroups} onNavigate={noop} />
       <main className="erp-workspace">
-        <DesktopTopBar activeTab="dashboard" isCloudConnected lastCloudSync="04/09/2026 21:40" />
+        <TopoPreview
+          currentUser={{ displayName: 'Deivid Santana', email: 'deivid@renea.com.br' } as never}
+          isCloudConnected
+          lastCloudSync="04/09/2026 21:40"
+          onLogout={noop}
+        />
       </main>
     </div>
   ),
@@ -709,14 +633,6 @@ const screens: Record<string, React.ReactNode> = {
     />
   ),
   solicitacoes: <SolicitacoesPreview />,
-  dashboards: <DashboardsPreview />,
-  relatorios: <RelatoriosPreview />,
-  // Relatório aberto dentro da guia Relatórios (26/11/2026).
-  'rel-chuva': <PluviometroTab diarios={fx.diariosChuva} obras={fx.obras} responsavel="Deivid Santana" podeEditar onSave={noop} relatorio={{ nome: 'Mapa de chuvas do mês', onVoltar: noop }} />,
-  'rel-contratacao': <ContratacaoTab relatorio={{ nome: 'Resumo de contratações', onVoltar: noop }} />,
-  'rel-frota': <FrotaManutencaoPreview relatorio={{ nome: 'Relatórios da frota', parte: 'fechamento', onVoltar: noop }} />,
-  'rel-manutencao': <FrotaManutencaoPreview relatorio={{ nome: 'Manutenção do dia', parte: 'manutencao-dia', onVoltar: noop }} />,
-  'rel-diesel': <DieselPreview relatorio={{ nome: 'Fornecimento de diesel', parte: 'resumo', onVoltar: noop }} />,
   contratacao: <ContratacaoTab />,
   // Link individual: ?screen=contratacao-link&link=5&papel=gerente_2
   'contratacao-link': <div className="min-h-dvh bg-[#f7f8f6] p-[var(--renea-respiro)]"><ContratacaoPeloLink token={new URLSearchParams(location.search).get('link') || '6'} /></div>,
@@ -766,7 +682,6 @@ const screens: Record<string, React.ReactNode> = {
   'manutencao-so': <FrotaManutencaoPreview vistaInicial="parados" soManutencao />,
   painel: (
     <Dashboard
-      nomePessoa={'Deivid Santana'}
       empresas={fx.empresas}
       obras={fx.obras}
       equipamentos={fx.equipamentos}
@@ -835,7 +750,7 @@ const estadoSalvamentoPreview = new URLSearchParams(location.search).get('salvam
 const comShell = new URLSearchParams(location.search).get('shell') === '1';
 const ABA_DO_PREVIEW: Record<string, string> = {
   painel: 'dashboard', combustivel: 'lancamentos', 'combustivel-operador': 'lancamentos', 'combustivel-consumo': 'lancamentos',
-  frotas: 'controle-equipamentos', 'presenca-admin': 'presenca', 'rel-chuva': 'relatorios', 'rel-contratacao': 'relatorios', 'rel-frota': 'relatorios', 'rel-manutencao': 'relatorios', 'rel-diesel': 'relatorios', 'colaboradores-lote': 'colaboradores',
+  frotas: 'controle-equipamentos', 'presenca-admin': 'presenca', 'colaboradores-lote': 'colaboradores',
 };
 const abaAtiva = ABA_DO_PREVIEW[key] || key;
 const previewQueryClient = new QueryClient();
@@ -845,17 +760,17 @@ const previewQueryClient = new QueryClient();
 // fora dele no App.
 // O link de presença também: no app ele tem a página só para ele, com uma
 // <main> só (auditoria de 21/10/2026, M2).
-const isPublicScreen = ['login', 'pesquisa', 'presenca', 'presenca-fluxo', 'presenca-enviada', 'prototipo-erp'].includes(key);
+const isPublicScreen = ['login', 'pesquisa', 'presenca', 'presenca-fluxo', 'presenca-enviada'].includes(key);
 
 createRoot(document.getElementById('app-root')!).render(
   <QueryClientProvider client={previewQueryClient}>
     {isPublicScreen ? (screens[key] ?? null) : comShell ? (
       <div className="erp-shell">
         <PularParaConteudo />
-        <SidebarPreview activeTab={abaAtiva} groups={previewGroups} onNavigate={noop} />
+        <DesktopSidebar activeTab={abaAtiva} groups={previewGroups} onNavigate={noop} />
         <main className="erp-workspace" id="main-workspace">
-          <DesktopTopBar
-            activeTab={abaAtiva}
+          <TopoPreview
+            currentUser={{ displayName: 'Deivid Santana', email: 'deivid@renea.com.br' } as never}
             isCloudConnected
             // ?salvamento=falhou|aguardando|enviando|offline mostra cada estado do topo.
             salvamento={descreverSalvamento({
@@ -867,12 +782,12 @@ createRoot(document.getElementById('app-root')!).render(
             })}
             onRetryUpload={noop}
             lastCloudSync="04/09/2026 21:40"
+            onLogout={noop}
           />
           <div id="main-tab-viewport" tabIndex={-1} className="flex-1 overflow-x-clip w-full max-w-none p-[var(--renea-respiro)]">
             <RouteMotion>{screens[key] ?? <p>Tela desconhecida: {key}</p>}</RouteMotion>
           </div>
         </main>
-        <MobileBottomNav activeTab={abaAtiva} allowedTabs={previewGroups.flatMap(grupo => grupo.items.map(item => item.id))} onNavigate={noop} onAbrirMenu={noop} menuAberto={false} />
       </div>
     ) : <div
       id="main-tab-viewport"

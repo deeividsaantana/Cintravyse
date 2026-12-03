@@ -5,7 +5,6 @@ import { Download, FileSpreadsheet, Search } from 'lucide-react';
 import type { Empresa, Funcionario, PresencaApontamento } from '../../types';
 import { PeriodFilter, buildPeriod, type PeriodValue } from '../../shared/ui';
 import { TabelaPadrao, type ColunaTabela } from '../../shared/ui/TabelaPadrao';
-import { SoParaGerar, SoParaVer } from '../../shared/ui/RelatorioNaAba';
 import { normalizeComparable } from '../../utils/canonicalIdentity';
 import {
   pessoasDia,
@@ -239,17 +238,16 @@ export default function RelatoriosPresenca({ registros, funcionarios, empresas, 
     <div ref={raiz} className="space-y-4" data-testid="presenca-relatorios">
       <div data-presenca-reveal className={`${CARTAO} flex flex-wrap items-center justify-between gap-3 p-3`}>
         <PeriodFilter value={periodo} onChange={setPeriodo} />
-        <SoParaGerar><div className="flex gap-2">
+        <div className="flex gap-2">
           <button type="button" onClick={() => void exportarExcel()} disabled={exportando || !linhas.length} className={BOTAO_PRIMARIO}>
             <FileSpreadsheet className="size-4" aria-hidden="true" /> {exportando ? 'Gerando...' : 'Baixar Excel'}
           </button>
           <button type="button" onClick={exportarCsv} disabled={!linhas.length} className={BOTAO_SECUNDARIO} aria-label="Baixar CSV" title="Baixar CSV">
             <Download className="size-4" aria-hidden="true" />
           </button>
-        </div></SoParaGerar>
+        </div>
       </div>
 
-      <SoParaVer>
       <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
         {cartoes.map(cartao => (
           <article key={cartao.rotulo} data-presenca-reveal className={`${CARTAO} min-w-0 p-4 transition duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_24px_-16px_rgba(16,24,32,0.3)]`}>
@@ -343,7 +341,6 @@ export default function RelatoriosPresenca({ registros, funcionarios, empresas, 
           testId="presenca-por-pessoa"
         />
       </article>
-      </SoParaVer>
     </div>
   );
 }

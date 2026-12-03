@@ -30,10 +30,6 @@ interface Props {
 export default function CadastroFormulario({ categoria, titulo, editandoId, valoresIniciais, dados, erro, salvando, onSalvar, onFechar }: Props) {
   const base = useId();
   const [valores, setValores] = useState<ValoresCadastro>(valoresIniciais);
-  const [pedindoSaida, setPedindoSaida] = useState(false);
-  const alterado = JSON.stringify(valores) !== JSON.stringify(valoresIniciais);
-  // Sair com alterações não salvas pede confirmação junto do rodapé (não some em silêncio).
-  const pedirSaida = () => (alterado && !salvando ? setPedindoSaida(true) : onFechar());
   const [tentou, setTentou] = useState(false);
   const porId = useMemo(() => new Map(dados.funcionarios.map(item => [item.id, item])), [dados.funcionarios]);
   const cadastroDeCargos = useMemo(() => mapaDeCargos(dados.cargos), [dados.cargos]);
@@ -281,17 +277,11 @@ export default function CadastroFormulario({ categoria, titulo, editandoId, valo
       telaCheia={telaCheia}
       titulo={titulo}
       topo={<span className="text-xs font-bold text-[#5b6870]">{editandoId ? 'Editar cadastro' : 'Novo cadastro'}</span>}
-      onFechar={pedirSaida}
+      onFechar={onFechar}
       testId="cadastro-formulario"
-      rodape={pedindoSaida ? (
-        <div role="alertdialog" aria-label="Descartar alterações" className={`flex flex-wrap items-center gap-3 ${telaCheia ? 'sm:justify-end' : ''}`} data-testid="cadastro-descartar">
-          <p className="mr-auto text-sm font-semibold text-slate-800">Descartar o que você preencheu?</p>
-          <button type="button" onClick={() => setPedindoSaida(false)} className={`${BOTAO_SECUNDARIO} flex-1 sm:flex-none sm:px-5`}>Continuar editando</button>
-          <button type="button" onClick={onFechar} className="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-rose-700 px-5 text-sm font-bold text-white hover:bg-rose-800 sm:flex-none">Descartar</button>
-        </div>
-      ) : (
+      rodape={(
         <div className={`flex gap-2 ${telaCheia ? 'sm:justify-end' : ''}`}>
-          <button type="button" onClick={pedirSaida} className={`${BOTAO_SECUNDARIO} flex-1 ${telaCheia ? 'sm:flex-none sm:px-6' : ''}`}>Cancelar</button>
+          <button type="button" onClick={onFechar} className={`${BOTAO_SECUNDARIO} flex-1 ${telaCheia ? 'sm:flex-none sm:px-6' : ''}`}>Cancelar</button>
           <button type="submit" form={formId} disabled={salvando} className={`${BOTAO_PRIMARIO} flex-[2] ${telaCheia ? 'sm:flex-none sm:px-8' : ''}`} data-testid="cadastro-salvar">
             {salvando ? 'Salvando…' : editandoId ? 'Salvar alterações' : 'Cadastrar'}
           </button>

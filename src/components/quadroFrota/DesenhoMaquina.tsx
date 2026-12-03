@@ -4,10 +4,11 @@
  * azulado, rodas e esteiras em grafite com aro claro: dá para bater o olho e
  * saber o que é, sem depender de imagem da internet.
  *
- * As cores são os tons do Tailwind escritos em oklch (sem hex solto) e cada
- * tipo vira uma imagem pronta (ver o fim do arquivo).
+ * As cores vêm das variáveis do Tailwind, com o mesmo tom em oklch se a
+ * variável não existir (sem hex solto), e cada desenho tem
+ * ids próprios para os degradês não se misturarem entre cartões.
  */
-import { memo, type ReactElement, type ReactNode } from 'react';
+import { useId, type ReactElement } from 'react';
 import type { Silhueta } from '../../modules/frota/quadroFrota';
 
 interface Tinta {
@@ -305,88 +306,42 @@ const DESENHOS: Record<Silhueta, (t: Tinta) => ReactElement> = {
   ),
 };
 
-/*
- * Travamentos (02/12/2026): eram 316 desenhos SVG soltos na página e, a cada
- * passo do arraste, o navegador repintava todos (~20 ms por quadro numa CPU de
- * obra). Agora cada tipo vira uma imagem pronta uma vez só, com as mesmas
- * formas e cores, e a ficha mostra essa imagem.
- */
-const TOM: Record<string, string> = {
-  white: 'oklch(100% 0 0)',
-  'slate-100': 'oklch(96.8% 0.007 247.896)', 'slate-300': 'oklch(86.9% 0.022 252.894)',
-  'slate-400': 'oklch(70.4% 0.04 256.788)', 'slate-500': 'oklch(55.4% 0.046 257.417)',
-  'slate-600': 'oklch(44.6% 0.043 257.281)', 'slate-700': 'oklch(37.2% 0.044 257.287)',
-  'slate-800': 'oklch(27.9% 0.041 260.031)', 'slate-900': 'oklch(20.8% 0.042 265.755)',
-  'amber-100': 'oklch(96.2% 0.059 95.617)', 'amber-300': 'oklch(87.9% 0.169 91.605)',
-  'amber-500': 'oklch(76.9% 0.188 70.08)', 'amber-600': 'oklch(66.6% 0.179 58.318)',
-  'sky-100': 'oklch(95.1% 0.026 236.824)', 'sky-300': 'oklch(82.8% 0.111 230.318)',
-  'sky-500': 'oklch(68.5% 0.169 237.323)', 'rose-400': 'oklch(71.2% 0.194 13.428)',
-};
-
-/** Classe do Tailwind (fill-slate-800/25, stroke-sky-500, fill-none) vira atributo do SVG. */
-const pintarClasse = (classe: string, attrs: Record<string, string>) => {
-  for (const parte of classe.split(/\s+/)) {
-    const achou = /^(fill|stroke)-(none|[a-z]+(?:-\d+)?)(?:\/(\d+))?$/.exec(parte);
-    if (!achou) throw new Error(`DesenhoMaquina: classe sem cor conhecida (${parte})`);
-    const [, alvo, nome, opacidade] = achou;
-    if (nome === 'none') { attrs[alvo] = 'none'; continue; }
-    const cor = TOM[nome];
-    if (!cor) throw new Error(`DesenhoMaquina: cor fora da tabela (${nome})`);
-    attrs[alvo] = cor;
-    if (opacidade) attrs[`${alvo}-opacity`] = String(Number(opacidade) / 100);
-  }
-};
-
-const nomeDoAtributo = (nome: string) => nome.replace(/[A-Z]/g, letra => `-${letra.toLowerCase()}`);
-
-/** Escreve o desenho (elementos do React) como texto SVG. */
-export const desenhoEmTexto = (no: ReactNode): string => {
-  if (no === null || no === undefined || typeof no === 'boolean') return '';
-  if (Array.isArray(no)) return no.map(desenhoEmTexto).join('');
-  if (typeof no === 'string' || typeof no === 'number') return String(no);
-  const el = no as ReactElement<Record<string, unknown>>;
-  if (typeof el.type === 'function') return desenhoEmTexto((el.type as (p: unknown) => ReactNode)(el.props));
-  const { children, className, ...resto } = el.props;
-  if (typeof el.type !== 'string') return desenhoEmTexto(children as ReactNode);
-  const attrs: Record<string, string> = {};
-  for (const [nome, valor] of Object.entries(resto)) {
-    if (valor !== null && valor !== undefined) attrs[nomeDoAtributo(nome)] = String(valor);
-  }
-  // Como no CSS, a classe vale mais que o atributo fill.
-  if (typeof className === 'string') pintarClasse(className, attrs);
-  const texto = Object.entries(attrs).map(([nome, valor]) => ` ${nome}="${valor}"`).join('');
-  return `<${el.type}${texto}>${desenhoEmTexto(children as ReactNode)}</${el.type}>`;
-};
-
-const degrade = (id: string, x2: number, y2: number, de: string, ate: string) =>
-  `<linearGradient id="${id}" x1="0" y1="0" x2="${x2}" y2="${y2}"><stop offset="0" stop-color="${TOM[de]}"/><stop offset="1" stop-color="${TOM[ate]}"/></linearGradient>`;
-
-const TINTA: Tinta = { corpo: 'url(#c)', sombra: 'url(#s)', vidro: 'url(#v)', metal: 'url(#m)', tanque: 'url(#t)' };
-
-/** Texto SVG completo de um tipo de máquina (cada imagem é um documento próprio, então os ids não se misturam). */
-export const svgDaMaquina = (tipo: Silhueta): string =>
-  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 56"><defs>'
-  + degrade('c', 0, 1, 'amber-300', 'amber-500')
-  + degrade('s', 0, 1, 'amber-500', 'amber-600')
-  + degrade('v', 1, 1, 'sky-100', 'sky-300')
-  + degrade('m', 0, 1, 'slate-300', 'slate-500')
-  + degrade('t', 0, 1, 'slate-100', 'slate-300')
-  + '</defs>'
-  + `<ellipse cx="48" cy="54" rx="42" ry="2.2" fill="${TOM['slate-900']}" fill-opacity="0.1"/>`
-  + desenhoEmTexto(DESENHOS[tipo](TINTA))
-  + '</svg>';
-
-const imagens = new Map<Silhueta, string>();
-const imagemDa = (tipo: Silhueta) => {
-  let url = imagens.get(tipo);
-  if (!url) {
-    url = `data:image/svg+xml,${encodeURIComponent(svgDaMaquina(tipo))}`;
-    imagens.set(tipo, url);
-  }
-  return url;
-};
-
-/** Mini desenho da máquina na ficha: uma imagem pronta por tipo, igual para todas as fichas do mesmo tipo. */
-export const DesenhoMaquina = memo(function DesenhoMaquina({ tipo, className }: { tipo: Silhueta; className?: string }) {
-  return <img src={imagemDa(tipo)} alt="" aria-hidden="true" draggable={false} decoding="async" className={`object-contain ${className ?? ''}`} />;
-});
+export function DesenhoMaquina({ tipo, className }: { tipo: Silhueta; className?: string }) {
+  const id = useId().replace(/:/g, '');
+  const tinta: Tinta = {
+    corpo: `url(#${id}c)`,
+    sombra: `url(#${id}s)`,
+    vidro: `url(#${id}v)`,
+    metal: `url(#${id}m)`,
+    tanque: `url(#${id}t)`,
+  };
+  const Desenho = DESENHOS[tipo];
+  return (
+    <svg viewBox="0 0 96 56" className={className} aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id={`${id}c`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" style={{ stopColor: 'var(--color-amber-300, oklch(87.9% 0.169 91.605))' }} />
+          <stop offset="1" style={{ stopColor: 'var(--color-amber-500, oklch(76.9% 0.188 70.08))' }} />
+        </linearGradient>
+        <linearGradient id={`${id}s`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" style={{ stopColor: 'var(--color-amber-500, oklch(76.9% 0.188 70.08))' }} />
+          <stop offset="1" style={{ stopColor: 'var(--color-amber-600, oklch(66.6% 0.179 58.318))' }} />
+        </linearGradient>
+        <linearGradient id={`${id}v`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" style={{ stopColor: 'var(--color-sky-100, oklch(95.1% 0.026 236.824))' }} />
+          <stop offset="1" style={{ stopColor: 'var(--color-sky-300, oklch(82.8% 0.111 230.318))' }} />
+        </linearGradient>
+        <linearGradient id={`${id}m`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" style={{ stopColor: 'var(--color-slate-300, oklch(86.9% 0.022 252.894))' }} />
+          <stop offset="1" style={{ stopColor: 'var(--color-slate-500, oklch(55.4% 0.046 257.417))' }} />
+        </linearGradient>
+        <linearGradient id={`${id}t`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" style={{ stopColor: 'var(--color-slate-100, oklch(96.8% 0.007 247.896))' }} />
+          <stop offset="1" style={{ stopColor: 'var(--color-slate-300, oklch(86.9% 0.022 252.894))' }} />
+        </linearGradient>
+      </defs>
+      <ellipse cx={48} cy={54} rx={42} ry={2.2} className="fill-slate-900/10" />
+      {Desenho(tinta)}
+    </svg>
+  );
+}

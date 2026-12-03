@@ -39,10 +39,7 @@ test('A10: todo cartão do Painel leva a uma tela que existe', () => {
 });
 
 test('M7: atalho para Cadastros e Manutenção só para quem abre a aba', () => {
-  // Celular (padrão Cintravyse, 25/11/2026): os atalhos de baixo só mostram
-  // as abas que a pessoa abre.
-  assert.match(app, /<MobileBottomNav[\s\S]{0,80}allowedTabs=\{allowedTabs\}/);
-  assert.match(ler('src/app/shell/MobileBottomNav.tsx'), /ATALHOS\.filter\(atalho => allowedTabs\.includes\(atalho\.tab\)\)/);
+  assert.match(app, /\{allowedTabs\.includes\('cadastros'\) && \(\s*<button[\s\S]{0,120}navigateTo\('cadastros', true\)/);
   // Frotas e Manutenção numa aba só (23/11/2026): a parte da manutenção só
   // existe para quem abre a Manutenção, e o atalho do lançamento depende dela.
   assert.match(app, /manutencao=\{podeAbrir\('manutencao'\) \? \{/);
@@ -53,11 +50,9 @@ test('M7: atalho para Cadastros e Manutenção só para quem abre a aba', () => 
   assert.match(ler('src/components/ControleEquipamentosDiarioTab.tsx'), /onOpenEquipmentRegistry=\{onOpenEquipmentRegistration \? /);
 });
 
-// Decisão do Deivid (02/12/2026): a busca global não volta ao topo do celular.
-test('M8: a busca só mostra o que o perfil abre, sem lupa no topo do celular', () => {
+test('M8: a busca só mostra o que o perfil abre e tem botão no celular', () => {
   assert.match(ler('src/app/shell/PesquisaGlobal.tsx'), /buscarGlobal\(termo, fontes\)\.filter\(resultado => podeAbrir\(resultado\.tab\)\)/);
-  assert.match(app, /onPesquisar=\{\(\) => setPesquisaAberta\(true\)\}/);
-  assert.doesNotMatch(app, /Pesquisar em todo o sistema/);
+  assert.match(app, /onClick=\{\(\) => setPesquisaAberta\(true\)\}/);
 });
 
 test('M9 e B6: a aba fica no endereço, o voltar troca de tela e a busca do menu limpa', () => {

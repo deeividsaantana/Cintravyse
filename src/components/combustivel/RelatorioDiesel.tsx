@@ -16,7 +16,6 @@ import { getFuelCompetencePeriodLabel } from '../../modules/frota/fuelReport';
 import { nomeDoMes } from '../../modules/frota/planilhaDiesel';
 import { montarFornecimento, montarRelatorioDiesel, type LinhaRelatorio } from '../../modules/frota/relatorioDiesel';
 import { CountUp, isoDay } from '../../shared/ui';
-import { SoParaGerar, SoParaVer } from '../../shared/ui/RelatorioNaAba';
 import { BOTAO_SECUNDARIO, CAMPO, CARTAO, FOCO, reduzMovimento } from '../cadastros/estilos';
 import ConsumoPorMaquina from './ConsumoPorMaquina';
 import type { PedidoFiltro } from './HistoricoCombustivel';
@@ -222,20 +221,19 @@ export default function RelatorioDiesel({ abastecimentos, equipamentos, empresas
               {empresasComDiesel.map(item => <option key={item.id} value={item.id}>{item.nome}</option>)}
             </select>
           </label>
-          <SoParaGerar><span className="ml-auto flex gap-1.5">
+          <span className="ml-auto flex gap-1.5">
             <button type="button" onClick={() => void gerarPdf()} disabled={gerandoPdf || !relatorio.lancamentos} title="PDF no modelo do e-mail de fornecimento" className={`${BOTAO_SECUNDARIO} min-h-9 px-3`} data-testid="relatorio-pdf">
               <FileText className="size-4" aria-hidden="true" />{gerandoPdf ? 'Gerando…' : 'PDF'}
             </button>
             <button type="button" onClick={() => void exportar()} disabled={exportando || !relatorio.lancamentos} className={`${BOTAO_SECUNDARIO} min-h-9 px-3`} data-testid="relatorio-excel">
               <Download className="size-4" aria-hidden="true" />{exportando ? 'Gerando…' : 'Excel'}
             </button>
-          </span></SoParaGerar>
+          </span>
         </div>}
 
       {parte === 'consumo'
         ? <ConsumoPorMaquina abastecimentos={abastecimentos} equipamentos={equipamentos} empresas={empresas} onErro={onErro} onAviso={onAviso} />
         : (
-          <SoParaVer>
           <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pb-2">
             <p className="flex items-center gap-1.5 px-1 text-sm font-semibold text-slate-600">
               <CalendarDays className="size-4 text-[#176b4d]" aria-hidden="true" />
@@ -277,7 +275,6 @@ export default function RelatorioDiesel({ abastecimentos, equipamentos, empresas
               <Ranking titulo="Por empresa" linhas={relatorio.porEmpresa} total={relatorio.litros} testid="relatorio-empresas" dica={empresaId ? undefined : 'Mostrar o relatório só dessa empresa'} onAbrir={linha => (linha.filtro.empresaId && !empresaId ? setEmpresaId(linha.filtro.empresaId) : onAbrirLista({ ...doPeriodo, ...linha.filtro }))} />
             </div>
           </div>
-          </SoParaVer>
         )}
     </div>
   );
