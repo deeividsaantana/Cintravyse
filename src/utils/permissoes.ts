@@ -7,9 +7,9 @@ export type Capacidade = 'ver' | 'editar' | 'aprovar' | 'excluir';
  * `['admin','gestor'].includes(role)` solto no meio do JSX; agora existe um
  * lugar só para mudar quem pode o quê.
  *
- * Isto é ergonomia de interface, não segurança: a autorização real está nas
- * regras do Firestore e nas custom claims. Esconder um botão não protege dado —
- * a regra do servidor é quem recusa a gravação.
+ * Isto é ergonomia de interface, não segurança: a autorização real está no
+ * Supabase (papel em organization_members, conferido nas funções do banco e na
+ * API). Esconder um botão não protege dado; o servidor é quem recusa a gravação.
  */
 const CAPACIDADES: Record<Capacidade, readonly UserRole[]> = {
   ver: ['admin', 'gestor', 'operador', 'leitura'],

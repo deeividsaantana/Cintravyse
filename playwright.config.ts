@@ -8,7 +8,7 @@ const executablePath = existsSync(chromiumDoAmbiente) ? chromiumDoAmbiente : und
 
 /**
  * E2E roda contra o harness de telas (preview/), não contra o app completo: o
- * app exige login no Firebase, e o harness monta as mesmas telas com dados de
+ * app exige login no Supabase, e o harness monta as mesmas telas com dados de
  * exemplo — dá para checar render, interação e responsividade sem credencial.
  */
 export default defineConfig({

@@ -226,3 +226,5 @@ import './apagarSolicitacoes.test';
 import './pdfUmaFolha.test';
 import './hierarquia.test';
 import './backupBanco.test';
+import './ordensServicoEmLinhas.test';
+import './cadastrosEmLinhas.test';
