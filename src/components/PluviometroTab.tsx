@@ -266,7 +266,7 @@ export default function PluviometroTab({ diarios, obras, responsavel, podeEditar
           <button type="button" onClick={() => setAviso('')} className={`rounded px-1.5 py-0.5 text-[#5b6870] hover:text-slate-900 ${FOCO}`}>Fechar</button>
         </div>
       )}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-[#f7f8f6] px-3.5 py-2" data-testid="pluviometro-faixa-mes">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-3.5 py-2" data-testid="pluviometro-faixa-mes">
         <div className="flex flex-wrap items-center gap-2">
           {obras.length > 1 && (
             <label className="flex items-center gap-1.5 text-xs font-semibold text-[#5b6870]">
@@ -327,6 +327,20 @@ export default function PluviometroTab({ diarios, obras, responsavel, podeEditar
         </div>
       ) : (
         <div id="pluviometro-dados" className="grid h-full min-h-0 gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]">
+          <section aria-label="Resumo do mês" className="grid grid-cols-2 gap-3 lg:col-span-2 lg:grid-cols-4" data-testid="pluviometro-resumo">
+            {([
+              { rotulo: 'Chuva no mês', valor: `${resumo.totalMm.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mm`, detalhe: `maior dia: ${resumo.maiorMm.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} mm` },
+              { rotulo: 'Dias com chuva', valor: String(resumo.diasComChuva), detalhe: 'dias com mais de 0 mm' },
+              { rotulo: 'Horas paradas', valor: `${resumo.horasParadas.toLocaleString('pt-BR', { maximumFractionDigits: 1 })} h`, detalhe: 'por chuva no mês' },
+              { rotulo: 'Dias sem leitura', valor: String(resumo.diasSemDiario), detalhe: 'ainda sem lançamento' },
+            ] as const).map(kpi => (
+              <div key={kpi.rotulo} className="grid content-start gap-1 rounded-2xl border border-slate-200 bg-white p-4">
+                <p className="text-xs font-semibold text-[#5b6870]">{kpi.rotulo}</p>
+                <p className="text-2xl font-semibold tabular-nums text-slate-900">{kpi.valor}</p>
+                <p className="text-xs text-[#5b6870]">{kpi.detalhe}</p>
+              </div>
+            ))}
+          </section>
           <label className="lg:hidden">
             <span className="sr-only">Escolher dia do mês</span>
             <select
