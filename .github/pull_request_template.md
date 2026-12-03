@@ -10,10 +10,16 @@ Como:
 - [ ] Um assunto só neste PR
 - [ ] Nenhum registro some e nenhum dado ausente vira zero ou status inventado
 - [ ] Nenhum segredo, arquivo solto na raiz ou código comentado
+- [ ] Nenhum botão, link ou ação sem destino ou sem função real
+- [ ] Dados de exemplo ou simulados estão identificados como tal
+- [ ] Carregamento, erro e estado vazio tratados nas telas alteradas
+- [ ] Testes correspondentes passaram (`npm run verify`)
 
 ### Se mexeu em tela
 
 - [ ] Uma pessoa cansada e sem facilidade com aplicativos consegue usar sem travar
+- [ ] Responsividade conferida em 390 px e em 1440 px, sem rolagem lateral
+- [ ] Ação destrutiva pede confirmação e nenhum registro é apagado sem autorização
 - [ ] O visual bate com o Painel de Controle (PageHeader, cartões, paleta, foco, GSAP)
 - [ ] A aba usa o molde TelaCheia (100% da largura e da altura, só a área de dados rola) e subtelas com AbasDaTela
 - [ ] Abas ocultas que usam a mesma tela foram conferidas
