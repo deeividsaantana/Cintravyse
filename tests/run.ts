@@ -228,3 +228,4 @@ import './hierarquia.test';
 import './backupBanco.test';
 import './ordensServicoEmLinhas.test';
 import './cadastrosEmLinhas.test';
+import './travaDeAcesso.test';
